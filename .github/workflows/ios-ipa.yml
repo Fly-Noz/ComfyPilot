@@ -63,11 +63,42 @@ jobs:
           path: ios/build/ComfyPilot-unsigned.ipa
           if-no-files-found: error
 
+      - name: 发布 IPA 到 ci-artifacts 分支
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cd "$RUNNER_TEMP"
+          rm -rf ipa-art && mkdir ipa-art && cd ipa-art
+          git init -q
+          git checkout -q -b ci-artifacts
+          cp "$GITHUB_WORKSPACE/ios/build/ComfyPilot-unsigned.ipa" .
+          {
+            echo "# iOS Unsigned IPA"
+            echo
+            echo "- 标签：\`${{ github.ref_name }}\`"
+            echo "- 运行：#${{ github.run_number }}"
+            echo "- 提交：\`${{ github.sha }}\`"
+            echo "- 时间：$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            echo
+            echo "取包："
+            echo
+            echo '```'
+            echo "git fetch origin ci-artifacts"
+            echo "git show origin/ci-artifacts:ComfyPilot-unsigned.ipa > ComfyPilot-unsigned.ipa"
+            echo '```'
+          } > README.md
+          git add -A
+          git -c user.email="ci@comfypilot.local" -c user.name="ComfyPilot CI" \
+            commit -qm "ci: IPA #${{ github.run_number }} (${{ github.ref_name }})"
+          git push -q -f "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-artifacts
+          echo "已推送 IPA 到 ci-artifacts"
+
       - name: 附加到 Release
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
           files: ios/build/ComfyPilot-unsigned.ipa
           fail_on_unmatched_files: true
+          generate_release_notes: true
           # iOS 测试 tag（如 v0.3.5-ios）不要抢 /releases/latest。
           prerelease: ${{ contains(github.ref, '-ios') }}
