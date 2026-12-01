@@ -1,18 +1,15 @@
 {
-  "versionCode": 12,
-  "versionName": "0.3.8",
-  "publishedAt": "2026-11-22",
-  "notes": "• 新增三端图片蒙版编辑：画笔、橡皮、撤销、清空、双指缩放\n• 预览页支持左右切换多个产物，采样预览可手动刷新\n• 修复节点关闭状态重启后无法保存、主机状态偶尔不刷新等用户可见问题\n• iOS 蒙版尚未真机验证，如有问题欢迎反馈",
+  "versionCode": 13,
+  "versionName": "0.3.9",
+  "publishedAt": "2026-11-30",
+  "notes": "• 鸿蒙用户注意：GitHub 鸿蒙包停留在 0.3.8，不提供 0.3.9 HAP。请先导出本地备份，卸载旧包后前往华为应用市场安装 0.3.9；不想频繁提醒可在设置中改为「每个版本只提示一次」\n• 新增三端连接教程：5 步图文说明，补充 Tailscale 双端安装提示\n• 产物查看支持跨任务继续浏览\n• 关于页增加 ICP 备案号\n• Android / iOS 问题修复与体验优化",
   "android": {
-    "github": "https://github.com/Fly-Noz/ComfyPilot/releases/latest",
-    "gitee": "https://gitee.com/Fly-Noz/ComfyPilot/releases"
-  },
-  "harmony": {
-    "github": "https://github.com/Fly-Noz/ComfyPilot/releases",
-    "gitee": "https://gitee.com/Fly-Noz/ComfyPilot/releases"
+    "github": "https://github.com/Fly-Noz/ComfyPilot/releases/download/v0.3.9/ComfyPilot-0.3.9.apk"
   },
   "ios": {
-    "github": "https://github.com/Fly-Noz/ComfyPilot/releases/latest",
-    "gitee": "https://gitee.com/Fly-Noz/ComfyPilot/releases"
+    "github": "https://github.com/Fly-Noz/ComfyPilot/releases/download/v0.3.9/ComfyPilot-unsigned.ipa"
+  },
+  "harmony": {
+    "github": "https://github.com/Fly-Noz/ComfyPilot/releases/tag/v0.3.9"
   }
 }
