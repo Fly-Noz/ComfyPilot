@@ -4,6 +4,7 @@ import { common } from '@kit.AbilityKit';
 import { BusinessError } from '@kit.BasicServicesKit';
 
 const STORE_NAME: string = 'huawei_account';
+const KEY_ACTIVE: string = 'active';
 const KEY_OPEN_ID: string = 'open_id';
 const KEY_UNION_ID: string = 'union_id';
 const KEY_NICKNAME: string = 'nickname';
@@ -51,6 +52,10 @@ export class HuaweiAccountService {
       return null;
     }
     try {
+      const active = store.getSync(KEY_ACTIVE, false) as boolean;
+      if (!active) {
+        return null;
+      }
       const openId = store.getSync(KEY_OPEN_ID, '') as string;
       if (openId.length === 0) {
         return null;
@@ -107,6 +112,7 @@ export class HuaweiAccountService {
       return;
     }
     try {
+      await store.put(KEY_ACTIVE, true);
       await store.put(KEY_OPEN_ID, profile.openId);
       await store.put(KEY_UNION_ID, profile.unionId);
       await store.put(KEY_NICKNAME, profile.nickname);
@@ -123,6 +129,7 @@ export class HuaweiAccountService {
       return;
     }
     try {
+      await store.put(KEY_ACTIVE, false);
       await store.put(KEY_OPEN_ID, '');
       await store.put(KEY_UNION_ID, '');
       await store.put(KEY_NICKNAME, '');
@@ -130,6 +137,18 @@ export class HuaweiAccountService {
       await store.flush();
     } catch (err) {
       // 清理失败不阻断界面退出登录。
+    }
+  }
+
+  /** 撤销本应用已获得的华为账号授权，下一次登录会重新显示授权页。 */
+  async revokeAuthorization(context: common.UIAbilityContext): Promise<void> {
+    try {
+      const provider = new authentication.HuaweiIDProvider();
+      const request = provider.createCancelAuthorizationRequest();
+      const controller = new authentication.AuthenticationController(context);
+      await controller.executeRequest(request);
+    } catch (err) {
+      // 未授权或服务不可用时忽略；本地登录态仍会被清理。
     }
   }
 }

@@ -8560,7 +8560,9 @@ struct Index {
   }
 
   private async logoutHuawei(): Promise<void> {
-    await this.huaweiAccount.clear(getContext(this) as common.Context);
+    const context = getContext(this) as common.UIAbilityContext;
+    await this.huaweiAccount.revokeAuthorization(context);
+    await this.huaweiAccount.clear(context);
     this.huaweiLoggedIn = false;
     this.huaweiNickname = '';
     this.huaweiAvatar = '';
@@ -11732,7 +11734,9 @@ struct Index {
     .backgroundColor(this.c().card)
     .borderRadius(16)
     .border({ width: 1, color: this.c().border })
-    .onClick(() => { this.aiPageOpen = true; })
+    .onClick(() => {
+      this.requireHuaweiLogin(() => { this.aiPageOpen = true; });
+    })
 
     Row({ space: 8 }) {
       Column({ space: 3 }) {
