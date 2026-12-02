@@ -43,6 +43,7 @@ import { emptyServerStats, fetchServerStats, sameServerStats, ServerStats } from
 import { Palette, Spectrum } from '../theme/Spectrum';
 import { MaskEditor } from '../workflow/MaskEditor';
 import { PrivacyConsentService, PrivacyConsentStatus } from '../bridge/PrivacyConsentService';
+import { HuaweiAccountService, HuaweiProfile } from '../account/HuaweiAccountService';
 import { ArtifactDownloader, ArtifactDownloadResult } from '../artifact/ArtifactDownloader';
 import { VideoThumb } from '../artifact/VideoThumb';
 import { VideoPlayer } from '../artifact/VideoPlayer';
@@ -513,6 +514,7 @@ struct Index {
   private addressStore: AddressStore = new AddressStore();
   private appearanceStore: AppearanceStore = new AppearanceStore();
   private privacyService: PrivacyConsentService = new PrivacyConsentService();
+  private huaweiAccount: HuaweiAccountService = new HuaweiAccountService();
   private privacyChecking: boolean = false;
   private privacyRequested: boolean = false;
   private privacyStarting: boolean = false;
@@ -581,6 +583,12 @@ struct Index {
   @State aiCanUndo: boolean = false;
   @State aiEnabled: boolean = false;
   @State aiPageOpen: boolean = false;
+  /** 华为账号登录态：AI 助手使用前必须先登录。 */
+  @State huaweiLoggedIn: boolean = false;
+  @State huaweiNickname: string = '';
+  @State huaweiAvatar: string = '';
+  @State huaweiAvatarBroken: boolean = false;
+  @State huaweiLoginBusy: boolean = false;
   // 网络质量检测
   @State netCheckOpen: boolean = false;
   @State netChecking: boolean = false;
@@ -1150,6 +1158,10 @@ struct Index {
     }
     const context = host as common.Context;
     this.uiContext = host as common.UIAbilityContext;
+    const savedAccount: HuaweiProfile | null = await this.huaweiAccount.load(context);
+    if (savedAccount !== null) {
+      this.applyHuaweiProfile(savedAccount);
+    }
     const result: TaskRestoreResult = await this.bridge.init(context);
     // AI 循环、消息拼装、工具分派都在共享层；ArkTS 只执行 HTTP 与宿主动作。
     this.ai.stepFn = (request: string) => this.bridge.aiStep(request);
@@ -8488,6 +8500,63 @@ struct Index {
     .border({ width: 1, color: this.c().border })
   }
 
+  private applyHuaweiProfile(profile: HuaweiProfile): void {
+    this.huaweiLoggedIn = true;
+    this.huaweiNickname = profile.nickname.length > 0 ? profile.nickname : '华为账号用户';
+    this.huaweiAvatar = profile.avatarUrl;
+    this.huaweiAvatarBroken = false;
+  }
+
+  /** 未登录时先完成华为账号登录，再执行敏感动作（打开 AI 面板等）。 */
+  private requireHuaweiLogin(action: (() => void) | null): void {
+    if (this.huaweiLoggedIn) {
+      if (action !== null) {
+        action();
+      }
+      return;
+    }
+    if (this.huaweiLoginBusy) {
+      return;
+    }
+    this.loginHuawei(action);
+  }
+
+  private async loginHuawei(action: (() => void) | null): Promise<void> {
+    if (this.huaweiLoggedIn) {
+      if (action !== null) {
+        action();
+      }
+      return;
+    }
+    if (this.huaweiLoginBusy) {
+      return;
+    }
+    this.huaweiLoginBusy = true;
+    try {
+      const result = await this.huaweiAccount.login(getContext(this) as common.UIAbilityContext);
+      if (result.ok && result.profile !== null) {
+        this.applyHuaweiProfile(result.profile);
+        if (action !== null) {
+          action();
+        }
+      } else if (result.message.length > 0) {
+        promptAction.showToast({ message: result.message, duration: 2200 });
+      }
+    } finally {
+      this.huaweiLoginBusy = false;
+    }
+  }
+
+  private async logoutHuawei(): Promise<void> {
+    await this.huaweiAccount.clear(getContext(this) as common.Context);
+    this.huaweiLoggedIn = false;
+    this.huaweiNickname = '';
+    this.huaweiAvatar = '';
+    this.huaweiAvatarBroken = false;
+    this.aiOpen = false;
+    promptAction.showToast({ message: '已退出华为账号', duration: 1600 });
+  }
+
   private openAiSettings(): void {
     this.aiBaseUrl = this.ai.config.baseUrl;
     this.aiModel = this.ai.config.model;
@@ -8526,7 +8595,7 @@ struct Index {
       y: this.aiY * Math.max(0, this.aiHeight - 58),
     })
       .onClick(() => {
-        this.aiOpen = true;
+        this.requireHuaweiLogin(() => { this.aiOpen = true; });
       })
       .gesture(
         PanGesture()
@@ -9198,6 +9267,10 @@ struct Index {
                   .borderRadius(19)
                   .linearGradient({ angle: 135, colors: Spectrum.gradientColors(this.c()) })
                   .onClick(() => {
+                    if (!this.huaweiLoggedIn) {
+                      this.requireHuaweiLogin(null);
+                      return;
+                    }
                     if (this.aiInput.trim().length === 0 && this.aiAttachments.length === 0) {
                       return;
                     }
@@ -10712,6 +10785,87 @@ struct Index {
     .position({ x: 0, y: 0 })
   }
 
+  /** 设置 → AI 助手页的华为账号卡片；未登录时点击卡片登录。 */
+  @Builder
+  HuaweiAccountCard() {
+    Row({ space: 12 }) {
+      if (this.huaweiLoggedIn && this.huaweiAvatar.length > 0 && !this.huaweiAvatarBroken) {
+        Image(this.huaweiAvatar)
+          .width(42)
+          .height(42)
+          .borderRadius(21)
+          .objectFit(ImageFit.Cover)
+          .border({ width: 1, color: this.c().border })
+          .onError(() => { this.huaweiAvatarBroken = true; })
+      } else {
+        Stack() {
+          Text(this.huaweiNickname.length > 0 ? this.huaweiNickname.substring(0, 1) : '华')
+            .fontSize(17)
+            .fontWeight(FontWeight.Medium)
+            .fontColor('#FFFFFF')
+        }
+        .width(42)
+        .height(42)
+        .borderRadius(21)
+        .linearGradient({ angle: 135, colors: Spectrum.gradientColors(this.c()) })
+      }
+
+      Column({ space: 3 }) {
+        Row({ space: 6 }) {
+          Text(this.huaweiLoggedIn ? this.huaweiNickname : '华为账号')
+            .fontSize(14)
+            .fontColor(this.c().text)
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+          if (this.huaweiLoggedIn) {
+            Text('已登录')
+              .fontSize(8.5)
+              .fontColor(this.c().ok)
+              .padding({ left: 5, right: 5, top: 2, bottom: 2 })
+              .backgroundColor(this.c().okSoft)
+              .borderRadius(5)
+          }
+        }
+        Text(this.huaweiLoggedIn
+          ? 'AI 助手已关联华为账号'
+          : (this.huaweiLoginBusy ? '正在登录…' : '登录后使用 AI 助手'))
+          .fontSize(10.5)
+          .fontColor(this.c().textDim)
+      }
+      .alignItems(HorizontalAlign.Start)
+      .layoutWeight(1)
+
+      if (this.huaweiLoggedIn) {
+        Text('退出登录')
+          .fontSize(11)
+          .fontColor(this.c().textMuted)
+          .padding({ left: 10, right: 10, top: 6, bottom: 6 })
+          .borderRadius(8)
+          .border({ width: 1, color: this.c().border })
+          .onClick(() => { this.logoutHuawei(); })
+      } else {
+        Text(this.huaweiLoginBusy ? '登录中…' : '登录')
+          .fontSize(11)
+          .fontColor(this.c().accent)
+          .padding({ left: 10, right: 10, top: 6, bottom: 6 })
+          .borderRadius(8)
+          .backgroundColor(this.c().accentSoft)
+          .onClick(() => { this.requireHuaweiLogin(null); })
+      }
+    }
+    .width('100%')
+    .padding(14)
+    .backgroundColor(this.c().card)
+    .borderRadius(16)
+    .border({ width: 1, color: this.c().border })
+    .alignItems(VerticalAlign.Center)
+    .onClick(() => {
+      if (!this.huaweiLoggedIn && !this.huaweiLoginBusy) {
+        this.requireHuaweiLogin(null);
+      }
+    })
+  }
+
   @Builder
   AiSettingsPage() {
     Stack() {
@@ -10738,6 +10892,8 @@ struct Index {
 
         Scroll() {
           Column({ space: 12 }) {
+            this.HuaweiAccountCard()
+
             Row({ space: 8 }) {
               Column({ space: 3 }) {
                 Text('启用 AI 助手').fontSize(14).fontColor(AI_AVAILABLE ? this.c().text : this.c().textDim)
