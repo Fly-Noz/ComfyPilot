@@ -8560,9 +8560,7 @@ struct Index {
   }
 
   private async logoutHuawei(): Promise<void> {
-    const context = getContext(this) as common.UIAbilityContext;
-    await this.huaweiAccount.revokeAuthorization(context);
-    await this.huaweiAccount.clear(context);
+    await this.huaweiAccount.clear(getContext(this) as common.Context);
     this.huaweiLoggedIn = false;
     this.huaweiNickname = '';
     this.huaweiAvatar = '';

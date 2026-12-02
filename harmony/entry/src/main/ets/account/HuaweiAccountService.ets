@@ -1,4 +1,4 @@
-import { authentication } from '@kit.AccountKit';
+import auth from '@hw-agconnect/auth';
 import { preferences } from '@kit.ArkData';
 import { common } from '@kit.AbilityKit';
 import { BusinessError } from '@kit.BasicServicesKit';
@@ -6,7 +6,6 @@ import { BusinessError } from '@kit.BasicServicesKit';
 const STORE_NAME: string = 'huawei_account';
 const KEY_ACTIVE: string = 'active';
 const KEY_OPEN_ID: string = 'open_id';
-const KEY_UNION_ID: string = 'union_id';
 const KEY_NICKNAME: string = 'nickname';
 const KEY_AVATAR: string = 'avatar';
 
@@ -25,10 +24,10 @@ export interface HuaweiLoginResult {
 }
 
 /**
- * 华为账号登录与本机会话。
+ * AGC 认证服务的华为账号登录。
  *
- * 登录使用 Account Kit 的 openid + profile 授权，拿到 OpenID、昵称和头像；
- * 只在本机保存展示信息，不上传服务器。退出登录只清理本机会话。
+ * 按官方文档使用 @hw-agconnect/auth 的 hwid 登录；签名、Client ID 和
+ * agconnect-services.json 必须与应用市场后台配置一致。
  */
 export class HuaweiAccountService {
   private store: preferences.Preferences | null = null;
@@ -62,7 +61,7 @@ export class HuaweiAccountService {
       }
       return {
         openId: openId,
-        unionId: store.getSync(KEY_UNION_ID, '') as string,
+        unionId: '',
         nickname: store.getSync(KEY_NICKNAME, '') as string,
         avatarUrl: store.getSync(KEY_AVATAR, '') as string,
       };
@@ -73,30 +72,26 @@ export class HuaweiAccountService {
 
   async login(context: common.UIAbilityContext): Promise<HuaweiLoginResult> {
     try {
-      const provider = new authentication.HuaweiIDProvider();
-      const request = provider.createAuthorizationWithHuaweiIDRequest();
-      request.scopes = ['openid', 'profile'];
-      request.forceAuthorization = true;
-      const controller = new authentication.AuthenticationController(context);
-      const response =
-        await controller.executeRequest(request) as authentication.AuthorizationWithHuaweiIDResponse;
-      const credential = response.data;
-      const openId = credential?.openID ?? '';
-      const unionId = credential?.unionID ?? '';
-      if (openId.length === 0 && unionId.length === 0) {
+      const result = await auth.signIn({
+        autoCreateUser: true,
+        credentialInfo: { kind: 'hwid' },
+      });
+      const user = result.getUser();
+      const uid = user.getUid();
+      if (uid.length === 0) {
         return { ok: false, canceled: false, message: '华为账号登录未返回用户标识', profile: null };
       }
       const profile: HuaweiProfile = {
-        openId: openId,
-        unionId: unionId,
-        nickname: (credential?.nickName ?? '').trim(),
-        avatarUrl: (credential?.avatarUri ?? '').trim(),
+        openId: uid,
+        unionId: '',
+        nickname: (user.getDisplayName() ?? '').trim(),
+        avatarUrl: (user.getPhotoUrl() ?? '').trim(),
       };
       await this.save(context, profile);
       return { ok: true, canceled: false, message: '', profile: profile };
     } catch (err) {
       const error = err as BusinessError;
-      const canceled = error.code === 1001502012;
+      const canceled = error.code === 1001502012 || error.code === 203818036;
       return {
         ok: false,
         canceled: canceled,
@@ -114,7 +109,6 @@ export class HuaweiAccountService {
     try {
       await store.put(KEY_ACTIVE, true);
       await store.put(KEY_OPEN_ID, profile.openId);
-      await store.put(KEY_UNION_ID, profile.unionId);
       await store.put(KEY_NICKNAME, profile.nickname);
       await store.put(KEY_AVATAR, profile.avatarUrl);
       await store.flush();
@@ -124,6 +118,11 @@ export class HuaweiAccountService {
   }
 
   async clear(context: common.Context): Promise<void> {
+    try {
+      await auth.signOut();
+    } catch (err) {
+      // 未登录或网络异常时继续清理本机记录。
+    }
     const store = await this.openStore(context);
     if (store === null) {
       return;
@@ -131,24 +130,11 @@ export class HuaweiAccountService {
     try {
       await store.put(KEY_ACTIVE, false);
       await store.put(KEY_OPEN_ID, '');
-      await store.put(KEY_UNION_ID, '');
       await store.put(KEY_NICKNAME, '');
       await store.put(KEY_AVATAR, '');
       await store.flush();
     } catch (err) {
       // 清理失败不阻断界面退出登录。
-    }
-  }
-
-  /** 撤销本应用已获得的华为账号授权，下一次登录会重新显示授权页。 */
-  async revokeAuthorization(context: common.UIAbilityContext): Promise<void> {
-    try {
-      const provider = new authentication.HuaweiIDProvider();
-      const request = provider.createCancelAuthorizationRequest();
-      const controller = new authentication.AuthenticationController(context);
-      await controller.executeRequest(request);
-    } catch (err) {
-      // 未授权或服务不可用时忽略；本地登录态仍会被清理。
     }
   }
 }

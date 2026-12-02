@@ -6,6 +6,9 @@
   "author": "",
   "license": "MIT",
   "dependencies": {
-    "libentry.so": "file:./src/main/cpp/types/libentry"
-  }
+    "libentry.so": "file:./src/main/cpp/types/libentry",
+    "@hw-agconnect/auth": "^1.1.1"
+  },
+  "devDependencies": {},
+  "dynamicDependencies": {}
 }

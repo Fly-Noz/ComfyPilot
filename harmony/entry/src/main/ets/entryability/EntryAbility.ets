@@ -1,6 +1,8 @@
 import { AbilityConstant, Configuration, ConfigurationConstant, UIAbility, Want } from '@kit.AbilityKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { window } from '@kit.ArkUI';
+import { util } from '@kit.ArkTS';
+import auth from '@hw-agconnect/auth';
 
 const DOMAIN = 0x0000;
 
@@ -11,6 +13,16 @@ export default class EntryAbility extends UIAbility {
     this.context.getApplicationContext().setColorMode(ConfigurationConstant.ColorMode.COLOR_MODE_NOT_SET);
     AppStorage.setOrCreate('systemDark',
       this.context.config.colorMode === ConfigurationConstant.ColorMode.COLOR_MODE_DARK);
+    try {
+      const raw = this.context.resourceManager.getRawFileContentSync('agconnect-services.json');
+      const json = new util.TextDecoder('utf-8').decodeWithStream(raw);
+      auth.init(this.context, json);
+      auth.setRegion('CN').catch((err: Object) => {
+        hilog.error(DOMAIN, 'testTag', 'Failed to set AGC Auth region: %{public}s', JSON.stringify(err));
+      });
+    } catch (err) {
+      hilog.error(DOMAIN, 'testTag', 'Failed to init AGC Auth: %{public}s', JSON.stringify(err));
+    }
     hilog.info(DOMAIN, 'testTag', '%{public}s', 'Ability onCreate');
   }
 
