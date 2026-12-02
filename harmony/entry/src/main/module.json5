@@ -11,6 +11,13 @@
     "deliveryWithInstall": true,
     "installationFree": false,
     "pages": "$profile:main_pages",
+    "metadata": [
+      {
+        // 华为账号服务：替换为 AppGallery Connect 中该 HarmonyOS 应用的 OAuth 2.0 Client ID。
+        "name": "client_id",
+        "value": "6917620123509575294"
+      }
+    ],
     "abilities": [
       {
         "name": "EntryAbility",
