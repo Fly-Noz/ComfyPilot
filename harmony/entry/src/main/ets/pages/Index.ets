@@ -10842,7 +10842,7 @@ struct Index {
         }
         Text(this.huaweiLoggedIn
           ? 'AI 助手已关联华为账号'
-          : (this.huaweiLoginBusy ? '正在登录…' : '登录后使用 AI 助手'))
+          : (this.huaweiLoginBusy ? '正在登录…' : '上架要求：登录后使用 AI 助手'))
           .fontSize(10.5)
           .fontColor(this.c().textDim)
       }
@@ -10908,6 +10908,11 @@ struct Index {
           Column({ space: 12 }) {
             this.HuaweiAccountCard()
 
+            if (!this.huaweiLoggedIn) {
+              Text('根据华为应用市场审核要求，使用 AI 助手前需先登录华为账号。')
+                .fontSize(11).lineHeight(17).fontColor(this.c().textMuted)
+                .width('100%').padding({ left: 4, right: 4 })
+            } else {
             Row({ space: 8 }) {
               Column({ space: 3 }) {
                 Text('启用 AI 助手').fontSize(14).fontColor(AI_AVAILABLE ? this.c().text : this.c().textDim)
@@ -10919,6 +10924,10 @@ struct Index {
               Toggle({ type: ToggleType.Switch, isOn: this.aiEnabled && AI_AVAILABLE })
                 .enabled(AI_AVAILABLE)
                 .onChange((value: boolean) => {
+                  if (!this.huaweiLoggedIn) {
+                    this.requireHuaweiLogin(null);
+                    return;
+                  }
                   const next: AiConfig = {
                     baseUrl: this.ai.config.baseUrl,
                     model: this.ai.config.model,
@@ -11034,6 +11043,7 @@ struct Index {
 
             Text('API Key 只保存在本机安全存储；启用后，工作流结构与参数会发送给你配置的模型服务商。')
               .fontSize(10.5).lineHeight(16).fontColor(this.c().textDim).width('100%')
+            }
           }
           .width('100%')
           .padding({ left: 4, right: 4, top: 4, bottom: 16 })
@@ -11721,7 +11731,8 @@ struct Index {
     Row({ space: 8 }) {
       Column({ space: 3 }) {
         Text('AI 助手').fontSize(14).fontColor(this.c().text)
-        Text(!AI_AVAILABLE ? '开发中，暂不可用' : (this.aiEnabled ? '已启用' : '未启用 · 接口、模型与 Key'))
+        Text(!AI_AVAILABLE ? '开发中，暂不可用'
+          : (!this.huaweiLoggedIn ? '上架要求：登录后使用' : (this.aiEnabled ? '已启用' : '未启用 · 接口、模型与 Key')))
           .fontSize(10.5).fontColor(this.c().textDim)
       }
       .alignItems(HorizontalAlign.Start)
@@ -11734,9 +11745,7 @@ struct Index {
     .backgroundColor(this.c().card)
     .borderRadius(16)
     .border({ width: 1, color: this.c().border })
-    .onClick(() => {
-      this.requireHuaweiLogin(() => { this.aiPageOpen = true; });
-    })
+    .onClick(() => { this.aiPageOpen = true; })
 
     Row({ space: 8 }) {
       Column({ space: 3 }) {
