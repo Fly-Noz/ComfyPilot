@@ -1,5 +1,6 @@
 import { nativeVersion } from 'libentry.so';
 import { bundleManager, common, ConfigurationConstant, Want } from '@kit.AbilityKit';
+import { DEBUG } from 'BuildProfile';
 import { image } from '@kit.ImageKit';
 import { util } from '@kit.ArkTS';
 import { pasteboard } from '@kit.BasicServicesKit';
@@ -454,6 +455,7 @@ struct Index {
   /** 隐私协议同意后才放行 bootstrap（数据库、AI、桥接、通知权限）。 */
   @State privacyReady: boolean = false;
   @State privacyBlocked: boolean = false;
+  @State privacyUnavailable: boolean = false;
   @State updateChecking: boolean = false;
   /** 关于页「检查更新」的副标题。 */
   @State updateNote: string = '';
@@ -1060,6 +1062,10 @@ struct Index {
     await this.openExternalUrl(url);
   }
 
+  private isDebugBuild(): boolean {
+    return DEBUG;
+  }
+
   /**
    * 隐私协议通过后才初始化业务：数据库、AI、桥接和通知权限都在 bootstrap 内。
    * 首次启动的标准化弹窗由应用市场负责；未同意时不启动任何业务。
@@ -1070,6 +1076,7 @@ struct Index {
     }
     this.privacyStarting = true;
     this.privacyBlocked = false;
+    this.privacyUnavailable = false;
     try {
       const context = getContext(this) as common.UIAbilityContext;
       const initial = this.privacyService.status();
@@ -1078,11 +1085,16 @@ struct Index {
         initial === PrivacyConsentStatus.NEED_RESIGN) {
         status = await this.privacyService.request(context);
       }
-      const usable = status === PrivacyConsentStatus.AGREED ||
-        (initial === PrivacyConsentStatus.UNSUPPORTED && status === PrivacyConsentStatus.UNSUPPORTED);
+      const debugBuild = this.isDebugBuild();
+      const unsupported = status === PrivacyConsentStatus.UNSUPPORTED;
+      // 只有侧载调试包允许在隐私服务不可用时继续；正式包必须阻止进入业务。
+      const usable = status === PrivacyConsentStatus.AGREED || (unsupported && debugBuild);
       if (!usable) {
         this.privacyBlocked = true;
-        this.log('隐私协议未同意，暂不启动业务');
+        this.privacyUnavailable = unsupported;
+        this.log(unsupported
+          ? '正式包隐私服务不可用，已阻止进入业务'
+          : '隐私协议未同意，暂不启动业务');
         return;
       }
       this.privacyReady = true;
@@ -12101,12 +12113,18 @@ struct Index {
         .fontSize(16)
         .fontWeight(FontWeight.Medium)
         .fontColor(this.c().text)
-      Text('请在系统隐私提示中阅读并同意隐私政策后再使用。')
+      Text(this.privacyUnavailable
+        ? '当前安装包无法使用华为应用市场隐私服务，请从应用市场安装正式版本。'
+        : '请在系统隐私提示中阅读并同意隐私政策后再使用。')
         .fontSize(12)
         .lineHeight(18)
         .fontColor(this.c().textMuted)
         .textAlign(TextAlign.Center)
-      if (this.privacyBlocked) {
+      if (this.privacyUnavailable) {
+        Text('无法继续使用')
+          .fontSize(11.5)
+          .fontColor(this.c().err)
+      } else if (this.privacyBlocked) {
         Text('重新查看并同意')
           .fontSize(13)
           .fontColor('#FFFFFF')
