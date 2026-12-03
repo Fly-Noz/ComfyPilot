@@ -168,6 +168,7 @@ import com.comfypilot.core.workflow.WorkflowDecision
 import com.comfypilot.core.workflow.WorkflowDecisions
 import com.comfypilot.core.workflow.WorkflowDocument
 import com.comfypilot.core.workflow.DirectorTimelineEditor
+import com.comfypilot.core.workflow.DirectorTimelineParser
 import com.comfypilot.core.workflow.WorkflowField
 import com.comfypilot.core.workflow.NestedJsonImages
 import com.comfypilot.core.workflow.WorkflowGraph
@@ -2403,11 +2404,25 @@ private fun DirectorOverviewCard(
     onPickImage: (WorkflowField) -> Unit,
     onChange: (Int, String, JsonElement) -> Unit,
 ) {
-    val director = node.director ?: return
+    var localDirector by remember(node.id) { mutableStateOf(node.director) }
+    val director = localDirector ?: return
     val c = Spectrum.colors
     var promptDrafts by remember(node.id) { mutableStateOf<Map<Int, String>>(emptyMap()) }
     var promptBases by remember(node.id) { mutableStateOf<Map<Int, String>>(emptyMap()) }
     val fieldByName = remember(node) { node.fields.associateBy { it.inputName } }
+    fun timelineText(): String? {
+        val parent = fieldByName["timeline_data"] ?: return null
+        return (overrides[parent.inputName] as? JsonPrimitive)?.contentOrNull
+            ?: (parent.value as? JsonPrimitive)?.contentOrNull
+    }
+    fun applyDirector(updated: String?) {
+        if (updated == null) return
+        val parent = fieldByName["timeline_data"] ?: return
+        onChange(node.id, parent.inputName, JsonPrimitive(updated))
+        localDirector = DirectorTimelineParser.parse(updated, director.taskType) ?: localDirector
+        promptDrafts = emptyMap()
+        promptBases = emptyMap()
+    }
     fun fieldText(name: String): String {
         val field = fieldByName[name] ?: return ""
         return (overrides[field.inputName] as? JsonPrimitive)?.contentOrNull
@@ -2435,6 +2450,33 @@ private fun DirectorOverviewCard(
         ) ?: return
         onChange(node.id, parent.inputName, JsonPrimitive(updated))
         promptBases = promptBases + (segment.index to promptText(segment))
+    }
+    fun changeDuration(segment: com.comfypilot.core.workflow.DirectorSegmentView, delta: Int) {
+        val base = timelineText() ?: return
+        applyDirector(
+            DirectorTimelineEditor.updateDuration(
+                base,
+                segment.index,
+                segment.id,
+                (segment.durationSec + delta).coerceAtLeast(1.0),
+            ),
+        )
+    }
+    fun move(segment: com.comfypilot.core.workflow.DirectorSegmentView, delta: Int) {
+        val base = timelineText() ?: return
+        applyDirector(DirectorTimelineEditor.moveSegment(base, segment.index, delta))
+    }
+    fun remove(segment: com.comfypilot.core.workflow.DirectorSegmentView) {
+        val base = timelineText() ?: return
+        applyDirector(DirectorTimelineEditor.deleteSegment(base, segment.index))
+    }
+    fun duplicate(segment: com.comfypilot.core.workflow.DirectorSegmentView) {
+        val base = timelineText() ?: return
+        applyDirector(DirectorTimelineEditor.duplicateSegment(base, segment.index))
+    }
+    fun addSegment() {
+        val last = director.segments.lastOrNull() ?: return
+        duplicate(last)
     }
 
     Column(
@@ -2495,6 +2537,8 @@ private fun DirectorOverviewCard(
                         fontFamily = SpectrumMono,
                         modifier = Modifier.weight(1f),
                     )
+                    DirectorChip("−1s", c.accent, c.accentSoft) { changeDuration(segment, -1) }
+                    DirectorChip("+1s", c.accent, c.accentSoft) { changeDuration(segment, 1) }
                     if (segment.continuityFromPrev) {
                         Text(
                             text = "接续上段",
@@ -2548,8 +2592,20 @@ private fun DirectorOverviewCard(
                         modifier = Modifier.weight(1f),
                     )
                 }
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    DirectorChip("上移", c.textMuted, c.card) { move(segment, -1) }
+                    DirectorChip("下移", c.textMuted, c.card) { move(segment, 1) }
+                    DirectorChip("复制", c.accent, c.accentSoft) { duplicate(segment) }
+                    DirectorChip("删除", c.err, c.errSoft) { remove(segment) }
+                }
             }
         }
+        GhostButton(
+            text = "添加分镜",
+            onClick = ::addSegment,
+            enabled = node.reachable && node.enabled,
+            height = 32.dp,
+        )
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             DirectorMetric("CFG ${fieldText("cfg")}")
             DirectorMetric("Seed ${fieldText("seed")}")
@@ -2568,6 +2624,25 @@ private fun DirectorOverviewCard(
             height = 34.dp,
         )
     }
+}
+
+@Composable
+private fun DirectorChip(
+    text: String,
+    color: androidx.compose.ui.graphics.Color,
+    background: androidx.compose.ui.graphics.Color,
+    onClick: () -> Unit,
+) {
+    Text(
+        text = text,
+        color = color,
+        fontSize = 9.5.sp,
+        modifier = Modifier
+            .clip(RoundedCornerShape(6.dp))
+            .background(background)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 7.dp, vertical = 4.dp),
+    )
 }
 
 @Composable
