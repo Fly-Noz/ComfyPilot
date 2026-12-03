@@ -361,6 +361,11 @@ private fun fieldJson(field: WorkflowField) = buildJsonObject {
     put("common", field.common)
     put("needsInput", field.needsInput)
     field.uploadKind?.let { put("uploadKind", it) }
+    if (field.nestedPath.isNotEmpty()) {
+        putJsonArray("nestedPath") { field.nestedPath.forEach { add(JsonPrimitive(it)) } }
+        field.nestedParentInput?.let { put("nestedParentInput", it) }
+        field.nestedParentValue?.let { put("nestedParentValue", it) }
+    }
 }
 
 private fun problemJson(problem: BuildProblem) = buildJsonObject {

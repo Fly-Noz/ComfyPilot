@@ -39,6 +39,12 @@ data class WorkflowField(
      * 这类输入通常是第三方前端自定义控件，客户端无法安全地按普通连线/控件处理。
      */
     val unsupportedControl: Boolean = false,
+    /** 从父级 STRING JSON 中拆出的图片字段的路径；普通字段为空。 */
+    val nestedPath: List<String> = emptyList(),
+    /** 派生图片字段所属的父级输入名；普通字段为 null。 */
+    val nestedParentInput: String? = null,
+    /** 派生字段生成时父级 JSON 的原文，供上传前没有 override 时读取。 */
+    val nestedParentValue: String? = null,
 ) {
     /** 没有可用值、需要用户填/连线的字段；用于把这类节点排在输入区最前面。 */
     val needsInput: Boolean
@@ -368,6 +374,8 @@ object WorkflowFields {
             fields += powerLoraFields(node, definitions)
         }
 
+        fields += nestedImageFields(fields.toList())
+
         return WorkflowNodeView(
             id = node.id,
             type = node.type,
@@ -384,6 +392,42 @@ object WorkflowFields {
             subgraph = node.subgraph,
             subgraphWidgets = node.subgraphWidgets,
         )
+    }
+
+    /**
+     * 从 STRING JSON 中拆出 imageFile 叶子，生成仅供上传 UI 使用的派生字段。
+     * 派生字段的 inputName 不能占用真实 API 输入名；上传时由界面写回父级 JSON。
+     */
+    private fun nestedImageFields(parents: List<WorkflowField>): List<WorkflowField> {
+        val result = mutableListOf<WorkflowField>()
+        for (parent in parents) {
+            if (!parent.widget || parent.linked || parent.type != "STRING" || parent.uploadKind != null) {
+                continue
+            }
+            val raw = (parent.value as? JsonPrimitive)?.takeIf { it.isString }?.content ?: continue
+            val refs = NestedJsonImages.extract(raw) ?: continue
+            refs.forEachIndexed { index, ref ->
+                result += WorkflowField(
+                    nodeId = parent.nodeId,
+                    nodeType = parent.nodeType,
+                    nodeTitle = parent.nodeTitle,
+                    inputName = "${parent.inputName}.__image_$index",
+                    label = "${parent.label ?: parent.inputName} · ${ref.label}",
+                    type = "IMAGE",
+                    options = emptyList(),
+                    value = JsonPrimitive(ref.value),
+                    linked = false,
+                    widget = true,
+                    required = false,
+                    common = false,
+                    uploadKind = "image",
+                    nestedPath = ref.path,
+                    nestedParentInput = parent.inputName,
+                    nestedParentValue = raw,
+                )
+            }
+        }
+        return result
     }
 
     /**

@@ -39,6 +39,12 @@ export interface WorkflowFieldView {
   needsInput: boolean;
   /** 前端上传按钮类型：image / audio；普通字段为空。 */
   uploadKind?: string;
+  /** 从父级 JSON 字符串拆出的图片路径。 */
+  nestedPath?: string[];
+  /** 派生图片字段所属的父级输入名。 */
+  nestedParentInput?: string;
+  /** 派生字段生成时的父级 JSON 原文。 */
+  nestedParentValue?: string;
 }
 export interface WorkflowNodeView {
   id: number;

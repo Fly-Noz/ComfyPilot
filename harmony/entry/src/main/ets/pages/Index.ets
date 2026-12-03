@@ -2537,7 +2537,11 @@ struct Index {
         this.setUploadError(field, result.message);
         return;
       }
-      this.setFieldText(field, result.reference);
+      if (field.nestedParentInput !== undefined) {
+        this.applyNestedImage(field, result.reference);
+      } else {
+        this.setFieldText(field, result.reference);
+      }
       if (field.uploadKind !== 'audio') {
         // 新图片就是新的蒙版起点，不能继续复用上一张图的蒙版缓存。
         this.maskEditorCache.delete(key);
@@ -2680,6 +2684,94 @@ struct Index {
     this.editTick++;
     this.scheduleEditRefresh();
     this.scheduleDraftSave();
+  }
+
+  /** 内嵌 JSON 图片上传：只改目标 path，再把父级 STRING 整体写回 override。 */
+  private applyNestedImage(field: WorkflowFieldView, reference: string): boolean {
+    const parentName = field.nestedParentInput;
+    if (parentName === undefined) {
+      this.setFieldText(field, reference);
+      return true;
+    }
+    let parent: WorkflowFieldView | null = null;
+    for (const node of this.view.nodes) {
+      if (node.id !== field.nodeId) {
+        continue;
+      }
+      for (const candidate of node.fields) {
+        if (candidate.inputName === parentName) {
+          parent = candidate;
+          break;
+        }
+      }
+      if (parent !== null) {
+        break;
+      }
+    }
+    if (parent === null) {
+      this.setUploadError(field, '未找到内嵌图片的父级字段');
+      return false;
+    }
+    const parentKey = this.editKey(field.nodeId, parentName);
+    const edited = this.edits.get(parentKey);
+    const raw = typeof edited === 'string' ? edited : parent.valueText;
+    let parsed: Object;
+    try {
+      parsed = JSON.parse(raw) as Object;
+    } catch (err) {
+      this.setUploadError(field, '内嵌图片 JSON 无法解析');
+      return false;
+    }
+    const updated = this.replaceJsonPath(parsed, field.nestedPath ?? [], 0, reference);
+    if (updated === null) {
+      this.setUploadError(field, '内嵌图片路径不存在，原值未修改');
+      return false;
+    }
+    this.edits.set(parentKey, JSON.stringify(updated));
+    this.edits.set(this.editKey(field.nodeId, field.inputName), reference);
+    this.editTick++;
+    this.scheduleEditRefresh();
+    this.scheduleDraftSave();
+    return true;
+  }
+
+  private replaceJsonPath(value: Object, path: string[], index: number, replacement: string): Object | null {
+    if (path.length === 0 || index >= path.length) {
+      return null;
+    }
+    const key = path[index];
+    const last = index === path.length - 1;
+    if (Array.isArray(value)) {
+      const array = value as Object[];
+      const childIndex = Number(key);
+      if (!Number.isInteger(childIndex) || childIndex < 0 || childIndex >= array.length) {
+        return null;
+      }
+      if (last) {
+        array[childIndex] = replacement;
+      } else {
+        const child = this.replaceJsonPath(array[childIndex], path, index + 1, replacement);
+        if (child === null) {
+          return null;
+        }
+        array[childIndex] = child;
+      }
+      return array;
+    }
+    const record = value as Record<string, Object>;
+    if (record[key] === undefined) {
+      return null;
+    }
+    if (last) {
+      record[key] = replacement;
+    } else {
+      const child = this.replaceJsonPath(record[key], path, index + 1, replacement);
+      if (child === null) {
+        return null;
+      }
+      record[key] = child;
+    }
+    return record;
   }
 
   private setFieldBool(field: WorkflowFieldView, value: boolean): void {
@@ -4207,7 +4299,7 @@ struct Index {
             .fontColor(field.required ? this.c().err : this.c().textDim)
         }
       } else if (this.isUploadField(field)) {
-        this.ImageField(field, maskEditable)
+        this.ImageField(field, maskEditable && field.nestedParentInput === undefined)
       } else if (field.options.length > 0) {
         this.OptionField(field)
       } else if (field.type === 'BOOLEAN') {

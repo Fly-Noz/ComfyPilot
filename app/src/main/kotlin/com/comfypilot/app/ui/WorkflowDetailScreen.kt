@@ -168,6 +168,7 @@ import com.comfypilot.core.workflow.WorkflowDecision
 import com.comfypilot.core.workflow.WorkflowDecisions
 import com.comfypilot.core.workflow.WorkflowDocument
 import com.comfypilot.core.workflow.WorkflowField
+import com.comfypilot.core.workflow.NestedJsonImages
 import com.comfypilot.core.workflow.WorkflowGraph
 import com.comfypilot.core.workflow.WorkflowNodeView
 import java.io.ByteArrayOutputStream
@@ -751,11 +752,27 @@ private fun DetailBody(
                     }
                     uploadNoticeKey = "${target.nodeId}:${target.inputName}"
                     uploadNotice = "图片已上传"
-                    applyOverride(
-                        target.nodeId,
-                        target.inputName,
-                        JsonPrimitive(result.reference),
-                    )
+                    val nestedParent = target.nestedParentInput
+                    if (nestedParent != null) {
+                        val base = (overrides[target.nodeId]?.get(nestedParent) as? JsonPrimitive)
+                            ?.contentOrNull
+                            ?: target.nestedParentValue
+                        val updated = base?.let {
+                            NestedJsonImages.replace(it, target.nestedPath, result.reference)
+                        }
+                        if (updated == null) {
+                            uploadError = "无法更新内嵌图片字段，原值未修改"
+                        } else {
+                            applyOverride(target.nodeId, nestedParent, JsonPrimitive(updated))
+                            applyOverride(target.nodeId, target.inputName, JsonPrimitive(result.reference))
+                        }
+                    } else {
+                        applyOverride(
+                            target.nodeId,
+                            target.inputName,
+                            JsonPrimitive(result.reference),
+                        )
+                    }
                 }
 
                 is ImageUploadResult.Failure -> uploadError = result.message
@@ -2513,6 +2530,7 @@ private fun NodeInputCard(
                         onEditMask = if (
                             node.reachable && enabled &&
                             field.uploadKind == "image" &&
+                            field.nestedParentInput == null &&
                             onEditMask != null
                         ) {
                             { onEditMask(field) }
