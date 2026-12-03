@@ -4126,8 +4126,9 @@ struct Index {
     return seconds >= 10 ? `${seconds.toFixed(1)} 秒` : `${seconds.toFixed(1)} 秒`;
   }
 
-  private directorPromptKey(nodeId: number, segmentIndex: number): string {
-    return `${nodeId}:${segmentIndex}`;
+  private directorPromptKey(nodeId: number, segment: DirectorSegmentView): string {
+    const stable = segment.id.length > 0 ? segment.id : `index_${segment.index}`;
+    return `${nodeId}:${stable}`;
   }
 
   private directorKey(node: WorkflowNodeView): string {
@@ -4140,13 +4141,13 @@ struct Index {
   }
 
   private directorPromptText(node: WorkflowNodeView, segment: DirectorSegmentView): string {
-    const draft = this.directorPromptDrafts.get(this.directorPromptKey(node.id, segment.index));
+    const draft = this.directorPromptDrafts.get(this.directorPromptKey(node.id, segment));
     return draft === undefined ? segment.prompt : draft;
   }
 
   private setDirectorPromptDraft(node: WorkflowNodeView, segment: DirectorSegmentView, text: string): void {
     const next = new Map(this.directorPromptDrafts);
-    next.set(this.directorPromptKey(node.id, segment.index), text);
+    next.set(this.directorPromptKey(node.id, segment), text);
     this.directorPromptDrafts = next;
   }
 

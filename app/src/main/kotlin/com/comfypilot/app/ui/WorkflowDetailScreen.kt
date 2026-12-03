@@ -2407,8 +2407,10 @@ private fun DirectorOverviewCard(
     var localDirector by remember(node.id) { mutableStateOf(node.director) }
     val director = localDirector ?: return
     val c = Spectrum.colors
-    var promptDrafts by remember(node.id) { mutableStateOf<Map<Int, String>>(emptyMap()) }
-    var promptBases by remember(node.id) { mutableStateOf<Map<Int, String>>(emptyMap()) }
+    var promptDrafts by remember(node.id) { mutableStateOf<Map<String, String>>(emptyMap()) }
+    var promptBases by remember(node.id) { mutableStateOf<Map<String, String>>(emptyMap()) }
+    fun promptKey(segment: com.comfypilot.core.workflow.DirectorSegmentView): String =
+        segment.id.ifBlank { "index_${segment.index}" }
     val fieldByName = remember(node) { node.fields.associateBy { it.inputName } }
     fun timelineText(): String? {
         val parent = fieldByName["timeline_data"] ?: return null
@@ -2432,9 +2434,9 @@ private fun DirectorOverviewCard(
     fun imageField(path: List<String>): WorkflowField? =
         node.fields.firstOrNull { it.nestedParentInput != null && it.nestedPath == path }
     fun promptText(segment: com.comfypilot.core.workflow.DirectorSegmentView): String =
-        promptDrafts[segment.index] ?: segment.prompt
+        promptDrafts[promptKey(segment)] ?: segment.prompt
     fun promptBase(segment: com.comfypilot.core.workflow.DirectorSegmentView): String =
-        promptBases[segment.index] ?: segment.prompt
+        promptBases[promptKey(segment)] ?: segment.prompt
     fun promptDirty(segment: com.comfypilot.core.workflow.DirectorSegmentView): Boolean =
         promptText(segment) != promptBase(segment)
     fun savePrompt(segment: com.comfypilot.core.workflow.DirectorSegmentView) {
@@ -2449,7 +2451,7 @@ private fun DirectorOverviewCard(
             promptText(segment),
         ) ?: return
         onChange(node.id, parent.inputName, JsonPrimitive(updated))
-        promptBases = promptBases + (segment.index to promptText(segment))
+        promptBases = promptBases + (promptKey(segment) to promptText(segment))
     }
     fun changeDuration(segment: com.comfypilot.core.workflow.DirectorSegmentView, delta: Int) {
         val base = timelineText() ?: return
@@ -2553,7 +2555,7 @@ private fun DirectorOverviewCard(
                 SpectrumTextField(
                     value = promptText(segment),
                     onValueChange = { value ->
-                        promptDrafts = promptDrafts + (segment.index to value)
+                        promptDrafts = promptDrafts + (promptKey(segment) to value)
                     },
                     placeholder = "本段分镜提示词",
                     mono = false,
@@ -2567,7 +2569,7 @@ private fun DirectorOverviewCard(
                 ) {
                     GhostButton(
                         text = if (promptDirty(segment)) "保存提示词"
-                        else if (promptBases.containsKey(segment.index)) "提示词已保存"
+                        else if (promptBases.containsKey(promptKey(segment))) "提示词已保存"
                         else "提示词未修改",
                         enabled = promptDirty(segment),
                         onClick = { savePrompt(segment) },
