@@ -588,6 +588,8 @@ struct Index {
   @State aiPageOpen: boolean = false;
   /** Director 专用卡片里展开高级参数/原始数据的节点。 */
   @State directorAdvancedIds: number[] = [];
+  @State directorPromptDrafts: Map<string, string> = new Map();
+  @State directorPromptSavedKey: string = '';
   /** 华为账号登录态：AI 助手使用前必须先登录。 */
   @State huaweiLoggedIn: boolean = false;
   @State huaweiNickname: string = '';
@@ -4125,6 +4127,48 @@ struct Index {
     return seconds >= 10 ? `${seconds.toFixed(1)} 秒` : `${seconds.toFixed(1)} 秒`;
   }
 
+  private directorPromptKey(nodeId: number, segmentIndex: number): string {
+    return `${nodeId}:${segmentIndex}`;
+  }
+
+  private directorPromptText(node: WorkflowNodeView, segment: DirectorSegmentView): string {
+    const draft = this.directorPromptDrafts.get(this.directorPromptKey(node.id, segment.index));
+    return draft === undefined ? segment.prompt : draft;
+  }
+
+  private setDirectorPromptDraft(node: WorkflowNodeView, segment: DirectorSegmentView, text: string): void {
+    const next = new Map(this.directorPromptDrafts);
+    next.set(this.directorPromptKey(node.id, segment.index), text);
+    this.directorPromptDrafts = next;
+    this.directorPromptSavedKey = '';
+  }
+
+  private saveDirectorPrompt(node: WorkflowNodeView, segment: DirectorSegmentView): void {
+    const draft = this.directorPromptText(node, segment);
+    const parent = this.directorField(node, 'timeline_data');
+    if (parent === null) {
+      return;
+    }
+    const parentKey = this.editKey(node.id, parent.inputName);
+    const edited = this.edits.get(parentKey);
+    const raw = typeof edited === 'string' ? edited : parent.valueText;
+    let parsed: Object;
+    try {
+      parsed = JSON.parse(raw) as Object;
+    } catch (err) {
+      return;
+    }
+    const updated = this.replaceJsonPath(parsed, segment.promptPath, 0, draft);
+    if (updated === null) {
+      return;
+    }
+    this.edits.set(parentKey, JSON.stringify(updated));
+    this.editTick++;
+    this.scheduleEditRefresh();
+    this.scheduleDraftSave();
+    this.directorPromptSavedKey = this.directorPromptKey(node.id, segment.index);
+  }
+
   /** Director 专用卡片：先给结论和分镜，再决定是否展开原始参数。 */
   @Builder
   DirectorCard(node: WorkflowNodeView) {
@@ -4181,13 +4225,33 @@ struct Index {
               .width('100%')
               .alignItems(VerticalAlign.Center)
 
-              Text(segment.prompt.length > 0 ? segment.prompt : '（本段没有提示词）')
+              TextArea({
+                text: this.directorPromptText(node, segment),
+                placeholder: '本段分镜提示词',
+              })
                 .fontSize(11)
-                .lineHeight(16)
-                .fontColor(segment.prompt.length > 0 ? this.c().textMuted : this.c().textDim)
-                .maxLines(4)
-                .textOverflow({ overflow: TextOverflow.Ellipsis })
+                .fontColor(this.c().text)
+                .placeholderColor(this.c().textDim)
+                .caretColor(this.c().accent)
+                .height(72)
                 .width('100%')
+                .onChange((value: string) => this.setDirectorPromptDraft(node, segment, value))
+
+              Row({ space: 8 }) {
+                this.GhostAction(
+                  this.directorPromptText(node, segment) === segment.prompt ? '提示词未修改' : '保存提示词',
+                  this.directorPromptText(node, segment) !== segment.prompt,
+                  () => this.saveDirectorPrompt(node, segment),
+                )
+                if (this.directorPromptSavedKey === this.directorPromptKey(node.id, segment.index)) {
+                  Text('已保存')
+                    .fontSize(9.5)
+                    .fontColor(this.c().ok)
+                }
+                Blank()
+              }
+              .width('100%')
+              .alignItems(VerticalAlign.Center)
 
               Row({ space: 8 }) {
                 this.DirectorImageButton(node, segment.startImagePath, '首帧', segment.startImage)

@@ -17,6 +17,7 @@ data class DirectorSegmentView(
     val endImage: String?,
     val startImagePath: List<String>,
     val endImagePath: List<String>,
+    val promptPath: List<String>,
     val continuityFromPrev: Boolean,
 )
 
@@ -62,6 +63,7 @@ object DirectorTimelineParser {
                 endImage = tailImage,
                 startImagePath = listOf("segments", index.toString(), "genImage", "imageFile"),
                 endImagePath = listOf("segments", index.toString(), "endImage", "imageFile"),
+                promptPath = listOf("segments", index.toString(), "prompt"),
                 continuityFromPrev = segment["continuityFromPrev"] == JsonPrimitive(true),
             )
         }.take(MAX_SEGMENTS)

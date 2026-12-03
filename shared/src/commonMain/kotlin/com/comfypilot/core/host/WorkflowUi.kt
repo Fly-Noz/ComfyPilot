@@ -362,6 +362,9 @@ private fun nodeJson(node: WorkflowNodeView, pinnedNodeIds: Set<Int>) = buildJso
                         putJsonArray("endImagePath") {
                             segment.endImagePath.forEach { add(JsonPrimitive(it)) }
                         }
+                        putJsonArray("promptPath") {
+                            segment.promptPath.forEach { add(JsonPrimitive(it)) }
+                        }
                         put("continuityFromPrev", segment.continuityFromPrev)
                     }
                 }

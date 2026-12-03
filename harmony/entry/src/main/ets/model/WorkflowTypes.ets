@@ -56,6 +56,7 @@ export interface DirectorSegmentView {
   endImage?: string;
   startImagePath: string[];
   endImagePath: string[];
+  promptPath: string[];
   continuityFromPrev: boolean;
 }
 

@@ -2400,9 +2400,11 @@ private fun DirectorOverviewCard(
     onToggleExpanded: () -> Unit,
     onToggleAdvanced: () -> Unit,
     onPickImage: (WorkflowField) -> Unit,
+    onChange: (Int, String, JsonElement) -> Unit,
 ) {
     val director = node.director ?: return
     val c = Spectrum.colors
+    var promptDrafts by remember(node.id) { mutableStateOf<Map<Int, String>>(emptyMap()) }
     val fieldByName = remember(node) { node.fields.associateBy { it.inputName } }
     fun fieldText(name: String): String {
         val field = fieldByName[name] ?: return ""
@@ -2412,6 +2414,16 @@ private fun DirectorOverviewCard(
     }
     fun imageField(path: List<String>): WorkflowField? =
         node.fields.firstOrNull { it.nestedParentInput != null && it.nestedPath == path }
+    fun promptText(segment: com.comfypilot.core.workflow.DirectorSegmentView): String =
+        promptDrafts[segment.index] ?: segment.prompt
+    fun savePrompt(segment: com.comfypilot.core.workflow.DirectorSegmentView) {
+        val parent = fieldByName["timeline_data"] ?: return
+        val base = (overrides[parent.inputName] as? JsonPrimitive)?.contentOrNull
+            ?: (parent.value as? JsonPrimitive)?.contentOrNull
+            ?: return
+        val updated = NestedJsonImages.replace(base, segment.promptPath, promptText(segment)) ?: return
+        onChange(node.id, parent.inputName, JsonPrimitive(updated))
+    }
 
     Column(
         modifier = Modifier
@@ -2482,14 +2494,28 @@ private fun DirectorOverviewCard(
                         )
                     }
                 }
-                Text(
-                    text = segment.prompt.ifBlank { "（本段没有提示词）" },
-                    color = if (segment.prompt.isBlank()) c.textDim else c.textMuted,
-                    fontSize = 11.sp,
-                    lineHeight = 16.sp,
-                    maxLines = 4,
-                    overflow = TextOverflow.Ellipsis,
+                SpectrumTextField(
+                    value = promptText(segment),
+                    onValueChange = { value ->
+                        promptDrafts = promptDrafts + (segment.index to value)
+                    },
+                    placeholder = "本段分镜提示词",
+                    mono = false,
+                    singleLine = false,
+                    minLines = 2,
                 )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    GhostButton(
+                        text = if (promptText(segment) == segment.prompt) "提示词未修改" else "保存提示词",
+                        enabled = promptText(segment) != segment.prompt,
+                        onClick = { savePrompt(segment) },
+                        height = 32.dp,
+                    )
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     val startField = imageField(segment.startImagePath)
                     val endField = imageField(segment.endImagePath)
@@ -2697,6 +2723,7 @@ private fun NodeInputCard(
                 onToggleExpanded = onToggle,
                 onToggleAdvanced = { directorAdvanced = !directorAdvanced },
                 onPickImage = onPickImage,
+                onChange = onChange,
             )
         }
 
