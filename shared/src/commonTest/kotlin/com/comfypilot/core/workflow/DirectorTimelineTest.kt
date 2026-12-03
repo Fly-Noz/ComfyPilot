@@ -77,6 +77,85 @@ class DirectorTimelineTest {
     }
 
     @Test
+    fun `duration edit redistributes keyframes and total frames`() {
+        val updated = assertNotNull(DirectorTimelineEditor.updateDuration(timelineJson, 0, "seg1", 10.0))
+        val parsed = assertNotNull(DirectorTimelineParser.parse(updated, ""))
+        assertEquals(10.0, parsed.segments[0].durationSec)
+        assertEquals(240, parsed.segments[0].endFrame)
+        assertEquals(240, parsed.segments[1].startFrame)
+        assertEquals(398, parsed.totalFrames)
+
+        val segments = jsonArray(updated, "segments")
+        val keyframes = jsonArray(updated, "keyframes")
+        assertEquals(240, segments[0].int("length"))
+        assertEquals(240, keyframes.filter { it.string("id").startsWith("seg1_") }.sumOf { it.int("frameCount") ?: 0 })
+        assertEquals(240.0 / 24, jsonArray(updated, "shots")[0].double("durationSec"))
+    }
+
+    @Test
+    fun `delete and move keep mirrors and starts consistent`() {
+        val moved = assertNotNull(DirectorTimelineEditor.moveSegment(timelineJson, 0, 1))
+        val movedParsed = assertNotNull(DirectorTimelineParser.parse(moved, ""))
+        assertEquals(listOf("seg2", "seg1"), movedParsed.segments.map { it.id })
+        assertEquals(0, movedParsed.segments[0].startFrame)
+        assertEquals(158, movedParsed.segments[1].startFrame)
+
+        val deleted = assertNotNull(DirectorTimelineEditor.deleteSegment(timelineJson, 0))
+        val deletedParsed = assertNotNull(DirectorTimelineParser.parse(deleted, ""))
+        assertEquals(listOf("seg2"), deletedParsed.segments.map { it.id })
+        assertEquals(0, deletedParsed.segments[0].startFrame)
+        assertEquals(158, deletedParsed.totalFrames)
+        assertEquals(1, jsonArray(deleted, "keyframes").size)
+        assertEquals(1, jsonArray(deleted, "shots").size)
+    }
+
+    @Test
+    fun `duplicate adds mirrored keyframes and shots`() {
+        val updated = assertNotNull(DirectorTimelineEditor.duplicateSegment(timelineJson, 0))
+        val parsed = assertNotNull(DirectorTimelineParser.parse(updated, ""))
+        assertEquals(3, parsed.segments.size)
+        assertTrue(parsed.segments[1].id.startsWith("cp_seg_"))
+        assertEquals(5, jsonArray(updated, "keyframes").size)
+        assertEquals(3, jsonArray(updated, "shots").size)
+        assertEquals(282 + 124, parsed.totalFrames)
+    }
+
+    private fun jsonArray(text: String, key: String): List<kotlinx.serialization.json.JsonObject> {
+        val root = kotlinx.serialization.json.Json.parseToJsonElement(text) as kotlinx.serialization.json.JsonObject
+        return (root[key] as kotlinx.serialization.json.JsonArray)
+            .map { it as kotlinx.serialization.json.JsonObject }
+    }
+
+    private fun kotlinx.serialization.json.JsonObject.int(key: String): Int? =
+        (this[key] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toIntOrNull()
+
+    private fun kotlinx.serialization.json.JsonObject.double(key: String): Double? =
+        (this[key] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toDoubleOrNull()
+
+    private fun kotlinx.serialization.json.JsonObject.string(key: String): String =
+        (this[key] as? kotlinx.serialization.json.JsonPrimitive)?.content.orEmpty()
+
+    private val timelineJson = """
+        {
+          "frameRate": 24,
+          "totalFrames": 282,
+          "segments": [
+            {"id":"seg1","start":0,"length":124,"frameCount":124,"durationSec":5,"prompt":"one"},
+            {"id":"seg2","start":124,"length":158,"frameCount":158,"durationSec":6,"prompt":"two"}
+          ],
+          "keyframes": [
+            {"id":"seg1_s","start":0,"length":62,"frameCount":62,"durationSec":5},
+            {"id":"seg1_e","start":62,"length":62,"frameCount":62,"durationSec":5},
+            {"id":"seg2","start":124,"length":158,"frameCount":158,"durationSec":6}
+          ],
+          "shots": [
+            {"id":"seg1","durationSec":5},
+            {"id":"seg2","durationSec":6}
+          ]
+        }
+    """.trimIndent()
+
+    @Test
     fun `invalid or empty timeline is ignored`() {
         assertEquals(null, DirectorTimelineParser.parse("not json", ""))
         assertEquals(null, DirectorTimelineParser.parse("""{"segments":[]}""", ""))

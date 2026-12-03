@@ -2,9 +2,11 @@ package com.comfypilot.core.workflow
 
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
+import kotlin.math.roundToInt
 
 /** Director 节点的分镜摘要；不是提交模型，只用于专用 UI。 */
 data class DirectorSegmentView(
@@ -108,29 +110,146 @@ object DirectorTimelineEditor {
         segmentId: String,
         prompt: String,
     ): String? {
-        if (text.isEmpty() || text.length > 256 * 1024 || segmentIndex < 0) return null
-        val root = runCatching { json.parseToJsonElement(text) as? JsonObject }.getOrNull() ?: return null
-        val segments = root["segments"] as? JsonArray ?: return null
+        val root = parse(text) ?: return null
+        val segments = root.objArray("segments")
         if (segmentIndex !in segments.indices) return null
-        val segment = segments[segmentIndex] as? JsonObject ?: return null
+        val segment = segments[segmentIndex]
         val targetId = segmentId.ifBlank { segment.string("id").orEmpty() }
-
-        var changed = root
-        changed = changed.withArrayItem(
-            container = "segments",
-            index = segmentIndex,
-            id = targetId,
-            patch = { obj -> JsonObject(obj + ("prompt" to JsonPrimitive(prompt))) },
-        )
+        var changed = root.withArrayItem("segments", segmentIndex, targetId) {
+            JsonObject(it + ("prompt" to JsonPrimitive(prompt)))
+        }
         for (container in listOf("keyframes", "shots")) {
-            changed = changed.withArrayItem(
-                container = container,
-                index = segmentIndex,
-                id = targetId,
-                patch = { obj -> JsonObject(obj + ("prompt" to JsonPrimitive(prompt))) },
-            )
+            changed = changed.withArrayItem(container, segmentIndex, targetId) {
+                JsonObject(it + ("prompt" to JsonPrimitive(prompt)))
+            }
         }
         return changed.toString()
+    }
+
+    fun updateDuration(
+        text: String,
+        segmentIndex: Int,
+        segmentId: String,
+        seconds: Double,
+    ): String? {
+        if (seconds <= 0.0) return null
+        val root = parse(text) ?: return null
+        val segments = root.objArray("segments")
+        if (segmentIndex !in segments.indices) return null
+        val fps = root.double("frameRate") ?: 24.0
+        val length = (seconds * fps).roundToInt().coerceAtLeast(1)
+        val segment = segments[segmentIndex].with("length", length)
+            .with("frameCount", length)
+            .with("durationSec", length / fps.coerceAtLeast(1.0))
+        val changed = root.withArray("segments", segments.replaceAt(segmentIndex, segment))
+        return normalize(changed).toString()
+    }
+
+    fun deleteSegment(text: String, segmentIndex: Int): String? {
+        val root = parse(text) ?: return null
+        val segments = root.objArray("segments")
+        if (segmentIndex !in segments.indices) return null
+        val changed = root.withArray("segments", segments.filterIndexed { index, _ -> index != segmentIndex })
+        return normalize(changed).toString()
+    }
+
+    fun moveSegment(text: String, segmentIndex: Int, delta: Int): String? {
+        val root = parse(text) ?: return null
+        val segments = root.objArray("segments").toMutableList()
+        val target = segmentIndex + delta
+        if (segmentIndex !in segments.indices || target !in segments.indices) return null
+        val item = segments.removeAt(segmentIndex)
+        segments.add(target, item)
+        return normalize(root.withArray("segments", segments)).toString()
+    }
+
+    fun duplicateSegment(text: String, segmentIndex: Int): String? {
+        val root = parse(text) ?: return null
+        val segments = root.objArray("segments")
+        if (segmentIndex !in segments.indices) return null
+        val base = segments[segmentIndex]
+        val baseId = base.string("id").orEmpty()
+        val newId = newSegmentId(segments)
+        val copy = base.with("id", newId)
+        val nextSegments = segments.toMutableList().apply { add(segmentIndex + 1, copy) }
+
+        val keyframes = root.objArray("keyframes").toMutableList()
+        val baseKeyframes = keyframes.filter { matches(baseId, it.string("id").orEmpty()) }
+        baseKeyframes.forEach { keyframe ->
+            val oldId = keyframe.string("id").orEmpty()
+            val suffix = if (baseId.isNotEmpty() && oldId.startsWith(baseId)) oldId.removePrefix(baseId) else ""
+            keyframes.add(keyframe.with("id", newId + suffix))
+        }
+        val shots = root.objArray("shots").toMutableList()
+        shots.filter { matches(baseId, it.string("id").orEmpty()) }.forEach {
+            shots.add(it.with("id", newId))
+        }
+
+        var changed = root.withArray("segments", nextSegments)
+        if (root.containsKey("keyframes")) changed = changed.withArray("keyframes", keyframes)
+        if (root.containsKey("shots")) changed = changed.withArray("shots", shots)
+        return normalize(changed).toString()
+    }
+
+    private fun normalize(root: JsonObject): JsonObject {
+        val fps = (root.double("frameRate") ?: 24.0).coerceAtLeast(1.0)
+        val segments = root.objArray("segments")
+        val keyframes = root.objArray("keyframes")
+        val shots = root.objArray("shots")
+        val usedKeyframes = mutableSetOf<Int>()
+        val usedShots = mutableSetOf<Int>()
+        var cursor = 0
+        val nextSegments = mutableListOf<JsonObject>()
+        val nextKeyframes = mutableListOf<JsonObject>()
+        val nextShots = mutableListOf<JsonObject>()
+
+        segments.forEach { segment ->
+            val length = (segment.int("length") ?: segment.int("frameCount")
+                ?: ((segment.double("durationSec") ?: 0.0) * fps).roundToInt())
+                .coerceAtLeast(1)
+            val id = segment.string("id").orEmpty()
+            nextSegments += segment.with("start", cursor)
+                .with("length", length)
+                .with("frameCount", length)
+                .with("durationSec", length / fps)
+
+            val group = keyframes.mapIndexedNotNull { index, item ->
+                if (index in usedKeyframes || !matches(id, item.string("id").orEmpty())) null
+                else index to item
+            }
+            val totalWeight = group.sumOf { (_, item) ->
+                (item.int("frameCount") ?: item.int("length") ?: 1).coerceAtLeast(1)
+            }.coerceAtLeast(1)
+            var usedFrames = 0
+            group.forEachIndexed { groupIndex, (sourceIndex, item) ->
+                usedKeyframes += sourceIndex
+                val remaining = (length - usedFrames).coerceAtLeast(1)
+                val frames = if (groupIndex == group.lastIndex) remaining else {
+                    val weight = (item.int("frameCount") ?: item.int("length") ?: 1).coerceAtLeast(1)
+                    ((length.toDouble() * weight / totalWeight).roundToInt()).coerceIn(1, remaining)
+                }
+                nextKeyframes += item.with("start", cursor + usedFrames)
+                    .with("length", frames)
+                    .with("frameCount", frames)
+                    .with("durationSec", frames / fps)
+                usedFrames += frames
+            }
+
+            val shotGroup = shots.mapIndexedNotNull { index, item ->
+                if (index in usedShots || !matches(id, item.string("id").orEmpty())) null
+                else index to item
+            }
+            shotGroup.forEach { (sourceIndex, shot) ->
+                usedShots += sourceIndex
+                nextShots += shot.with("durationSec", length / fps)
+            }
+            cursor += length
+        }
+
+        var changed = root.withArray("segments", nextSegments)
+        if (root.containsKey("keyframes")) changed = changed.withArray("keyframes", nextKeyframes)
+        if (root.containsKey("shots")) changed = changed.withArray("shots", nextShots)
+        return changed.with("totalFrames", cursor)
     }
 
     private fun JsonObject.withArrayItem(
@@ -145,7 +264,7 @@ object DirectorTimelineEditor {
             val item = element as? JsonObject ?: return@mapIndexed element
             val itemId = item.string("id").orEmpty()
             val match = if (id.isNotEmpty() && itemId.isNotEmpty()) {
-                itemId == id
+                matches(id, itemId)
             } else {
                 itemIndex == index
             }
@@ -159,6 +278,50 @@ object DirectorTimelineEditor {
         return if (matched) JsonObject(this + (container to JsonArray(updated))) else this
     }
 
+    private fun matches(segmentId: String, itemId: String): Boolean {
+        if (segmentId.isEmpty() || itemId.isEmpty()) return false
+        return itemId == segmentId || itemId.startsWith("${segmentId}_")
+    }
+
+    private fun newSegmentId(segments: List<JsonObject>): String {
+        val ids = segments.mapNotNull { it.string("id") }.toSet()
+        var index = segments.size + 1
+        while (ids.contains("cp_seg_$index")) index++
+        return "cp_seg_$index"
+    }
+
+    private fun List<JsonObject>.replaceAt(index: Int, value: JsonObject): List<JsonObject> =
+        mapIndexed { i, item -> if (i == index) value else item }
+
+    private fun JsonObject.objArray(key: String): List<JsonObject> =
+        (this[key] as? JsonArray)?.mapNotNull { it as? JsonObject } ?: emptyList()
+
+    private fun JsonObject.withArray(key: String, values: List<JsonObject>): JsonObject =
+        JsonObject(this + (key to JsonArray(values)))
+
+    private fun JsonObject.with(key: String, value: JsonElement): JsonObject =
+        JsonObject(this + (key to value))
+
+    private fun JsonObject.with(key: String, value: String): JsonObject =
+        with(key, JsonPrimitive(value))
+
+    private fun JsonObject.with(key: String, value: Int): JsonObject =
+        with(key, JsonPrimitive(value))
+
+    private fun JsonObject.with(key: String, value: Double): JsonObject =
+        with(key, JsonPrimitive(value))
+
+    private fun parse(text: String): JsonObject? {
+        if (text.isEmpty() || text.length > 256 * 1024) return null
+        return runCatching { json.parseToJsonElement(text) as? JsonObject }.getOrNull()
+    }
+
     private fun JsonObject.string(key: String): String? =
         (this[key] as? JsonPrimitive)?.contentOrNull
+
+    private fun JsonObject.int(key: String): Int? =
+        (this[key] as? JsonPrimitive)?.contentOrNull?.toIntOrNull()
+
+    private fun JsonObject.double(key: String): Double? =
+        (this[key] as? JsonPrimitive)?.contentOrNull?.toDoubleOrNull()
 }
