@@ -8,6 +8,7 @@ import kotlinx.serialization.json.jsonPrimitive
 
 /** rgthree 的 Power Lora Loader：前端虚拟节点，LoRA 参数藏在 widgets_values 对象数组里。 */
 const val RGTHREE_POWER_LORA_TYPE = "Power Lora Loader (rgthree)"
+const val DIRECTOR_NODE_TYPE = "MiniMaxH3Director"
 
 /**
  * 工作流里的一个可编辑/可查看字段。
@@ -85,6 +86,8 @@ data class WorkflowNodeView(
     val orderNeedsInput: Boolean = reachable && fields.any { it.needsInput },
     /** 该节点可输出 MASK（如 LoadImage），参数页可为它编辑蒙版。 */
     val maskEditable: Boolean = false,
+    /** MiniMax H3 Director 专用卡片的分镜摘要；其他节点为 null。 */
+    val director: DirectorTimelineView? = null,
 ) {
     /**
      * 生效后的模式是否正常。保存为静音（2）/旁路（4）的节点，以及本次会话关闭的节点
@@ -376,6 +379,20 @@ object WorkflowFields {
 
         fields += nestedImageFields(fields.toList())
 
+        val director = if (node.type == DIRECTOR_NODE_TYPE) {
+            val timeline = fields.firstOrNull {
+                it.inputName == "timeline_data" && it.nestedParentInput == null
+            }?.value
+            val taskType = fields.firstOrNull { it.inputName == "task_type" }?.value
+            val timelineText = (timeline as? kotlinx.serialization.json.JsonPrimitive)
+                ?.takeIf { it.isString }?.content
+            val taskText = (taskType as? kotlinx.serialization.json.JsonPrimitive)
+                ?.takeIf { it.isString }?.content.orEmpty()
+            timelineText?.let { DirectorTimelineParser.parse(it, taskText) }
+        } else {
+            null
+        }
+
         return WorkflowNodeView(
             id = node.id,
             type = node.type,
@@ -391,6 +408,7 @@ object WorkflowFields {
             maskEditable = "MASK" in definition.outputs,
             subgraph = node.subgraph,
             subgraphWidgets = node.subgraphWidgets,
+            director = director,
         )
     }
 

@@ -46,6 +46,28 @@ export interface WorkflowFieldView {
   /** 派生字段生成时的父级 JSON 原文。 */
   nestedParentValue?: string;
 }
+export interface DirectorSegmentView {
+  index: number;
+  startFrame: number;
+  endFrame: number;
+  durationSec: number;
+  prompt: string;
+  startImage?: string;
+  endImage?: string;
+  startImagePath: string[];
+  endImagePath: string[];
+  continuityFromPrev: boolean;
+}
+
+export interface DirectorTimelineView {
+  taskType: string;
+  width: number;
+  height: number;
+  totalFrames: number;
+  frameRate: number;
+  segments: DirectorSegmentView[];
+}
+
 export interface WorkflowNodeView {
   id: number;
   type: string;
@@ -73,6 +95,8 @@ export interface WorkflowNodeView {
   subgraph?: string;
   /** 子图实例上的控件摘要，给输入区分区头显示。 */
   subgraphWidgets?: string;
+  /** MiniMax H3 Director 专用卡片的分镜摘要。 */
+  director?: DirectorTimelineView;
 }
 
 export interface BuildProblemView {

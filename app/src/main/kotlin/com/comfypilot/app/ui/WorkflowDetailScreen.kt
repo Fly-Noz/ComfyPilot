@@ -2392,6 +2392,190 @@ private fun HiddenHeader(row: InputRow.HiddenRow, onClick: () -> Unit) {
 }
 
 @Composable
+private fun DirectorOverviewCard(
+    node: WorkflowNodeView,
+    expanded: Boolean,
+    advanced: Boolean,
+    overrides: Map<String, JsonElement>,
+    onToggleExpanded: () -> Unit,
+    onToggleAdvanced: () -> Unit,
+    onPickImage: (WorkflowField) -> Unit,
+) {
+    val director = node.director ?: return
+    val c = Spectrum.colors
+    val fieldByName = remember(node) { node.fields.associateBy { it.inputName } }
+    fun fieldText(name: String): String {
+        val field = fieldByName[name] ?: return ""
+        return (overrides[field.inputName] as? JsonPrimitive)?.contentOrNull
+            ?: (field.value as? JsonPrimitive)?.contentOrNull
+            ?: ""
+    }
+    fun imageField(path: List<String>): WorkflowField? =
+        node.fields.firstOrNull { it.nestedParentInput != null && it.nestedPath == path }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 13.dp, vertical = 6.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(c.card)
+            .border(1.dp, c.accentBorder, RoundedCornerShape(14.dp))
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(9.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                text = "Director",
+                color = c.accentInk,
+                fontSize = 10.sp,
+                fontFamily = SpectrumMono,
+                modifier = Modifier
+                    .background(c.accent, RoundedCornerShape(8.dp))
+                    .padding(horizontal = 8.dp, vertical = 4.dp),
+            )
+            Text(
+                text = director.taskType.ifBlank { "视频分镜" },
+                color = c.text,
+                fontSize = 11.5.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            DirectorMetric("${director.width}×${director.height}")
+            DirectorMetric("${director.totalFrames} 帧")
+            DirectorMetric(formatDirectorDuration(director.totalFrames / director.frameRate.coerceAtLeast(1.0)))
+            DirectorMetric("${director.segments.size} 个分镜")
+        }
+        director.segments.forEach { segment ->
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(c.cardStrong, RoundedCornerShape(12.dp))
+                    .border(1.dp, c.border, RoundedCornerShape(12.dp))
+                    .padding(10.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "分镜 ${segment.index + 1}",
+                        color = c.text,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(
+                        text = "${segment.startFrame}–${segment.endFrame} 帧 · ${formatDirectorDuration(segment.durationSec)}",
+                        color = c.textDim,
+                        fontSize = 9.5.sp,
+                        fontFamily = SpectrumMono,
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (segment.continuityFromPrev) {
+                        Text(
+                            text = "接续上段",
+                            color = c.accent,
+                            fontSize = 9.sp,
+                            modifier = Modifier
+                                .background(c.accentSoft, RoundedCornerShape(6.dp))
+                                .padding(horizontal = 6.dp, vertical = 2.dp),
+                        )
+                    }
+                }
+                Text(
+                    text = segment.prompt.ifBlank { "（本段没有提示词）" },
+                    color = if (segment.prompt.isBlank()) c.textDim else c.textMuted,
+                    fontSize = 11.sp,
+                    lineHeight = 16.sp,
+                    maxLines = 4,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val startField = imageField(segment.startImagePath)
+                    val endField = imageField(segment.endImagePath)
+                    DirectorImageAction(
+                        label = "首帧",
+                        current = segment.startImage,
+                        enabled = node.reachable && node.enabled && startField != null,
+                        onClick = { startField?.let(onPickImage) },
+                        modifier = Modifier.weight(1f),
+                    )
+                    DirectorImageAction(
+                        label = "尾帧",
+                        current = segment.endImage,
+                        enabled = node.reachable && node.enabled && endField != null,
+                        onClick = { endField?.let(onPickImage) },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            DirectorMetric("CFG ${fieldText("cfg")}")
+            DirectorMetric("Seed ${fieldText("seed")}")
+            DirectorMetric("${fieldText("steps")} 步")
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            DirectorMetric(fieldText("sampler"))
+            DirectorMetric(fieldText("scheduler"))
+        }
+        GhostButton(
+            text = if (advanced) "收起高级参数" else "高级参数 / 原始 JSON",
+            onClick = {
+                if (!expanded) onToggleExpanded()
+                onToggleAdvanced()
+            },
+            height = 34.dp,
+        )
+    }
+}
+
+@Composable
+private fun DirectorMetric(text: String) {
+    val c = Spectrum.colors
+    Text(
+        text = text,
+        color = c.textMuted,
+        fontSize = 9.5.sp,
+        fontFamily = SpectrumMono,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier
+            .background(c.cardStrong, RoundedCornerShape(7.dp))
+            .padding(horizontal = 7.dp, vertical = 4.dp),
+    )
+}
+
+@Composable
+private fun DirectorImageAction(
+    label: String,
+    current: String?,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val c = Spectrum.colors
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Text(
+            text = "$label：${current?.takeIf { it.isNotBlank() } ?: "未设置"}",
+            color = if (current.isNullOrBlank()) c.textDim else c.textMuted,
+            fontSize = 9.5.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        GhostButton(
+            text = if (current.isNullOrBlank()) "选择$label" else "更换$label",
+            onClick = onClick,
+            enabled = enabled,
+            height = 32.dp,
+        )
+    }
+}
+
+private fun formatDirectorDuration(seconds: Double): String =
+    if (seconds <= 0) "—" else String.format(java.util.Locale.US, "%.1f 秒", seconds)
+
+@Composable
 private fun NodeInputCard(
     node: WorkflowNodeView,
     expanded: Boolean,
@@ -2416,6 +2600,7 @@ private fun NodeInputCard(
     val c = Spectrum.colors
     val shape = RoundedCornerShape(18.dp)
     val enabled = node.enabled
+    var directorAdvanced by remember(node.id) { mutableStateOf(false) }
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -2503,18 +2688,35 @@ private fun NodeInputCard(
             )
         }
 
+        if (node.director != null) {
+            DirectorOverviewCard(
+                node = node,
+                expanded = expanded,
+                advanced = directorAdvanced,
+                overrides = overrides,
+                onToggleExpanded = onToggle,
+                onToggleAdvanced = { directorAdvanced = !directorAdvanced },
+                onPickImage = onPickImage,
+            )
+        }
+
         AnimatedVisibility(
             visible = expanded,
             enter = expandVertically(animationSpec = tween(220)) + fadeIn(tween(160)),
             exit = shrinkVertically(animationSpec = tween(180)) + fadeOut(tween(110)),
         ) {
+            val fieldsToShow = when {
+                node.director == null -> node.fields
+                directorAdvanced -> node.fields.filter { it.nestedParentInput == null }
+                else -> emptyList()
+            }
             Column(
                 modifier = Modifier
                     .padding(start = 13.dp, end = 13.dp, bottom = 13.dp, top = 2.dp)
                     .alpha(if (enabled) 1f else 0.55f),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                node.fields.forEachIndexed { index, field ->
+                fieldsToShow.forEachIndexed { index, field ->
                     StaggeredIn(index = index) {
                     FieldEditor(
                         field = field,

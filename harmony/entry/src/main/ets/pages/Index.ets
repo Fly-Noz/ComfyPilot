@@ -54,6 +54,7 @@ import { WorkflowGraphOverlay } from '../workflow/WorkflowGraphOverlay';
 import {
   BuildProblemView,
   DisableImpactResponse,
+  DirectorSegmentView,
   GraphLinkOverride,
   NodeFieldRow,
   PromptResponse,
@@ -585,6 +586,8 @@ struct Index {
   @State aiCanUndo: boolean = false;
   @State aiEnabled: boolean = false;
   @State aiPageOpen: boolean = false;
+  /** Director 专用卡片里展开高级参数/原始数据的节点。 */
+  @State directorAdvancedIds: number[] = [];
   /** 华为账号登录态：AI 助手使用前必须先登录。 */
   @State huaweiLoggedIn: boolean = false;
   @State huaweiNickname: string = '';
@@ -4079,6 +4082,222 @@ struct Index {
     .onClick(() => { this.toggleSubgraph(node.subgraph ?? ''); })
   }
 
+  private directorField(node: WorkflowNodeView, inputName: string): WorkflowFieldView | null {
+    for (const field of node.fields) {
+      if (field.inputName === inputName && field.nestedParentInput === undefined) {
+        return field;
+      }
+    }
+    return null;
+  }
+
+  private directorImageField(node: WorkflowNodeView, path: string[]): WorkflowFieldView | null {
+    const wanted = JSON.stringify(path);
+    for (const field of node.fields) {
+      if (field.nestedParentInput !== undefined && JSON.stringify(field.nestedPath ?? []) === wanted) {
+        return field;
+      }
+    }
+    return null;
+  }
+
+  private directorText(node: WorkflowNodeView, inputName: string): string {
+    const field = this.directorField(node, inputName);
+    return field === null ? '' : this.fieldText(field);
+  }
+
+  private toggleDirectorAdvanced(nodeId: number): void {
+    if (this.directorAdvancedIds.includes(nodeId)) {
+      this.directorAdvancedIds = this.directorAdvancedIds.filter((id: number) => id !== nodeId);
+    } else {
+      this.directorAdvancedIds = [...this.directorAdvancedIds, nodeId];
+    }
+  }
+
+  private directorAdvanced(nodeId: number): boolean {
+    return this.directorAdvancedIds.includes(nodeId);
+  }
+
+  private directorDuration(seconds: number): string {
+    if (seconds <= 0) {
+      return '—';
+    }
+    return seconds >= 10 ? `${seconds.toFixed(1)} 秒` : `${seconds.toFixed(1)} 秒`;
+  }
+
+  /** Director 专用卡片：先给结论和分镜，再决定是否展开原始参数。 */
+  @Builder
+  DirectorCard(node: WorkflowNodeView) {
+    if (node.director !== undefined) {
+      Column({ space: 10 }) {
+        Row({ space: 8 }) {
+          Text('Director')
+            .fontSize(10)
+            .fontFamily('monospace')
+            .fontColor(this.c().accentInk)
+            .padding({ left: 8, right: 8, top: 4, bottom: 4 })
+            .backgroundColor(this.c().accent)
+            .borderRadius(8)
+          Text(node.director.taskType.length > 0 ? node.director.taskType : '视频分镜')
+            .fontSize(11.5)
+            .fontColor(this.c().text)
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+            .layoutWeight(1)
+        }
+        .width('100%')
+        .alignItems(VerticalAlign.Center)
+
+        Row({ space: 6 }) {
+          this.DirectorMetric(`${node.director.width}×${node.director.height}`)
+          this.DirectorMetric(`${node.director.totalFrames} 帧`)
+          this.DirectorMetric(this.directorDuration(node.director.totalFrames / Math.max(1, node.director.frameRate)))
+          this.DirectorMetric(`${node.director.segments.length} 个分镜`)
+        }
+        .width('100%')
+
+        Column({ space: 8 }) {
+          ForEach(node.director.segments, (segment: DirectorSegmentView) => {
+            Column({ space: 6 }) {
+              Row({ space: 8 }) {
+                Text(`分镜 ${segment.index + 1}`)
+                  .fontSize(12)
+                  .fontWeight(FontWeight.Bold)
+                  .fontColor(this.c().text)
+                Text(`${segment.startFrame}–${segment.endFrame} 帧 · ${this.directorDuration(segment.durationSec)}`)
+                  .fontSize(9.5)
+                  .fontFamily('monospace')
+                  .fontColor(this.c().textDim)
+                  .layoutWeight(1)
+                if (segment.continuityFromPrev) {
+                  Text('接续上段')
+                    .fontSize(9)
+                    .fontColor(this.c().accent)
+                    .padding({ left: 6, right: 6, top: 2, bottom: 2 })
+                    .backgroundColor(this.c().accentSoft)
+                    .borderRadius(6)
+                }
+              }
+              .width('100%')
+              .alignItems(VerticalAlign.Center)
+
+              Text(segment.prompt.length > 0 ? segment.prompt : '（本段没有提示词）')
+                .fontSize(11)
+                .lineHeight(16)
+                .fontColor(segment.prompt.length > 0 ? this.c().textMuted : this.c().textDim)
+                .maxLines(4)
+                .textOverflow({ overflow: TextOverflow.Ellipsis })
+                .width('100%')
+
+              Row({ space: 8 }) {
+                this.DirectorImageButton(node, segment.startImagePath, '首帧', segment.startImage)
+                this.DirectorImageButton(node, segment.endImagePath, '尾帧', segment.endImage)
+              }
+              .width('100%')
+            }
+            .width('100%')
+            .padding(10)
+            .backgroundColor(this.c().cardStrong)
+            .borderRadius(12)
+            .border({ width: 1, color: this.c().border })
+          }, (segment: DirectorSegmentView) => `${node.id}:${segment.index}`)
+        }
+        .width('100%')
+
+        Row({ space: 8 }) {
+          this.DirectorMetric(`CFG ${this.directorText(node, 'cfg')}`)
+          this.DirectorMetric(`Seed ${this.directorText(node, 'seed')}`)
+          this.DirectorMetric(`${this.directorText(node, 'steps')} 步`)
+        }
+        .width('100%')
+        Row({ space: 8 }) {
+          this.DirectorMetric(this.directorText(node, 'sampler'))
+          this.DirectorMetric(this.directorText(node, 'scheduler'))
+        }
+        .width('100%')
+
+        Row({ space: 8 }) {
+          Text(this.directorAdvanced(node.id) ? '收起高级参数' : '高级参数 / 原始 JSON')
+            .fontSize(11)
+            .fontColor(this.c().accent)
+            .padding({ left: 10, right: 10, top: 6, bottom: 6 })
+            .backgroundColor(this.c().accentSoft)
+            .borderRadius(8)
+            .onClick(() => {
+              if (!this.isNodeExpanded(node)) {
+                this.toggleNodeExpanded(node);
+              }
+              this.toggleDirectorAdvanced(node.id);
+            })
+          Blank()
+        }
+        .width('100%')
+      }
+      .width('100%')
+      .padding(12)
+      .backgroundColor(this.c().card)
+      .borderRadius(14)
+      .border({ width: 1, color: this.c().accentBorder })
+    }
+  }
+
+  @Builder
+  DirectorMetric(text: string) {
+    Text(text)
+      .fontSize(9.5)
+      .fontFamily('monospace')
+      .fontColor(this.c().textMuted)
+      .padding({ left: 7, right: 7, top: 4, bottom: 4 })
+      .backgroundColor(this.c().cardStrong)
+      .borderRadius(7)
+      .maxLines(1)
+      .textOverflow({ overflow: TextOverflow.Ellipsis })
+  }
+
+  @Builder
+  DirectorImageButton(node: WorkflowNodeView, path: string[], label: string, current: string | undefined) {
+    Column({ space: 3 }) {
+      Text(`${label}：${current !== undefined && current.length > 0 ? current : '未设置'}`)
+        .fontSize(9.5)
+        .fontColor(current !== undefined && current.length > 0 ? this.c().textMuted : this.c().textDim)
+        .maxLines(1)
+        .textOverflow({ overflow: TextOverflow.Ellipsis })
+        .width('100%')
+      this.GhostAction(
+        current !== undefined && current.length > 0 ? `更换${label}` : `选择${label}`,
+        this.running && this.uploadingField.length === 0 && this.nodeFieldEnabled(node.id),
+        () => {
+          const field = this.directorImageField(node, path);
+          if (field !== null) {
+            this.pickAndUpload(field);
+          }
+        },
+      )
+    }
+    .layoutWeight(1)
+    .alignItems(HorizontalAlign.Start)
+  }
+
+  @Builder
+  DirectorAdvancedFields(node: WorkflowNodeView) {
+    Column({ space: 10 }) {
+      Text('原始参数')
+        .fontSize(10)
+        .fontWeight(FontWeight.Medium)
+        .fontColor(this.c().textMuted)
+        .width('100%')
+      ForEach(
+        node.fields.filter((field: WorkflowFieldView) => field.nestedParentInput === undefined),
+        (field: WorkflowFieldView, index: number) => {
+          this.FieldRow(field, index, node.maskEditable === true)
+        },
+        (field: WorkflowFieldView) =>
+          `${node.id}:${field.inputName}:${field.linked}:${field.widget}:${field.needsInput}:${field.type}`)
+    }
+    .width('100%')
+    .alignItems(HorizontalAlign.Start)
+  }
+
   /** 节点卡片，对应 Android NodeInputCard：标题行 + 方形按钮 + 展开的字段区。 */
   @Builder
   NodeCard(node: WorkflowNodeView) {
@@ -4168,43 +4387,53 @@ struct Index {
           .padding({ left: 13, right: 13, top: 2, bottom: 2 })
       }
 
+      if (node.director !== undefined) {
+        this.DirectorCard(node)
+      }
+
       if (this.isNodeExpanded(node)) {
         Column({ space: 10 }) {
-          // 关闭的节点整块字段降透明度，控件同时 enabled(false)：看得见、改不了。 
-          Column({ space: 10 }) {
-            ForEach(
-              node.fields.filter((field: WorkflowFieldView) => field.nestedParentInput === undefined),
-              (field: WorkflowFieldView, index: number) => {
-                this.FieldRow(field, index, node.maskEditable === true)
-              },
-              (field: WorkflowFieldView) =>
-                `${node.id}:${field.inputName}:${field.linked}:${field.widget}:${field.needsInput}:${field.type}`)
-            if (node.fields.some((field: WorkflowFieldView) => field.nestedParentInput !== undefined)) {
-              Text('内嵌图片')
-                .fontSize(10)
-                .fontWeight(FontWeight.Medium)
-                .fontColor(this.c().textMuted)
-                .width('100%')
-                .padding({ top: 2 })
+          if (node.director !== undefined) {
+            if (this.directorAdvanced(node.id)) {
+              this.DirectorAdvancedFields(node)
+            }
+          } else {
+            // 无专用卡片的节点保持原来的通用字段区。
+            Column({ space: 10 }) {
               ForEach(
-                node.fields.filter((field: WorkflowFieldView) => field.nestedParentInput !== undefined),
+                node.fields.filter((field: WorkflowFieldView) => field.nestedParentInput === undefined),
                 (field: WorkflowFieldView, index: number) => {
-                  this.FieldRow(field, index, false)
+                  this.FieldRow(field, index, node.maskEditable === true)
                 },
                 (field: WorkflowFieldView) =>
                   `${node.id}:${field.inputName}:${field.linked}:${field.widget}:${field.needsInput}:${field.type}`)
+              if (node.fields.some((field: WorkflowFieldView) => field.nestedParentInput !== undefined)) {
+                Text('内嵌图片')
+                  .fontSize(10)
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor(this.c().textMuted)
+                  .width('100%')
+                  .padding({ top: 2 })
+                ForEach(
+                  node.fields.filter((field: WorkflowFieldView) => field.nestedParentInput !== undefined),
+                  (field: WorkflowFieldView, index: number) => {
+                    this.FieldRow(field, index, false)
+                  },
+                  (field: WorkflowFieldView) =>
+                    `${node.id}:${field.inputName}:${field.linked}:${field.widget}:${field.needsInput}:${field.type}`)
+              }
+              if (node.fields.length === 0) {
+                Text('没有可调参数。')
+                  .fontSize(11)
+                  .fontColor(this.c().textDim)
+              }
             }
-            if (node.fields.length === 0) {
-              Text('没有可调参数。')
-                .fontSize(11)
-                .fontColor(this.c().textDim)
-            }
+            .alignItems(HorizontalAlign.Start)
+            .width('100%')
+            .opacity(node.enabled ? 1 : 0.55)
           }
-          .alignItems(HorizontalAlign.Start)
-          .width('100%')
-          .opacity(node.enabled ? 1 : 0.55)
 
-          // 开关放在展开内容最底部、右对齐：收起时整行不渲染，不会误触。 
+          // 开关放在展开内容最底部、右对齐：收起时整行不渲染，不会误触。
           this.NodeBypassRow(node)
         }
         .alignItems(HorizontalAlign.Start)

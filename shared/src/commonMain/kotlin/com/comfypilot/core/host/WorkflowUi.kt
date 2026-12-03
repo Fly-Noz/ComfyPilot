@@ -14,11 +14,13 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
+import kotlinx.serialization.json.putJsonObject
 
 /**
  * 鸿蒙 ArkTS 侧按需拉取的工作流视图。
@@ -337,6 +339,35 @@ private fun nodeJson(node: WorkflowNodeView, pinnedNodeIds: Set<Int>) = buildJso
     // 子图展开簇：鸿蒙端靠这两个字段插分区头、显示实例控件摘要。
     node.subgraph?.let { put("subgraph", it) }
     node.subgraphWidgets?.let { put("subgraphWidgets", it) }
+    node.director?.let { director ->
+        putJsonObject("director") {
+            put("taskType", director.taskType)
+            put("width", director.width)
+            put("height", director.height)
+            put("totalFrames", director.totalFrames)
+            put("frameRate", director.frameRate)
+            putJsonArray("segments") {
+                director.segments.forEach { segment ->
+                    addJsonObject {
+                        put("index", segment.index)
+                        put("startFrame", segment.startFrame)
+                        put("endFrame", segment.endFrame)
+                        put("durationSec", segment.durationSec)
+                        put("prompt", segment.prompt)
+                        segment.startImage?.let { put("startImage", it) }
+                        segment.endImage?.let { put("endImage", it) }
+                        putJsonArray("startImagePath") {
+                            segment.startImagePath.forEach { add(JsonPrimitive(it)) }
+                        }
+                        putJsonArray("endImagePath") {
+                            segment.endImagePath.forEach { add(JsonPrimitive(it)) }
+                        }
+                        put("continuityFromPrev", segment.continuityFromPrev)
+                    }
+                }
+            }
+        }
+    }
     putJsonArray("fields") { node.fields.forEach { add(fieldJson(it)) } }
 }
 
