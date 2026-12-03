@@ -762,6 +762,8 @@ private fun DetailBody(
                         }
                         if (updated == null) {
                             uploadError = "无法更新内嵌图片字段，原值未修改"
+                            uploadNotice = null
+                            uploadNoticeKey = null
                         } else {
                             applyOverride(target.nodeId, nestedParent, JsonPrimitive(updated))
                             applyOverride(target.nodeId, target.inputName, JsonPrimitive(result.reference))

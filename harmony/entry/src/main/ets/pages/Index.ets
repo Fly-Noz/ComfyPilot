@@ -2537,10 +2537,14 @@ struct Index {
         this.setUploadError(field, result.message);
         return;
       }
+      let applied: boolean = true;
       if (field.nestedParentInput !== undefined) {
-        this.applyNestedImage(field, result.reference);
+        applied = this.applyNestedImage(field, result.reference);
       } else {
         this.setFieldText(field, result.reference);
+      }
+      if (!applied) {
+        return;
       }
       if (field.uploadKind !== 'audio') {
         // 新图片就是新的蒙版起点，不能继续复用上一张图的蒙版缓存。
