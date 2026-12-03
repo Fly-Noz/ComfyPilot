@@ -4197,9 +4197,15 @@ struct Index {
           .fontSize(11)
           .fontColor(this.c().textDim)
       } else if (!field.widget) {
-        Text(field.required ? '需要连线；当前未连接，提交会被拒绝。' : '可选连线；当前未连接。')
-          .fontSize(11)
-          .fontColor(field.required ? this.c().err : this.c().textDim)
+        if (field.unsupportedControl === true) {
+          Text('客户端暂不支持编辑此控件，保持原值提交。')
+            .fontSize(11)
+            .fontColor(this.c().textDim)
+        } else {
+          Text(field.required ? '需要连线；当前未连接，提交会被拒绝。' : '可选连线；当前未连接。')
+            .fontSize(11)
+            .fontColor(field.required ? this.c().err : this.c().textDim)
+        }
       } else if (this.isUploadField(field)) {
         this.ImageField(field, maskEditable)
       } else if (field.options.length > 0) {

@@ -357,6 +357,7 @@ private fun fieldJson(field: WorkflowField) = buildJsonObject {
   field.fromNodeLabel?.let { put("fromNodeLabel", it) }
     put("widget", field.widget)
     put("required", field.required)
+    put("unsupportedControl", field.unsupportedControl)
     put("common", field.common)
     put("needsInput", field.needsInput)
     field.uploadKind?.let { put("uploadKind", it) }

@@ -37,6 +37,33 @@ class WorkflowFieldOrderTest {
         assertTrue(node(field(value = null), reachable = true).needsInput)
     }
 
+    @Test
+    fun `only optional non-widget inputs without forceInput are unsupported controls`() {
+        val optionalUnknown = NodeInputDef(
+            name = "group",
+            type = "BDGROUP",
+            isWidget = false,
+            required = false,
+        )
+        assertTrue(WorkflowFields.isUnsupportedControl(optionalUnknown, linked = false, required = false))
+        assertFalse(WorkflowFields.isUnsupportedControl(optionalUnknown, linked = true, required = false))
+        assertFalse(WorkflowFields.isUnsupportedControl(optionalUnknown, linked = false, required = true))
+        assertFalse(
+            WorkflowFields.isUnsupportedControl(
+                optionalUnknown.copy(forceInput = true),
+                linked = false,
+                required = false,
+            ),
+        )
+        assertFalse(
+            WorkflowFields.isUnsupportedControl(
+                optionalUnknown.copy(isWidget = true),
+                linked = false,
+                required = false,
+            ),
+        )
+    }
+
     private fun field(
         widget: Boolean = true,
         required: Boolean = true,

@@ -3190,7 +3190,9 @@ private fun FieldEditor(
                 fontSize = 11.sp,
             )
             !field.widget -> Text(
-                text = if (field.required) {
+                text = if (field.unsupportedControl) {
+                    "客户端暂不支持编辑此控件，保持原值提交。"
+                } else if (field.required) {
                     "需要连线；当前未连接，提交会被拒绝。"
                 } else {
                     "可选连线；当前未连接。"

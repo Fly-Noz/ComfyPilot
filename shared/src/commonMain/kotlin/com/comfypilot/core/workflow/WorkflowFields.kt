@@ -34,6 +34,11 @@ data class WorkflowField(
     val fromNodeLabel: String? = null,
     /** 前端上传按钮类型：image / audio；null 表示普通控件。 */
     val uploadKind: String? = null,
+    /**
+     * 服务端把输入定义为非控件、但也没标 forceInput，且它是可选输入。
+     * 这类输入通常是第三方前端自定义控件，客户端无法安全地按普通连线/控件处理。
+     */
+    val unsupportedControl: Boolean = false,
 ) {
     /** 没有可用值、需要用户填/连线的字段；用于把这类节点排在输入区最前面。 */
     val needsInput: Boolean
@@ -299,6 +304,7 @@ object WorkflowFields {
         for (declared in definition.inputs) {
             if (!seen.add(declared.name)) continue
             val linked = declared.name in linkedNames
+            val requiredForUi = declared.required && !declared.autogrow && !declared.dynamic
             fields += WorkflowField(
                 nodeId = node.id,
                 nodeType = node.type,
@@ -313,7 +319,7 @@ object WorkflowFields {
                 // 自动增长 / 动态输入在 API 里可以一个值都没有，PromptBuilder 也只在
                 // !autogrow && !dynamic 时才把缺失当阻断；界面必须用同一套判定，
                 // 否则会出现「红字说提交会被拒绝，实际能提交」的矛盾。
-                required = declared.required && !declared.autogrow && !declared.dynamic,
+                required = requiredForUi,
                 common = isCommon(node.type, declared),
                 fromNodeId = origins[declared.name]?.nodeId,
                 fromSlot = origins[declared.name]?.slot,
@@ -324,6 +330,7 @@ object WorkflowFields {
                     node.type == "LoadImage" && declared.name == "image" -> "image"
                     else -> null
                 },
+                unsupportedControl = isUnsupportedControl(declared, linked, requiredForUi),
             )
 
             if (declared.autogrow) {
@@ -479,6 +486,21 @@ object WorkflowFields {
         }
         .map { it.id }
         .toSet()
+
+    /**
+     * 可选、无连线、服务端定义为非控件、也没有 forceInput 的输入，通常是第三方
+     * 前端自定义控件（如 Director 的分组控件）。不要把它误报成“可选连线”。
+     */
+    internal fun isUnsupportedControl(
+        input: NodeInputDef,
+        linked: Boolean,
+        required: Boolean,
+    ): Boolean = !linked &&
+        !required &&
+        !input.isWidget &&
+        !input.forceInput &&
+        !input.autogrow &&
+        !input.dynamic
 
     private fun isCommon(nodeType: String, input: NodeInputDef): Boolean = when {
         input.type == "STRING" && input.name in TEXT_INPUTS -> true

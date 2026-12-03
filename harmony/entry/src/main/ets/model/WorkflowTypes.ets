@@ -33,6 +33,8 @@ export interface WorkflowFieldView {
   fromNodeLabel?: string;
   widget: boolean;
   required: boolean;
+  /** 服务端未声明为控件、也没有 forceInput 的可选输入：客户端无法安全编辑。 */
+  unsupportedControl?: boolean;
   common: boolean;
   needsInput: boolean;
   /** 前端上传按钮类型：image / audio；普通字段为空。 */
