@@ -10842,7 +10842,7 @@ struct Index {
         }
         Text(this.huaweiLoggedIn
           ? 'AI 助手已关联华为账号'
-          : (this.huaweiLoginBusy ? '正在登录…' : '上架要求：登录后使用 AI 助手'))
+          : (this.huaweiLoginBusy ? '正在登录…' : '登录华为账号后使用 AI 助手'))
           .fontSize(10.5)
           .fontColor(this.c().textDim)
       }
@@ -10909,7 +10909,7 @@ struct Index {
             this.HuaweiAccountCard()
 
             if (!this.huaweiLoggedIn) {
-              Text('根据华为应用市场审核要求，使用 AI 助手前需先登录华为账号。')
+              Text('使用 AI 助手前需先登录华为账号。')
                 .fontSize(11).lineHeight(17).fontColor(this.c().textMuted)
                 .width('100%').padding({ left: 4, right: 4 })
             } else {
@@ -11732,7 +11732,7 @@ struct Index {
       Column({ space: 3 }) {
         Text('AI 助手').fontSize(14).fontColor(this.c().text)
         Text(!AI_AVAILABLE ? '开发中，暂不可用'
-          : (!this.huaweiLoggedIn ? '上架要求：登录后使用' : (this.aiEnabled ? '已启用' : '未启用 · 接口、模型与 Key')))
+          : (!this.huaweiLoggedIn ? '登录后使用' : (this.aiEnabled ? '已启用' : '未启用 · 接口、模型与 Key')))
           .fontSize(10.5).fontColor(this.c().textDim)
       }
       .alignItems(HorizontalAlign.Start)
