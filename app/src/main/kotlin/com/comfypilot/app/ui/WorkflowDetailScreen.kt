@@ -2406,6 +2406,7 @@ private fun DirectorOverviewCard(
     val director = node.director ?: return
     val c = Spectrum.colors
     var promptDrafts by remember(node.id) { mutableStateOf<Map<Int, String>>(emptyMap()) }
+    var promptBases by remember(node.id) { mutableStateOf<Map<Int, String>>(emptyMap()) }
     val fieldByName = remember(node) { node.fields.associateBy { it.inputName } }
     fun fieldText(name: String): String {
         val field = fieldByName[name] ?: return ""
@@ -2417,6 +2418,10 @@ private fun DirectorOverviewCard(
         node.fields.firstOrNull { it.nestedParentInput != null && it.nestedPath == path }
     fun promptText(segment: com.comfypilot.core.workflow.DirectorSegmentView): String =
         promptDrafts[segment.index] ?: segment.prompt
+    fun promptBase(segment: com.comfypilot.core.workflow.DirectorSegmentView): String =
+        promptBases[segment.index] ?: segment.prompt
+    fun promptDirty(segment: com.comfypilot.core.workflow.DirectorSegmentView): Boolean =
+        promptText(segment) != promptBase(segment)
     fun savePrompt(segment: com.comfypilot.core.workflow.DirectorSegmentView) {
         val parent = fieldByName["timeline_data"] ?: return
         val base = (overrides[parent.inputName] as? JsonPrimitive)?.contentOrNull
@@ -2429,6 +2434,7 @@ private fun DirectorOverviewCard(
             promptText(segment),
         ) ?: return
         onChange(node.id, parent.inputName, JsonPrimitive(updated))
+        promptBases = promptBases + (segment.index to promptText(segment))
     }
 
     Column(
@@ -2516,8 +2522,10 @@ private fun DirectorOverviewCard(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     GhostButton(
-                        text = if (promptText(segment) == segment.prompt) "提示词未修改" else "保存提示词",
-                        enabled = promptText(segment) != segment.prompt,
+                        text = if (promptDirty(segment)) "保存提示词"
+                        else if (promptBases.containsKey(segment.index)) "提示词已保存"
+                        else "提示词未修改",
+                        enabled = promptDirty(segment),
                         onClick = { savePrompt(segment) },
                         height = 32.dp,
                     )

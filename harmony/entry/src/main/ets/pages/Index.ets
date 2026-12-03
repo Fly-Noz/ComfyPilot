@@ -589,7 +589,6 @@ struct Index {
   /** Director 专用卡片里展开高级参数/原始数据的节点。 */
   @State directorAdvancedIds: number[] = [];
   @State directorPromptDrafts: Map<string, string> = new Map();
-  @State directorPromptSavedKey: string = '';
   /** 华为账号登录态：AI 助手使用前必须先登录。 */
   @State huaweiLoggedIn: boolean = false;
   @State huaweiNickname: string = '';
@@ -4140,7 +4139,6 @@ struct Index {
     const next = new Map(this.directorPromptDrafts);
     next.set(this.directorPromptKey(node.id, segment.index), text);
     this.directorPromptDrafts = next;
-    this.directorPromptSavedKey = '';
   }
 
   private updateDirectorPrompt(raw: string, segment: DirectorSegmentView, prompt: string): string | null {
@@ -4193,7 +4191,7 @@ struct Index {
     this.editTick++;
     this.scheduleEditRefresh();
     this.scheduleDraftSave();
-    this.directorPromptSavedKey = this.directorPromptKey(node.id, segment.index);
+    promptAction.showToast({ message: '提示词已保存', duration: 1400 });
   }
 
   /** Director 专用卡片：先给结论和分镜，再决定是否展开原始参数。 */
@@ -4266,15 +4264,10 @@ struct Index {
 
               Row({ space: 8 }) {
                 this.GhostAction(
-                  this.directorPromptText(node, segment) === segment.prompt ? '提示词未修改' : '保存提示词',
-                  this.directorPromptText(node, segment) !== segment.prompt,
+                  '保存提示词',
+                  this.nodeFieldEnabled(node.id),
                   () => this.saveDirectorPrompt(node, segment),
                 )
-                if (this.directorPromptSavedKey === this.directorPromptKey(node.id, segment.index)) {
-                  Text('已保存')
-                    .fontSize(9.5)
-                    .fontColor(this.c().ok)
-                }
                 Blank()
               }
               .width('100%')
