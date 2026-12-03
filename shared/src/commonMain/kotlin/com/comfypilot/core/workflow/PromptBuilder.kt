@@ -270,7 +270,12 @@ object PromptBuilder {
         val inputs = LinkedHashMap<String, JsonElement>()
 
         // 控件值先铺满；后面解析到连线时再覆盖，和前端 graphToPrompt 的顺序一致。
-        val widgetDefs = definition.inputs.filter { it.isWidget && !it.forceInput }
+        // 工作流里带有 widget 名的自定义输入（如 BDGROUP）虽然 object_info 说它不是
+        // widget，但值仍保存在 widgets_values 中，必须按原值带给服务端。
+        val frontendControlNames = node.inputs.mapNotNull { it.widgetName }.toSet()
+        val widgetDefs = definition.inputs.filter {
+            !it.forceInput && (it.isWidget || it.name in frontendControlNames)
+        }
         inputs.putAll(WidgetValueReader.read(node, widgetDefs, problems, warnings))
 
         val declaredByName = definition.inputs.associateBy { it.name }

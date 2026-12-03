@@ -43,7 +43,7 @@ data class WorkflowField(
     /** 没有可用值、需要用户填/连线的字段；用于把这类节点排在输入区最前面。 */
     val needsInput: Boolean
         get() = when {
-            linked -> false
+            linked || unsupportedControl -> false
             widget -> value == null
             else -> required
         }
@@ -280,7 +280,10 @@ object WorkflowFields {
             )
         }
 
-        val widgetDefs = definition.inputs.filter { it.isWidget && !it.forceInput }
+        val frontendControlNames = node.inputs.mapNotNull { it.widgetName }.toSet()
+        val widgetDefs = definition.inputs.filter {
+            !it.forceInput && (it.isWidget || it.name in frontendControlNames)
+        }
         val widgetValues = WidgetValueReader.read(node, widgetDefs, mutableListOf(), mutableListOf())
         val byName = definition.inputs.associateBy { it.name }
 
@@ -330,7 +333,12 @@ object WorkflowFields {
                     node.type == "LoadImage" && declared.name == "image" -> "image"
                     else -> null
                 },
-                unsupportedControl = isUnsupportedControl(declared, linked, requiredForUi),
+                unsupportedControl = isUnsupportedControl(
+                    declared,
+                    linked,
+                    requiredForUi,
+                    frontendControl = declared.name in frontendControlNames,
+                ),
             )
 
             if (declared.autogrow) {
@@ -495,12 +503,13 @@ object WorkflowFields {
         input: NodeInputDef,
         linked: Boolean,
         required: Boolean,
+        frontendControl: Boolean = false,
     ): Boolean = !linked &&
-        !required &&
         !input.isWidget &&
         !input.forceInput &&
         !input.autogrow &&
-        !input.dynamic
+        !input.dynamic &&
+        (frontendControl || !required)
 
     private fun isCommon(nodeType: String, input: NodeInputDef): Boolean = when {
         input.type == "STRING" && input.name in TEXT_INPUTS -> true

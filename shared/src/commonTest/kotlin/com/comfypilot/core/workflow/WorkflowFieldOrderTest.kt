@@ -46,8 +46,29 @@ class WorkflowFieldOrderTest {
             required = false,
         )
         assertTrue(WorkflowFields.isUnsupportedControl(optionalUnknown, linked = false, required = false))
+        assertTrue(
+            WorkflowFields.isUnsupportedControl(
+                optionalUnknown,
+                linked = false,
+                required = true,
+                frontendControl = true,
+            ),
+        )
+        assertFalse(
+            WorkflowFields.isUnsupportedControl(
+                optionalUnknown,
+                linked = false,
+                required = true,
+                frontendControl = false,
+            ),
+        )
         assertFalse(WorkflowFields.isUnsupportedControl(optionalUnknown, linked = true, required = false))
         assertFalse(WorkflowFields.isUnsupportedControl(optionalUnknown, linked = false, required = true))
+        assertFalse(
+            field(widget = false, required = true, value = null)
+                .copy(unsupportedControl = true)
+                .needsInput,
+        )
         assertFalse(
             WorkflowFields.isUnsupportedControl(
                 optionalUnknown.copy(forceInput = true),

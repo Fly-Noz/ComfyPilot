@@ -26,6 +26,22 @@ class PromptBuilderTest {
     // ------------------------------------------------------------ 能转对
 
     @Test
+    fun `required frontend control keeps its saved widget value`() {
+        val raw = graph(
+            nodes = listOf(
+                uiNode(
+                    id = 1,
+                    type = "CustomGroup",
+                    inputs = listOf(uiInput("group", "BDGROUP", widgetName = "group")),
+                    named = buildJsonObject { put("group", "采样设置") },
+                ),
+            ),
+        )
+        val ready = ready(PromptBuilder.build(document(raw), DEFINITIONS))
+        assertEquals("采样设置", ready.text("1", "group"))
+    }
+
+    @Test
     fun `demo ui workflow becomes a submit-ready api prompt`() {
         val ready = ready(PromptBuilder.build(document(DEMO_UI), DEFINITIONS))
 
@@ -739,6 +755,17 @@ private val DEFINITIONS: Map<String, NodeDefinition> = mapOf(
         outputs = listOf("FLOAT"),
     ),
     "ShowValue" to outputDef("ShowValue", inputs = listOf(link("value", "FLOAT"))),
+    "CustomGroup" to outputDef(
+        "CustomGroup",
+        inputs = listOf(
+            NodeInputDef(
+                name = "group",
+                type = "BDGROUP",
+                isWidget = false,
+                required = true,
+            ),
+        ),
+    ),
     "ModelPatch" to NodeDefinition(
         className = "ModelPatch",
         inputs = listOf(link("model", "MODEL"), widget("strength", "FLOAT", JsonPrimitive(0.5))),
