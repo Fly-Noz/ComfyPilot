@@ -181,7 +181,9 @@ private fun workflowViewJson(state: SessionState, request: WorkflowUiRequest): S
             }
         }
         putJsonArray("nodes") {
-            decision.nodes.forEach { node -> add(nodeJson(node, request.pinnedNodeIds)) }
+            decision.nodes.forEach { node ->
+                add(nodeJson(node, request.pinnedNodeIds, request.overrides[node.id]?.get("timeline_data")))
+            }
         }
         putJsonArray("commonFields") {
             decision.commonFields.forEach { add(fieldJson(it)) }
@@ -322,7 +324,11 @@ private fun workflowError(message: String, path: String = ""): String = buildJso
     put("prompt", JsonNull)
 }.toString()
 
-private fun nodeJson(node: WorkflowNodeView, pinnedNodeIds: Set<Int>) = buildJsonObject {
+private fun nodeJson(
+    node: WorkflowNodeView,
+    pinnedNodeIds: Set<Int>,
+    timelineOverride: JsonElement? = null,
+) = buildJsonObject {
     put("id", node.id)
     put("type", node.type)
     put("displayName", node.displayName)
@@ -339,7 +345,15 @@ private fun nodeJson(node: WorkflowNodeView, pinnedNodeIds: Set<Int>) = buildJso
     // 子图展开簇：鸿蒙端靠这两个字段插分区头、显示实例控件摘要。
     node.subgraph?.let { put("subgraph", it) }
     node.subgraphWidgets?.let { put("subgraphWidgets", it) }
-    node.director?.let { director ->
+    val effectiveDirector = node.director?.let { original ->
+        val text = (timelineOverride as? JsonPrimitive)?.takeIf { it.isString }?.content
+        if (text != null) {
+            com.comfypilot.core.workflow.DirectorTimelineParser.parse(text, original.taskType) ?: original
+        } else {
+            original
+        }
+    }
+    effectiveDirector?.let { director ->
         putJsonObject("director") {
             put("taskType", director.taskType)
             put("width", director.width)

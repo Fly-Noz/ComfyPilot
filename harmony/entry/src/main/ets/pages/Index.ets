@@ -4130,6 +4130,15 @@ struct Index {
     return `${nodeId}:${segmentIndex}`;
   }
 
+  private directorKey(node: WorkflowNodeView): string {
+    const director = node.director;
+    if (director === undefined) {
+      return '';
+    }
+    return `${director.totalFrames}:` + director.segments.map((segment: DirectorSegmentView) =>
+      `${segment.id}:${segment.startFrame}:${segment.endFrame}:${segment.durationSec}:${segment.prompt.length}`).join('|');
+  }
+
   private directorPromptText(node: WorkflowNodeView, segment: DirectorSegmentView): string {
     const draft = this.directorPromptDrafts.get(this.directorPromptKey(node.id, segment.index));
     return draft === undefined ? segment.prompt : draft;
@@ -4172,6 +4181,232 @@ struct Index {
       }
     }
     return JSON.stringify(parsed);
+  }
+
+  private changeDirectorDuration(node: WorkflowNodeView, segment: DirectorSegmentView, delta: number): void {
+    const parent = this.directorField(node, 'timeline_data');
+    if (parent === null) {
+      return;
+    }
+    const parentKey = this.editKey(node.id, parent.inputName);
+    const edited = this.edits.get(parentKey);
+    const raw = typeof edited === 'string' ? edited : parent.valueText;
+    let parsed: Object;
+    try {
+      parsed = JSON.parse(raw) as Object;
+    } catch (err) {
+      return;
+    }
+    const root = parsed as Record<string, Object>;
+    const segments = root['segments'] as Object[];
+    if (!Array.isArray(segments) || segment.index < 0 || segment.index >= segments.length) {
+      return;
+    }
+    const target = segments[segment.index] as Record<string, Object>;
+    const fps = Math.max(1, Number(root['frameRate'] ?? 24));
+    const nextSeconds = Math.max(1, segment.durationSec + delta);
+    const length = Math.max(1, Math.round(nextSeconds * fps));
+    target['length'] = length;
+    target['frameCount'] = length;
+    target['durationSec'] = length / fps;
+    this.normalizeDirector(root, fps);
+    this.edits.set(parentKey, JSON.stringify(root));
+    this.editTick++;
+    this.scheduleEditRefresh();
+    this.scheduleDraftSave();
+    this.refreshView();
+    promptAction.showToast({ message: `分镜 ${segment.index + 1} 已设为 ${(length / fps).toFixed(1)} 秒`, duration: 1400 });
+  }
+
+  private normalizeDirector(root: Record<string, Object>, fps: number): void {
+    const segments = (root['segments'] as Object[]) ?? [];
+    const sourceKeyframes = Array.isArray(root['keyframes']) ? root['keyframes'] as Object[] : [];
+    const sourceShots = Array.isArray(root['shots']) ? root['shots'] as Object[] : [];
+    const usedKeyframes: number[] = [];
+    const usedShots: number[] = [];
+    const nextKeyframes: Object[] = [];
+    const nextShots: Object[] = [];
+    let cursor = 0;
+    for (const element of segments) {
+      const segment = element as Record<string, Object>;
+      const id = `${segment['id'] ?? ''}`;
+      let length = Number(segment['length'] ?? segment['frameCount'] ?? 0);
+      if (!Number.isFinite(length) || length < 1) {
+        length = Math.max(1, Math.round(Number(segment['durationSec'] ?? 1) * fps));
+      } else {
+        length = Math.max(1, Math.round(length));
+      }
+      segment['start'] = cursor;
+      segment['length'] = length;
+      segment['frameCount'] = length;
+      segment['durationSec'] = length / fps;
+
+      const group: number[] = [];
+      for (let i = 0; i < sourceKeyframes.length; i++) {
+        if (usedKeyframes.indexOf(i) >= 0) {
+          continue;
+        }
+        const item = sourceKeyframes[i] as Record<string, Object>;
+        const itemId = `${item['id'] ?? ''}`;
+        if (id.length > 0 && (itemId === id || itemId.startsWith(`${id}_`))) {
+          group.push(i);
+        }
+      }
+      let totalWeight = 0;
+      group.forEach((index: number) => {
+        const item = sourceKeyframes[index] as Record<string, Object>;
+        totalWeight += Math.max(1, Number(item['frameCount'] ?? item['length'] ?? 1));
+      });
+      totalWeight = Math.max(1, totalWeight);
+      let usedFrames = 0;
+      group.forEach((index: number, groupIndex: number) => {
+        usedKeyframes.push(index);
+        const item = sourceKeyframes[index] as Record<string, Object>;
+        const remaining = Math.max(1, length - usedFrames);
+        const weight = Math.max(1, Number(item['frameCount'] ?? item['length'] ?? 1));
+        const frames = groupIndex === group.length - 1
+          ? remaining
+          : Math.min(remaining, Math.max(1, Math.round(length * weight / totalWeight)));
+        const copy = item as Record<string, Object>;
+        copy['start'] = cursor + usedFrames;
+        copy['length'] = frames;
+        copy['frameCount'] = frames;
+        copy['durationSec'] = frames / fps;
+        nextKeyframes.push(copy);
+        usedFrames += frames;
+      });
+
+      for (let i = 0; i < sourceShots.length; i++) {
+        if (usedShots.indexOf(i) >= 0) {
+          continue;
+        }
+        const shot = sourceShots[i] as Record<string, Object>;
+        const shotId = `${shot['id'] ?? ''}`;
+        if (id.length > 0 && (shotId === id || shotId.startsWith(`${id}_`))) {
+          usedShots.push(i);
+          shot['durationSec'] = length / fps;
+          nextShots.push(shot);
+        }
+      }
+      cursor += length;
+    }
+    root['totalFrames'] = cursor;
+    if (Array.isArray(root['keyframes'])) {
+      root['keyframes'] = nextKeyframes;
+    }
+    if (Array.isArray(root['shots'])) {
+      root['shots'] = nextShots;
+    }
+  }
+  private deleteDirectorSegment(node: WorkflowNodeView, segment: DirectorSegmentView): void {
+    const root = this.readDirectorRoot(node);
+    if (root === null) {
+      return;
+    }
+    const segments = root['segments'] as Object[];
+    if (segment.index < 0 || segment.index >= segments.length) {
+      return;
+    }
+    segments.splice(segment.index, 1);
+    this.applyDirectorRoot(node, root, `已删除分镜 ${segment.index + 1}`);
+  }
+
+  private moveDirectorSegment(node: WorkflowNodeView, segment: DirectorSegmentView, delta: number): void {
+    const root = this.readDirectorRoot(node);
+    if (root === null) {
+      return;
+    }
+    const segments = root['segments'] as Object[];
+    const target = segment.index + delta;
+    if (segment.index < 0 || segment.index >= segments.length || target < 0 || target >= segments.length) {
+      return;
+    }
+    const moved = segments.splice(segment.index, 1)[0];
+    segments.splice(target, 0, moved);
+    this.applyDirectorRoot(node, root, `分镜已${delta < 0 ? '上移' : '下移'}`);
+  }
+
+  private duplicateDirectorSegment(node: WorkflowNodeView, segment: DirectorSegmentView): void {
+    const root = this.readDirectorRoot(node);
+    if (root === null) {
+      return;
+    }
+    const segments = root['segments'] as Object[];
+    if (segment.index < 0 || segment.index >= segments.length) {
+      return;
+    }
+    const base = segments[segment.index] as Record<string, Object>;
+    const baseId = `${base['id'] ?? ''}`;
+    const ids = new Set<string>();
+    segments.forEach((item: Object) => ids.add(`${(item as Record<string, Object>)['id'] ?? ''}`));
+    let serial = segments.length + 1;
+    while (ids.has(`cp_seg_${serial}`)) {
+      serial++;
+    }
+    const newId = `cp_seg_${serial}`;
+    const copy = JSON.parse(JSON.stringify(base)) as Record<string, Object>;
+    copy['id'] = newId;
+    segments.splice(segment.index + 1, 0, copy);
+
+    const keyframes = Array.isArray(root['keyframes']) ? root['keyframes'] as Object[] : [];
+    keyframes.slice().forEach((item: Object) => {
+      const frame = item as Record<string, Object>;
+      const oldId = `${frame['id'] ?? ''}`;
+      if (baseId.length > 0 && (oldId === baseId || oldId.startsWith(`${baseId}_`))) {
+        const clone = JSON.parse(JSON.stringify(frame)) as Record<string, Object>;
+        clone['id'] = newId + (oldId.startsWith(baseId) ? oldId.substring(baseId.length) : '');
+        keyframes.push(clone);
+      }
+    });
+    const shots = Array.isArray(root['shots']) ? root['shots'] as Object[] : [];
+    shots.slice().forEach((item: Object) => {
+      const shot = item as Record<string, Object>;
+      const oldId = `${shot['id'] ?? ''}`;
+      if (baseId.length > 0 && (oldId === baseId || oldId.startsWith(`${baseId}_`))) {
+        const clone = JSON.parse(JSON.stringify(shot)) as Record<string, Object>;
+        clone['id'] = newId;
+        shots.push(clone);
+      }
+    });
+    this.applyDirectorRoot(node, root, '已复制分镜');
+  }
+
+  private addDirectorSegment(node: WorkflowNodeView): void {
+    const director = node.director;
+    if (director === undefined || director.segments.length === 0) {
+      return;
+    }
+    this.duplicateDirectorSegment(node, director.segments[director.segments.length - 1]);
+  }
+
+  private readDirectorRoot(node: WorkflowNodeView): Record<string, Object> | null {
+    const parent = this.directorField(node, 'timeline_data');
+    if (parent === null) {
+      return null;
+    }
+    const parentKey = this.editKey(node.id, parent.inputName);
+    const edited = this.edits.get(parentKey);
+    const raw = typeof edited === 'string' ? edited : parent.valueText;
+    try {
+      return JSON.parse(raw) as Record<string, Object>;
+    } catch (err) {
+      return null;
+    }
+  }
+
+  private applyDirectorRoot(node: WorkflowNodeView, root: Record<string, Object>, message: string): void {
+    const parent = this.directorField(node, 'timeline_data');
+    if (parent === null) {
+      return;
+    }
+    const fps = Math.max(1, Number(root['frameRate'] ?? 24));
+    this.normalizeDirector(root, fps);
+    this.edits.set(this.editKey(node.id, parent.inputName), JSON.stringify(root));
+    this.editTick++;
+    this.scheduleEditRefresh();
+    this.scheduleDraftSave();
+    this.refreshView();
+    promptAction.showToast({ message: message, duration: 1400 });
   }
 
   private saveDirectorPrompt(node: WorkflowNodeView, segment: DirectorSegmentView): void {
@@ -4238,6 +4473,20 @@ struct Index {
                   .fontFamily('monospace')
                   .fontColor(this.c().textDim)
                   .layoutWeight(1)
+                Text('−1s')
+                  .fontSize(9)
+                  .fontColor(this.nodeFieldEnabled(node.id) ? this.c().accent : this.c().textDim)
+                  .padding({ left: 6, right: 6, top: 2, bottom: 2 })
+                  .backgroundColor(this.c().accentSoft)
+                  .borderRadius(6)
+                  .onClick(() => this.changeDirectorDuration(node, segment, -1))
+                Text('+1s')
+                  .fontSize(9)
+                  .fontColor(this.nodeFieldEnabled(node.id) ? this.c().accent : this.c().textDim)
+                  .padding({ left: 6, right: 6, top: 2, bottom: 2 })
+                  .backgroundColor(this.c().accentSoft)
+                  .borderRadius(6)
+                  .onClick(() => this.changeDirectorDuration(node, segment, 1))
                 if (segment.continuityFromPrev) {
                   Text('接续上段')
                     .fontSize(9)
@@ -4278,6 +4527,40 @@ struct Index {
                 this.DirectorImageButton(node, segment.endImagePath, '尾帧', segment.endImage)
               }
               .width('100%')
+
+              Row({ space: 6 }) {
+                Text('上移')
+                  .fontSize(9)
+                  .fontColor(this.c().textMuted)
+                  .padding({ left: 6, right: 6, top: 3, bottom: 3 })
+                  .backgroundColor(this.c().card)
+                  .borderRadius(6)
+                  .onClick(() => this.moveDirectorSegment(node, segment, -1))
+                Text('下移')
+                  .fontSize(9)
+                  .fontColor(this.c().textMuted)
+                  .padding({ left: 6, right: 6, top: 3, bottom: 3 })
+                  .backgroundColor(this.c().card)
+                  .borderRadius(6)
+                  .onClick(() => this.moveDirectorSegment(node, segment, 1))
+                Text('复制')
+                  .fontSize(9)
+                  .fontColor(this.c().accent)
+                  .padding({ left: 6, right: 6, top: 3, bottom: 3 })
+                  .backgroundColor(this.c().accentSoft)
+                  .borderRadius(6)
+                  .onClick(() => this.duplicateDirectorSegment(node, segment))
+                Text('删除')
+                  .fontSize(9)
+                  .fontColor(this.c().err)
+                  .padding({ left: 6, right: 6, top: 3, bottom: 3 })
+                  .backgroundColor(this.c().errSoft)
+                  .borderRadius(6)
+                  .onClick(() => this.deleteDirectorSegment(node, segment))
+                Blank()
+              }
+              .width('100%')
+              .alignItems(VerticalAlign.Center)
             }
             .width('100%')
             .padding(10)
@@ -4287,6 +4570,8 @@ struct Index {
           }, (segment: DirectorSegmentView) => `${node.id}:${segment.index}`)
         }
         .width('100%')
+
+        this.GhostAction('添加分镜', this.nodeFieldEnabled(node.id), () => this.addDirectorSegment(node))
 
         Row({ space: 8 }) {
           this.DirectorMetric(`CFG ${this.directorText(node, 'cfg')}`)
@@ -5455,7 +5740,7 @@ struct Index {
               }, (node: WorkflowNodeView) =>
                 `${node.id}:${this.graphKeyOfNode(node)}:${node.missing}:${node.fields.length}:` +
                   `${node.pinned}:${node.reachable}:${node.needsInput}:${node.enabled}:${node.bypassed}:` +
-                  `${node.subgraph ?? ''}:${this.hiddenIds.indexOf(node.id)}`)
+                  `${node.subgraph ?? ''}:${this.hiddenIds.indexOf(node.id)}:${this.directorKey(node)}`)
               if (this.hiddenIds.length > 0) {
                 this.HiddenHeader()
                 if (this.hiddenExpanded) {
