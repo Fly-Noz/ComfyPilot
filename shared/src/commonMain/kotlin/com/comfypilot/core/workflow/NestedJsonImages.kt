@@ -130,6 +130,11 @@ object NestedJsonImages {
         val index = parentPath.indexOfLast { it.toIntOrNull() != null }
         val number = if (index >= 0) parentPath[index].toIntOrNull() ?: 0 else -1
         val suffix = if (number >= 0) " ${number + 1}" else ""
+        val workspaceIndex = parentPath.indexOf("batchWorkspaces")
+        val workspace = parentPath.getOrNull(workspaceIndex + 1)
+            ?.takeIf { workspaceIndex >= 0 }
+            ?.uppercase()
+        val prefix = workspace?.let { "$it · " }.orEmpty()
         val kind = when {
             parentPath.contains("global") -> "全局首帧"
             key == "endImage" -> "尾帧"
@@ -139,6 +144,6 @@ object NestedJsonImages {
             parentPath.contains("refs") -> "参考图"
             else -> "图片"
         }
-        return kind + suffix
+        return prefix + kind + suffix
     }
 }

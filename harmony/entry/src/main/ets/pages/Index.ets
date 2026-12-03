@@ -4172,10 +4172,28 @@ struct Index {
         Column({ space: 10 }) {
           // 关闭的节点整块字段降透明度，控件同时 enabled(false)：看得见、改不了。 
           Column({ space: 10 }) {
-            ForEach(node.fields, (field: WorkflowFieldView, index: number) => {
-              this.FieldRow(field, index, node.maskEditable === true)
-            }, (field: WorkflowFieldView) =>
-              `${node.id}:${field.inputName}:${field.linked}:${field.widget}:${field.needsInput}:${field.type}`)
+            ForEach(
+              node.fields.filter((field: WorkflowFieldView) => field.nestedParentInput === undefined),
+              (field: WorkflowFieldView, index: number) => {
+                this.FieldRow(field, index, node.maskEditable === true)
+              },
+              (field: WorkflowFieldView) =>
+                `${node.id}:${field.inputName}:${field.linked}:${field.widget}:${field.needsInput}:${field.type}`)
+            if (node.fields.some((field: WorkflowFieldView) => field.nestedParentInput !== undefined)) {
+              Text('内嵌图片')
+                .fontSize(10)
+                .fontWeight(FontWeight.Medium)
+                .fontColor(this.c().textMuted)
+                .width('100%')
+                .padding({ top: 2 })
+              ForEach(
+                node.fields.filter((field: WorkflowFieldView) => field.nestedParentInput !== undefined),
+                (field: WorkflowFieldView, index: number) => {
+                  this.FieldRow(field, index, false)
+                },
+                (field: WorkflowFieldView) =>
+                  `${node.id}:${field.inputName}:${field.linked}:${field.widget}:${field.needsInput}:${field.type}`)
+            }
             if (node.fields.length === 0) {
               Text('没有可调参数。')
                 .fontSize(11)
