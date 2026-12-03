@@ -350,6 +350,7 @@ private fun nodeJson(node: WorkflowNodeView, pinnedNodeIds: Set<Int>) = buildJso
                 director.segments.forEach { segment ->
                     addJsonObject {
                         put("index", segment.index)
+                        put("id", segment.id)
                         put("startFrame", segment.startFrame)
                         put("endFrame", segment.endFrame)
                         put("durationSec", segment.durationSec)

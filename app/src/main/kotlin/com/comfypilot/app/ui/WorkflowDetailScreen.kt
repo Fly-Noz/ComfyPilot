@@ -167,6 +167,7 @@ import com.comfypilot.core.workflow.PromptBuild
 import com.comfypilot.core.workflow.WorkflowDecision
 import com.comfypilot.core.workflow.WorkflowDecisions
 import com.comfypilot.core.workflow.WorkflowDocument
+import com.comfypilot.core.workflow.DirectorTimelineEditor
 import com.comfypilot.core.workflow.WorkflowField
 import com.comfypilot.core.workflow.NestedJsonImages
 import com.comfypilot.core.workflow.WorkflowGraph
@@ -2421,7 +2422,12 @@ private fun DirectorOverviewCard(
         val base = (overrides[parent.inputName] as? JsonPrimitive)?.contentOrNull
             ?: (parent.value as? JsonPrimitive)?.contentOrNull
             ?: return
-        val updated = NestedJsonImages.replace(base, segment.promptPath, promptText(segment)) ?: return
+        val updated = DirectorTimelineEditor.updatePrompt(
+            base,
+            segment.index,
+            segment.id,
+            promptText(segment),
+        ) ?: return
         onChange(node.id, parent.inputName, JsonPrimitive(updated))
     }
 

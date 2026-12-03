@@ -48,6 +48,7 @@ export interface WorkflowFieldView {
 }
 export interface DirectorSegmentView {
   index: number;
+  id: string;
   startFrame: number;
   endFrame: number;
   durationSec: number;

@@ -53,6 +53,30 @@ class DirectorTimelineTest {
     }
 
     @Test
+    fun `prompt edit updates segment keyframe and shot mirrors`() {
+        val text = """
+            {
+              "segments": [
+                {"id": "seg1", "prompt": "old segment"},
+                {"id": "seg2", "prompt": "keep"}
+              ],
+              "keyframes": [
+                {"id": "seg1", "prompt": "old keyframe"},
+                {"id": "seg2", "prompt": "keep"}
+              ],
+              "shots": [
+                {"id": "seg1", "prompt": "old shot"},
+                {"id": "seg2", "prompt": "keep"}
+              ]
+            }
+        """.trimIndent()
+        val updated = assertNotNull(DirectorTimelineEditor.updatePrompt(text, 0, "seg1", "new prompt"))
+        assertTrue(updated.contains("\"prompt\":\"new prompt\""))
+        assertEquals(3, Regex("\"prompt\":\"new prompt\"").findAll(updated).count())
+        assertTrue(updated.contains("\"prompt\":\"keep\""))
+    }
+
+    @Test
     fun `invalid or empty timeline is ignored`() {
         assertEquals(null, DirectorTimelineParser.parse("not json", ""))
         assertEquals(null, DirectorTimelineParser.parse("""{"segments":[]}""", ""))

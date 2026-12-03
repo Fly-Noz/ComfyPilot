@@ -4143,6 +4143,39 @@ struct Index {
     this.directorPromptSavedKey = '';
   }
 
+  private updateDirectorPrompt(raw: string, segment: DirectorSegmentView, prompt: string): string | null {
+    let parsed: Object;
+    try {
+      parsed = JSON.parse(raw) as Object;
+    } catch (err) {
+      return null;
+    }
+    const root = parsed as Record<string, Object>;
+    const segments = root['segments'] as Object[];
+    if (!Array.isArray(segments) || segment.index < 0 || segment.index >= segments.length) {
+      return null;
+    }
+    const target = segments[segment.index] as Record<string, Object>;
+    target['prompt'] = prompt;
+    const targetId = segment.id.length > 0 ? segment.id : `${target['id'] ?? ''}`;
+    const containers: string[] = ['keyframes', 'shots'];
+    for (const container of containers) {
+      const items = root[container] as Object[];
+      if (!Array.isArray(items)) {
+        continue;
+      }
+      for (let i = 0; i < items.length; i++) {
+        const item = items[i] as Record<string, Object>;
+        const itemId = `${item['id'] ?? ''}`;
+        const match = targetId.length > 0 && itemId.length > 0 ? itemId === targetId : i === segment.index;
+        if (match) {
+          item['prompt'] = prompt;
+        }
+      }
+    }
+    return JSON.stringify(parsed);
+  }
+
   private saveDirectorPrompt(node: WorkflowNodeView, segment: DirectorSegmentView): void {
     const draft = this.directorPromptText(node, segment);
     const parent = this.directorField(node, 'timeline_data');
@@ -4152,17 +4185,11 @@ struct Index {
     const parentKey = this.editKey(node.id, parent.inputName);
     const edited = this.edits.get(parentKey);
     const raw = typeof edited === 'string' ? edited : parent.valueText;
-    let parsed: Object;
-    try {
-      parsed = JSON.parse(raw) as Object;
-    } catch (err) {
-      return;
-    }
-    const updated = this.replaceJsonPath(parsed, segment.promptPath, 0, draft);
+    const updated = this.updateDirectorPrompt(raw, segment, draft);
     if (updated === null) {
       return;
     }
-    this.edits.set(parentKey, JSON.stringify(updated));
+    this.edits.set(parentKey, updated);
     this.editTick++;
     this.scheduleEditRefresh();
     this.scheduleDraftSave();
