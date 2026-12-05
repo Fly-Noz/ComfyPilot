@@ -1,0 +1,1027 @@
+Command line invocation:
+    /Applications/Xcode_16.4.app/Contents/Developer/usr/bin/xcodebuild test -project ComfyPilot.xcodeproj -scheme ComfyPilot -destination id=47076EB9-5427-4D3A-85CA-454592ACB077 -derivedDataPath build CODE_SIGNING_ALLOWED=NO "-only-testing:ComfyPilotUITests"
+
+Build settings from command line:
+    CODE_SIGNING_ALLOWED = NO
+
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:iOS Simulator, arch:arm64, id:47076EB9-5427-4D3A-85CA-454592ACB077, OS:18.5, name:iPhone 16 Pro }
+{ platform:iOS Simulator, arch:x86_64, id:47076EB9-5427-4D3A-85CA-454592ACB077, OS:18.5, name:iPhone 16 Pro }
+ComputePackagePrebuildTargetDependencyGraph
+
+Prepare packages
+
+CreateBuildRequest
+
+SendProjectDescription
+
+CreateBuildOperation
+
+ComputeTargetDependencyGraph
+note: Building targets in dependency order
+note: Target dependency graph (2 targets)
+    Target 'ComfyPilotUITests' in project 'ComfyPilot'
+        ➜ Explicit dependency on target 'ComfyPilot' in project 'ComfyPilot'
+    Target 'ComfyPilot' in project 'ComfyPilot' (no dependencies)
+
+GatherProvisioningInputs
+
+CreateBuildDescription
+
+ExecuteExternalTool /Applications/Xcode_16.4.app/Contents/Developer/usr/bin/actool --print-asset-tag-combinations --output-format xml1 /Users/runner/work/ComfyPilot/ComfyPilot/ios/ComfyPilot/Assets.xcassets
+
+ExecuteExternalTool /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc --version
+
+ExecuteExternalTool /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -isysroot /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator18.5.sdk -x c -c /dev/null
+
+ExecuteExternalTool /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/ld -version_details
+
+ExecuteExternalTool /Applications/Xcode_16.4.app/Contents/Developer/usr/bin/actool --version --output-format xml1
+
+Build description signature: 4b98740ed5c5f6bb56ae5891d2eddfe2
+Build description path: /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/XCBuildData/4b98740ed5c5f6bb56ae5891d2eddfe2.xcbuilddata
+ClangStatCache /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator18.5.sdk /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/SDKStatCaches.noindex/iphonesimulator18.5-22F76-96ae0914227b19deccb34b33ba7b5dea.sdkstatcache
+    cd /Users/runner/work/ComfyPilot/ComfyPilot/ios/ComfyPilot.xcodeproj
+    /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator18.5.sdk -o /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/SDKStatCaches.noindex/iphonesimulator18.5-22F76-96ae0914227b19deccb34b33ba7b5dea.sdkstatcache
+
+WriteAuxiliaryFile /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/empty-ComfyPilotUITests.plist (in target 'ComfyPilotUITests' from project 'ComfyPilot')
+    cd /Users/runner/work/ComfyPilot/ComfyPilot/ios
+    write-file /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/empty-ComfyPilotUITests.plist
+
+WriteAuxiliaryFile /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/ProductTypeInfoPlistAdditions.plist (in target 'ComfyPilotUITests' from project 'ComfyPilot')
+    cd /Users/runner/work/ComfyPilot/ComfyPilot/ios
+    write-file /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/ProductTypeInfoPlistAdditions.plist
+
+WriteAuxiliaryFile /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/Objects-normal/arm64/ComfyPilotUITests_const_extract_protocols.json (in target 'ComfyPilotUITests' from project 'ComfyPilot')
+    cd /Users/runner/work/ComfyPilot/ComfyPilot/ios
+    write-file /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/Objects-normal/arm64/ComfyPilotUITests_const_extract_protocols.json
+
+WriteAuxiliaryFile /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/Objects-normal/arm64/ComfyPilotUITests.SwiftFileList (in target 'ComfyPilotUITests' from project 'ComfyPilot')
+    cd /Users/runner/work/ComfyPilot/ComfyPilot/ios
+    write-file /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/Objects-normal/arm64/ComfyPilotUITests.SwiftFileList
+
+WriteAuxiliaryFile /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/Objects-normal/arm64/ComfyPilotUITests.SwiftConstValuesFileList (in target 'ComfyPilotUITests' from project 'ComfyPilot')
+    cd /Users/runner/work/ComfyPilot/ComfyPilot/ios
+    write-file /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/Objects-normal/arm64/ComfyPilotUITests.SwiftConstValuesFileList
+
+WriteAuxiliaryFile /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/Objects-normal/arm64/ComfyPilotUITests.LinkFileList (in target 'ComfyPilotUITests' from project 'ComfyPilot')
+    cd /Users/runner/work/ComfyPilot/ComfyPilot/ios
+    write-file /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/Objects-normal/arm64/ComfyPilotUITests.LinkFileList
+
+WriteAuxiliaryFile /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/Objects-normal/arm64/ComfyPilotUITests-OutputFileMap.json (in target 'ComfyPilotUITests' from project 'ComfyPilot')
+    cd /Users/runner/work/ComfyPilot/ComfyPilot/ios
+    write-file /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/Objects-normal/arm64/ComfyPilotUITests-OutputFileMap.json
+
+WriteAuxiliaryFile /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/ComfyPilotUITests.hmap (in target 'ComfyPilotUITests' from project 'ComfyPilot')
+    cd /Users/runner/work/ComfyPilot/ComfyPilot/ios
+    write-file /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/ComfyPilotUITests.hmap
+
+WriteAuxiliaryFile /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/ComfyPilotUITests.DependencyStaticMetadataFileList (in target 'ComfyPilotUITests' from project 'ComfyPilot')
+    cd /Users/runner/work/ComfyPilot/ComfyPilot/ios
+    write-file /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/ComfyPilotUITests.DependencyStaticMetadataFileList
+
+WriteAuxiliaryFile /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/ComfyPilotUITests.DependencyMetadataFileList (in target 'ComfyPilotUITests' from project 'ComfyPilot')
+    cd /Users/runner/work/ComfyPilot/ComfyPilot/ios
+    write-file /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/ComfyPilotUITests.DependencyMetadataFileList
+
+WriteAuxiliaryFile /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/ComfyPilotUITests-project-headers.hmap (in target 'ComfyPilotUITests' from project 'ComfyPilot')
+    cd /Users/runner/work/ComfyPilot/ComfyPilot/ios
+    write-file /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/ComfyPilotUITests-project-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/ComfyPilotUITests-own-target-headers.hmap (in target 'ComfyPilotUITests' from project 'ComfyPilot')
+    cd /Users/runner/work/ComfyPilot/ComfyPilot/ios
+    write-file /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/ComfyPilotUITests-own-target-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/ComfyPilotUITests-generated-files.hmap (in target 'ComfyPilotUITests' from project 'ComfyPilot')
+    cd /Users/runner/work/ComfyPilot/ComfyPilot/ios
+    write-file /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/ComfyPilotUITests-generated-files.hmap
+
+WriteAuxiliaryFile /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/ComfyPilotUITests-all-target-headers.hmap (in target 'ComfyPilotUITests' from project 'ComfyPilot')
+    cd /Users/runner/work/ComfyPilot/ComfyPilot/ios
+    write-file /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/ComfyPilotUITests-all-target-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/ComfyPilotUITests-all-non-framework-target-headers.hmap (in target 'ComfyPilotUITests' from project 'ComfyPilot')
+    cd /Users/runner/work/ComfyPilot/ComfyPilot/ios
+    write-file /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/ComfyPilotUITests-all-non-framework-target-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilot.build/ComfyPilot-DebugDylibPath-normal-arm64.txt (in target 'ComfyPilot' from project 'ComfyPilot')
+    cd /Users/runner/work/ComfyPilot/ComfyPilot/ios
+    write-file /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilot.build/ComfyPilot-DebugDylibPath-normal-arm64.txt
+
+WriteAuxiliaryFile /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilot.build/ComfyPilot-DebugDylibInstallName-normal-arm64.txt (in target 'ComfyPilot' from project 'ComfyPilot')
+    cd /Users/runner/work/ComfyPilot/ComfyPilot/ios
+    write-file /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilot.build/ComfyPilot-DebugDylibInstallName-normal-arm64.txt
+
+Ld /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator/ComfyPilot.app/__preview.dylib normal (in target 'ComfyPilot' from project 'ComfyPilot')
+    cd /Users/runner/work/ComfyPilot/ComfyPilot/ios
+    /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-ios17.0-simulator -dynamiclib -isysroot /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator18.5.sdk -O0 -L/Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator -F/Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator -F/Users/runner/work/ComfyPilot/ComfyPilot/shared/build/bin/iosSimulatorArm64/debugFramework -install_name @rpath/ComfyPilot.debug.dylib -dead_strip -rdynamic -Xlinker -no_deduplicate -Xlinker -objc_abi_version -Xlinker 2 -Xlinker -dependency_info -Xlinker /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilot.build/Objects-normal/arm64/ComfyPilot_dependency_info.dat -o /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator/ComfyPilot.app/__preview.dylib
+
+MkDir /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator/ComfyPilotUITests-Runner.app/PlugIns/ComfyPilotUITests.xctest (in target 'ComfyPilotUITests' from project 'ComfyPilot')
+    cd /Users/runner/work/ComfyPilot/ComfyPilot/ios
+    /bin/mkdir -p /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator/ComfyPilotUITests-Runner.app/PlugIns/ComfyPilotUITests.xctest
+
+ProcessInfoPlistFile /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator/ComfyPilot.app/Info.plist /Users/runner/work/ComfyPilot/ComfyPilot/ios/ComfyPilot/Info.plist (in target 'ComfyPilot' from project 'ComfyPilot')
+    cd /Users/runner/work/ComfyPilot/ComfyPilot/ios
+    builtin-infoPlistUtility /Users/runner/work/ComfyPilot/ComfyPilot/ios/ComfyPilot/Info.plist -producttype com.apple.product-type.application -genpkginfo /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator/ComfyPilot.app/PkgInfo -expandbuildsettings -format binary -platform iphonesimulator -additionalcontentfile /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilot.build/assetcatalog_generated_info.plist -o /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator/ComfyPilot.app/Info.plist
+
+Ld /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator/ComfyPilot.app/ComfyPilot.debug.dylib normal (in target 'ComfyPilot' from project 'ComfyPilot')
+    cd /Users/runner/work/ComfyPilot/ComfyPilot/ios
+    /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-ios17.0-simulator -dynamiclib -isysroot /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator18.5.sdk -O0 -L/Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator -L/Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator -F/Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator -F/Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator -F/Users/runner/work/ComfyPilot/ComfyPilot/shared/build/bin/iosSimulatorArm64/debugFramework -filelist /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilot.build/Objects-normal/arm64/ComfyPilot.LinkFileList -install_name @rpath/ComfyPilot.debug.dylib -Xlinker -rpath -Xlinker @executable_path/Frameworks -dead_strip -Xlinker -object_path_lto -Xlinker /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilot.build/Objects-normal/arm64/ComfyPilot_lto.o -rdynamic -Xlinker -no_deduplicate -Xlinker -objc_abi_version -Xlinker 2 -Xlinker -dependency_info -Xlinker /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilot.build/Objects-normal/arm64/ComfyPilot_dependency_info.dat -fobjc-link-runtime -L/Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphonesimulator -L/usr/lib/swift -Xlinker -add_ast_path -Xlinker /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilot.build/Objects-normal/arm64/ComfyPilot.swiftmodule -framework ComfyCore -Xlinker -alias -Xlinker _main -Xlinker ___debug_main_executable_dylib_entry_point -o /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator/ComfyPilot.app/ComfyPilot.debug.dylib
+
+SwiftDriver ComfyPilotUITests normal arm64 com.apple.xcode.tools.swift.compiler (in target 'ComfyPilotUITests' from project 'ComfyPilot')
+    cd /Users/runner/work/ComfyPilot/ComfyPilot/ios
+    builtin-SwiftDriver -- /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name ComfyPilotUITests -Onone -enforce-exclusivity\=checked @/Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/Objects-normal/arm64/ComfyPilotUITests.SwiftFileList -DDEBUG -module-alias Testing\=_Testing_Unavailable -plugin-path /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator18.5.sdk -target arm64-apple-ios17.0-simulator -g -module-cache-path /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Index.noindex/DataStore -swift-version 5 -I /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator -I /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib -F /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator -F /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks -F /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator18.5.sdk/Developer/Library/Frameworks -parse-as-library -c -j3 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/SDKStatCaches.noindex/iphonesimulator18.5-22F76-96ae0914227b19deccb34b33ba7b5dea.sdkstatcache -output-file-map /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/Objects-normal/arm64/ComfyPilotUITests-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/Objects-normal/arm64/ComfyPilotUITests.swiftmodule -validate-clang-modules-once -clang-build-session-file /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/ModuleCache.noindex/Session.modulevalidation -Xcc -I/Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/swift-overrides.hmap -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/Objects-normal/arm64/ComfyPilotUITests_const_extract_protocols.json -Xcc -iquote -Xcc /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/ComfyPilotUITests-generated-files.hmap -Xcc -I/Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/ComfyPilotUITests-own-target-headers.hmap -Xcc -I/Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/ComfyPilotUITests-all-target-headers.hmap -Xcc -iquote -Xcc /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/ComfyPilotUITests-project-headers.hmap -Xcc -I/Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator/include -Xcc -I/Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/DerivedSources-normal/arm64 -Xcc -I/Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/DerivedSources/arm64 -Xcc -I/Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/Objects-normal/arm64/ComfyPilotUITests-Swift.h -working-directory /Users/runner/work/ComfyPilot/ComfyPilot/ios -experimental-emit-module-separately -disable-cmo
+
+SwiftEmitModule normal arm64 Emitting\ module\ for\ ComfyPilotUITests (in target 'ComfyPilotUITests' from project 'ComfyPilot')
+SwiftCompile normal arm64 /Users/runner/work/ComfyPilot/ComfyPilot/ios/ComfyPilotUITests/ComfyPilotUITests.swift (in target 'ComfyPilotUITests' from project 'ComfyPilot')
+    cd /Users/runner/work/ComfyPilot/ComfyPilot/ios
+    
+
+SwiftCompile normal arm64 Compiling\ ComfyPilotUITests.swift /Users/runner/work/ComfyPilot/ComfyPilot/ios/ComfyPilotUITests/ComfyPilotUITests.swift (in target 'ComfyPilotUITests' from project 'ComfyPilot')
+SwiftCompile normal arm64 /Users/runner/work/ComfyPilot/ComfyPilot/ios/ComfyPilotUITests/ComfyPilotUITests.swift (in target 'ComfyPilotUITests' from project 'ComfyPilot')
+    cd /Users/runner/work/ComfyPilot/ComfyPilot/ios
+    
+
+ConstructStubExecutorLinkFileList /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilot.build/ComfyPilot-ExecutorLinkFileList-normal-arm64.txt (in target 'ComfyPilot' from project 'ComfyPilot')
+    cd /Users/runner/work/ComfyPilot/ComfyPilot/ios
+    construct-stub-executor-link-file-list /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator/ComfyPilot.app/ComfyPilot.debug.dylib /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib/libPreviewsJITStubExecutor_no_swift_entry_point.a /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib/libPreviewsJITStubExecutor.a --output /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilot.build/ComfyPilot-ExecutorLinkFileList-normal-arm64.txt
+note: Using stub executor library with Swift entry point. (in target 'ComfyPilot' from project 'ComfyPilot')
+
+Ld /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator/ComfyPilot.app/ComfyPilot normal (in target 'ComfyPilot' from project 'ComfyPilot')
+    cd /Users/runner/work/ComfyPilot/ComfyPilot/ios
+    /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-ios17.0-simulator -isysroot /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator18.5.sdk -O0 -L/Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator -F/Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator -F/Users/runner/work/ComfyPilot/ComfyPilot/shared/build/bin/iosSimulatorArm64/debugFramework -Xlinker -rpath -Xlinker @executable_path -Xlinker -rpath -Xlinker @executable_path/Frameworks -rdynamic -Xlinker -no_deduplicate -Xlinker -objc_abi_version -Xlinker 2 -e ___debug_blank_executor_main -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __debug_dylib -Xlinker /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilot.build/ComfyPilot-DebugDylibPath-normal-arm64.txt -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __debug_instlnm -Xlinker /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilot.build/ComfyPilot-DebugDylibInstallName-normal-arm64.txt -Xlinker -filelist -Xlinker /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilot.build/ComfyPilot-ExecutorLinkFileList-normal-arm64.txt /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator/ComfyPilot.app/ComfyPilot.debug.dylib -o /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator/ComfyPilot.app/ComfyPilot
+
+ExtractAppIntentsMetadata (in target 'ComfyPilot' from project 'ComfyPilot')
+    cd /Users/runner/work/ComfyPilot/ComfyPilot/ios
+    /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsmetadataprocessor --toolchain-dir /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --module-name ComfyPilot --sdk-root /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator18.5.sdk --xcode-version 16F6 --platform-family iOS --deployment-target 17.0 --bundle-identifier com.fly.comfypilot --output /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator/ComfyPilot.app --target-triple arm64-apple-ios17.0-simulator --binary-file /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator/ComfyPilot.app/ComfyPilot --dependency-file /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilot.build/Objects-normal/arm64/ComfyPilot_dependency_info.dat --stringsdata-file /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilot.build/Objects-normal/arm64/ExtractedAppShortcutsMetadata.stringsdata --source-file-list /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilot.build/Objects-normal/arm64/ComfyPilot.SwiftFileList --metadata-file-list /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilot.build/ComfyPilot.DependencyMetadataFileList --static-metadata-file-list /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilot.build/ComfyPilot.DependencyStaticMetadataFileList --swift-const-vals-list /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilot.build/Objects-normal/arm64/ComfyPilot.SwiftConstValuesFileList --compile-time-extraction --deployment-aware-processing --validate-assistant-intents --no-app-shortcuts-localization
+2026-12-05 18:15:45.283 appintentsmetadataprocessor[32717:89977] Starting appintentsmetadataprocessor export
+2026-12-05 18:15:45.291 appintentsmetadataprocessor[32717:89977] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+
+CopySwiftLibs /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator/ComfyPilot.app (in target 'ComfyPilot' from project 'ComfyPilot')
+    cd /Users/runner/work/ComfyPilot/ComfyPilot/ios
+    builtin-swiftStdLibTool --copy --verbose --scan-executable /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator/ComfyPilot.app/ComfyPilot.debug.dylib --scan-folder /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator/ComfyPilot.app/Frameworks --scan-folder /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator/ComfyPilot.app/PlugIns --scan-folder /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator/ComfyPilot.app/SystemExtensions --scan-folder /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator/ComfyPilot.app/Extensions --platform iphonesimulator --toolchain /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator/ComfyPilot.app/Frameworks --strip-bitcode --strip-bitcode-tool /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilot.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os
+Ignoring --strip-bitcode because --sign was not passed
+
+ProcessInfoPlistFile /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator/ComfyPilotUITests-Runner.app/PlugIns/ComfyPilotUITests.xctest/Info.plist /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/empty-ComfyPilotUITests.plist (in target 'ComfyPilotUITests' from project 'ComfyPilot')
+    cd /Users/runner/work/ComfyPilot/ComfyPilot/ios
+    builtin-infoPlistUtility /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/empty-ComfyPilotUITests.plist -producttype com.apple.product-type.bundle.ui-testing -expandbuildsettings -format binary -platform iphonesimulator -additionalcontentfile /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/ProductTypeInfoPlistAdditions.plist -o /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator/ComfyPilotUITests-Runner.app/PlugIns/ComfyPilotUITests.xctest/Info.plist
+
+SwiftDriverJobDiscovery normal arm64 Emitting module for ComfyPilotUITests (in target 'ComfyPilotUITests' from project 'ComfyPilot')
+
+SwiftDriver\ Compilation\ Requirements ComfyPilotUITests normal arm64 com.apple.xcode.tools.swift.compiler (in target 'ComfyPilotUITests' from project 'ComfyPilot')
+    cd /Users/runner/work/ComfyPilot/ComfyPilot/ios
+    builtin-Swift-Compilation-Requirements -- /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name ComfyPilotUITests -Onone -enforce-exclusivity\=checked @/Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/Objects-normal/arm64/ComfyPilotUITests.SwiftFileList -DDEBUG -module-alias Testing\=_Testing_Unavailable -plugin-path /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator18.5.sdk -target arm64-apple-ios17.0-simulator -g -module-cache-path /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Index.noindex/DataStore -swift-version 5 -I /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator -I /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib -F /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator -F /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks -F /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator18.5.sdk/Developer/Library/Frameworks -parse-as-library -c -j3 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/SDKStatCaches.noindex/iphonesimulator18.5-22F76-96ae0914227b19deccb34b33ba7b5dea.sdkstatcache -output-file-map /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/Objects-normal/arm64/ComfyPilotUITests-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/Objects-normal/arm64/ComfyPilotUITests.swiftmodule -validate-clang-modules-once -clang-build-session-file /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/ModuleCache.noindex/Session.modulevalidation -Xcc -I/Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/swift-overrides.hmap -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/Objects-normal/arm64/ComfyPilotUITests_const_extract_protocols.json -Xcc -iquote -Xcc /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/ComfyPilotUITests-generated-files.hmap -Xcc -I/Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/ComfyPilotUITests-own-target-headers.hmap -Xcc -I/Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/ComfyPilotUITests-all-target-headers.hmap -Xcc -iquote -Xcc /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/ComfyPilotUITests-project-headers.hmap -Xcc -I/Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator/include -Xcc -I/Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/DerivedSources-normal/arm64 -Xcc -I/Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/DerivedSources/arm64 -Xcc -I/Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/Objects-normal/arm64/ComfyPilotUITests-Swift.h -working-directory /Users/runner/work/ComfyPilot/ComfyPilot/ios -experimental-emit-module-separately -disable-cmo
+
+SwiftMergeGeneratedHeaders /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/DerivedSources/ComfyPilotUITests-Swift.h /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/Objects-normal/arm64/ComfyPilotUITests-Swift.h (in target 'ComfyPilotUITests' from project 'ComfyPilot')
+    cd /Users/runner/work/ComfyPilot/ComfyPilot/ios
+    builtin-swiftHeaderTool -arch arm64 /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/Objects-normal/arm64/ComfyPilotUITests-Swift.h -o /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/DerivedSources/ComfyPilotUITests-Swift.h
+
+Copy /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator/ComfyPilotUITests.swiftmodule/arm64-apple-ios-simulator.swiftmodule /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/Objects-normal/arm64/ComfyPilotUITests.swiftmodule (in target 'ComfyPilotUITests' from project 'ComfyPilot')
+    cd /Users/runner/work/ComfyPilot/ComfyPilot/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/Objects-normal/arm64/ComfyPilotUITests.swiftmodule /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator/ComfyPilotUITests.swiftmodule/arm64-apple-ios-simulator.swiftmodule
+
+Copy /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator/ComfyPilotUITests.swiftmodule/arm64-apple-ios-simulator.swiftdoc /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/Objects-normal/arm64/ComfyPilotUITests.swiftdoc (in target 'ComfyPilotUITests' from project 'ComfyPilot')
+    cd /Users/runner/work/ComfyPilot/ComfyPilot/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/Objects-normal/arm64/ComfyPilotUITests.swiftdoc /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator/ComfyPilotUITests.swiftmodule/arm64-apple-ios-simulator.swiftdoc
+
+Copy /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator/ComfyPilotUITests.swiftmodule/arm64-apple-ios-simulator.abi.json /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/Objects-normal/arm64/ComfyPilotUITests.abi.json (in target 'ComfyPilotUITests' from project 'ComfyPilot')
+    cd /Users/runner/work/ComfyPilot/ComfyPilot/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/Objects-normal/arm64/ComfyPilotUITests.abi.json /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator/ComfyPilotUITests.swiftmodule/arm64-apple-ios-simulator.abi.json
+
+Copy /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator/ComfyPilotUITests.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/Objects-normal/arm64/ComfyPilotUITests.swiftsourceinfo (in target 'ComfyPilotUITests' from project 'ComfyPilot')
+    cd /Users/runner/work/ComfyPilot/ComfyPilot/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/Objects-normal/arm64/ComfyPilotUITests.swiftsourceinfo /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator/ComfyPilotUITests.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo
+
+SwiftDriverJobDiscovery normal arm64 Compiling ComfyPilotUITests.swift (in target 'ComfyPilotUITests' from project 'ComfyPilot')
+
+SwiftDriver\ Compilation ComfyPilotUITests normal arm64 com.apple.xcode.tools.swift.compiler (in target 'ComfyPilotUITests' from project 'ComfyPilot')
+    cd /Users/runner/work/ComfyPilot/ComfyPilot/ios
+    builtin-Swift-Compilation -- /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name ComfyPilotUITests -Onone -enforce-exclusivity\=checked @/Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/Objects-normal/arm64/ComfyPilotUITests.SwiftFileList -DDEBUG -module-alias Testing\=_Testing_Unavailable -plugin-path /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator18.5.sdk -target arm64-apple-ios17.0-simulator -g -module-cache-path /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Index.noindex/DataStore -swift-version 5 -I /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator -I /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib -F /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator -F /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks -F /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator18.5.sdk/Developer/Library/Frameworks -parse-as-library -c -j3 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/SDKStatCaches.noindex/iphonesimulator18.5-22F76-96ae0914227b19deccb34b33ba7b5dea.sdkstatcache -output-file-map /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/Objects-normal/arm64/ComfyPilotUITests-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/Objects-normal/arm64/ComfyPilotUITests.swiftmodule -validate-clang-modules-once -clang-build-session-file /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/ModuleCache.noindex/Session.modulevalidation -Xcc -I/Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/swift-overrides.hmap -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/Objects-normal/arm64/ComfyPilotUITests_const_extract_protocols.json -Xcc -iquote -Xcc /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/ComfyPilotUITests-generated-files.hmap -Xcc -I/Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/ComfyPilotUITests-own-target-headers.hmap -Xcc -I/Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/ComfyPilotUITests-all-target-headers.hmap -Xcc -iquote -Xcc /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/ComfyPilotUITests-project-headers.hmap -Xcc -I/Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator/include -Xcc -I/Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/DerivedSources-normal/arm64 -Xcc -I/Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/DerivedSources/arm64 -Xcc -I/Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/Objects-normal/arm64/ComfyPilotUITests-Swift.h -working-directory /Users/runner/work/ComfyPilot/ComfyPilot/ios -experimental-emit-module-separately -disable-cmo
+
+Ld /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator/ComfyPilotUITests-Runner.app/PlugIns/ComfyPilotUITests.xctest/ComfyPilotUITests normal (in target 'ComfyPilotUITests' from project 'ComfyPilot')
+    cd /Users/runner/work/ComfyPilot/ComfyPilot/ios
+    /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-ios17.0-simulator -bundle -isysroot /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator18.5.sdk -O0 -L/Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator -L/Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator -L/Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib -F/Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator -F/Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator -iframework /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks -iframework /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator18.5.sdk/Developer/Library/Frameworks -filelist /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/Objects-normal/arm64/ComfyPilotUITests.LinkFileList -Xlinker -rpath -Xlinker @loader_path/Frameworks -Xlinker -rpath -Xlinker @executable_path/Frameworks -dead_strip -Xlinker -object_path_lto -Xlinker /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/Objects-normal/arm64/ComfyPilotUITests_lto.o -rdynamic -Xlinker -no_deduplicate -Xlinker -objc_abi_version -Xlinker 2 -Xlinker -dependency_info -Xlinker /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/Objects-normal/arm64/ComfyPilotUITests_dependency_info.dat -fobjc-link-runtime -L/Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphonesimulator -L/usr/lib/swift -Xlinker -add_ast_path -Xlinker /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/Objects-normal/arm64/ComfyPilotUITests.swiftmodule -framework XCTest -lXCTestSwiftSupport -o /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator/ComfyPilotUITests-Runner.app/PlugIns/ComfyPilotUITests.xctest/ComfyPilotUITests
+
+ExtractAppIntentsMetadata (in target 'ComfyPilotUITests' from project 'ComfyPilot')
+    cd /Users/runner/work/ComfyPilot/ComfyPilot/ios
+    /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsmetadataprocessor --toolchain-dir /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --module-name ComfyPilotUITests --sdk-root /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator18.5.sdk --xcode-version 16F6 --platform-family iOS --deployment-target 17.0 --bundle-identifier com.fly.comfypilot.uitests --output /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator/ComfyPilotUITests-Runner.app/PlugIns/ComfyPilotUITests.xctest --target-triple arm64-apple-ios17.0-simulator --binary-file /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator/ComfyPilotUITests-Runner.app/PlugIns/ComfyPilotUITests.xctest/ComfyPilotUITests --dependency-file /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/Objects-normal/arm64/ComfyPilotUITests_dependency_info.dat --stringsdata-file /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/Objects-normal/arm64/ExtractedAppShortcutsMetadata.stringsdata --source-file-list /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/Objects-normal/arm64/ComfyPilotUITests.SwiftFileList --metadata-file-list /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/ComfyPilotUITests.DependencyMetadataFileList --static-metadata-file-list /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/ComfyPilotUITests.DependencyStaticMetadataFileList --swift-const-vals-list /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/Objects-normal/arm64/ComfyPilotUITests.SwiftConstValuesFileList --compile-time-extraction --deployment-aware-processing --validate-assistant-intents --no-app-shortcuts-localization
+2026-12-05 18:15:59.888 appintentsmetadataprocessor[33460:91775] Starting appintentsmetadataprocessor export
+2026-12-05 18:15:59.890 appintentsmetadataprocessor[33460:91775] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+
+CopySwiftLibs /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator/ComfyPilotUITests-Runner.app/PlugIns/ComfyPilotUITests.xctest (in target 'ComfyPilotUITests' from project 'ComfyPilot')
+    cd /Users/runner/work/ComfyPilot/ComfyPilot/ios
+    builtin-swiftStdLibTool --copy --verbose --scan-executable /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator/ComfyPilotUITests-Runner.app/PlugIns/ComfyPilotUITests.xctest/ComfyPilotUITests --scan-folder /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator/ComfyPilotUITests-Runner.app/PlugIns/ComfyPilotUITests.xctest/Frameworks --scan-folder /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator/ComfyPilotUITests-Runner.app/PlugIns/ComfyPilotUITests.xctest/PlugIns --scan-folder /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator/ComfyPilotUITests-Runner.app/PlugIns/ComfyPilotUITests.xctest/SystemExtensions --scan-folder /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator/ComfyPilotUITests-Runner.app/PlugIns/ComfyPilotUITests.xctest/Extensions --platform iphonesimulator --toolchain /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator/ComfyPilotUITests-Runner.app/PlugIns/ComfyPilotUITests.xctest/Frameworks --strip-bitcode --scan-executable /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib/libXCTestSwiftSupport.dylib --strip-bitcode-tool /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os
+Ignoring --strip-bitcode because --sign was not passed
+
+AppIntentsSSUTraining (in target 'ComfyPilotUITests' from project 'ComfyPilot')
+    cd /Users/runner/work/ComfyPilot/ComfyPilot/ios
+    /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsnltrainingprocessor --infoplist-path /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator/ComfyPilotUITests-Runner.app/PlugIns/ComfyPilotUITests.xctest/Info.plist --temp-dir-path /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/ssu --bundle-id com.fly.comfypilot.uitests --product-path /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator/ComfyPilotUITests-Runner.app/PlugIns/ComfyPilotUITests.xctest --extracted-metadata-path /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator/ComfyPilotUITests-Runner.app/PlugIns/ComfyPilotUITests.xctest/Metadata.appintents --metadata-file-list /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Intermediates.noindex/ComfyPilot.build/Debug-iphonesimulator/ComfyPilotUITests.build/ComfyPilotUITests.DependencyMetadataFileList --archive-ssu-assets
+2026-12-05 18:16:00.155 appintentsnltrainingprocessor[33467:91790] Parsing options for appintentsnltrainingprocessor
+2026-12-05 18:16:00.156 appintentsnltrainingprocessor[33467:91790] No AppShortcuts found - Skipping.
+
+MkDir /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator/ComfyPilotUITests-Runner.app (in target 'ComfyPilotUITests' from project 'ComfyPilot')
+    cd /Users/runner/work/ComfyPilot/ComfyPilot/ios
+    /bin/mkdir -p /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator/ComfyPilotUITests-Runner.app
+
+CopyPlistFile /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator/ComfyPilotUITests-Runner.app/Info.plist /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Xcode/Agents/XCTRunner.app/Info.plist (in target 'ComfyPilotUITests' from project 'ComfyPilot')
+    cd /Users/runner/work/ComfyPilot/ComfyPilot/ios
+    builtin-copyPlist --validate --convert xml1 --macro-expansion WRAPPEDPRODUCTNAME ComfyPilotUITests-Runner --macro-expansion WRAPPEDPRODUCTBUNDLEIDENTIFIER com.fly.comfypilot.uitests.xctrunner --macro-expansion TESTPRODUCTNAME ComfyPilotUITests --macro-expansion TESTPRODUCTBUNDLEIDENTIFIER com.fly.comfypilot.uitests --copy-value UIDeviceFamily /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator/ComfyPilotUITests-Runner.app/PlugIns/ComfyPilotUITests.xctest/Info.plist --outdir /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator/ComfyPilotUITests-Runner.app -- /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Xcode/Agents/XCTRunner.app/Info.plist
+
+CopyAndPreserveArchs /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator/ComfyPilotUITests-Runner.app/ComfyPilotUITests-Runner (in target 'ComfyPilotUITests' from project 'ComfyPilot')
+    cd /Users/runner/work/ComfyPilot/ComfyPilot/ios
+    /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/lipo /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Xcode/Agents/XCTRunner.app/XCTRunner -output /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator/ComfyPilotUITests-Runner.app/ComfyPilotUITests-Runner -extract arm64
+
+Copy /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator/ComfyPilotUITests-Runner.app/PkgInfo /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Xcode/Agents/XCTRunner.app/PkgInfo (in target 'ComfyPilotUITests' from project 'ComfyPilot')
+    cd /Users/runner/work/ComfyPilot/ComfyPilot/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Xcode/Agents/XCTRunner.app/PkgInfo /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator/ComfyPilotUITests-Runner.app
+
+Copy /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator/ComfyPilotUITests-Runner.app/Frameworks/libXCTestSwiftSupport.dylib /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib/libXCTestSwiftSupport.dylib (in target 'ComfyPilotUITests' from project 'ComfyPilot')
+    cd /Users/runner/work/ComfyPilot/ComfyPilot/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -exclude Headers -exclude PrivateHeaders -exclude Modules -exclude \*.tbd -resolve-src-symlinks /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib/libXCTestSwiftSupport.dylib /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator/ComfyPilotUITests-Runner.app/Frameworks
+
+Copy /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator/ComfyPilotUITests-Runner.app/Frameworks/XCUnit.framework /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/PrivateFrameworks/XCUnit.framework (in target 'ComfyPilotUITests' from project 'ComfyPilot')
+    cd /Users/runner/work/ComfyPilot/ComfyPilot/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -exclude Headers -exclude PrivateHeaders -exclude Modules -exclude \*.tbd -resolve-src-symlinks /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/PrivateFrameworks/XCUnit.framework /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator/ComfyPilotUITests-Runner.app/Frameworks
+
+Copy /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator/ComfyPilotUITests-Runner.app/Frameworks/XCUIAutomation.framework /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks/XCUIAutomation.framework (in target 'ComfyPilotUITests' from project 'ComfyPilot')
+    cd /Users/runner/work/ComfyPilot/ComfyPilot/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -exclude Headers -exclude PrivateHeaders -exclude Modules -exclude \*.tbd -resolve-src-symlinks /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks/XCUIAutomation.framework /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator/ComfyPilotUITests-Runner.app/Frameworks
+
+Copy /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator/ComfyPilotUITests-Runner.app/Frameworks/XCTestSupport.framework /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/PrivateFrameworks/XCTestSupport.framework (in target 'ComfyPilotUITests' from project 'ComfyPilot')
+    cd /Users/runner/work/ComfyPilot/ComfyPilot/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -exclude Headers -exclude PrivateHeaders -exclude Modules -exclude \*.tbd -resolve-src-symlinks /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/PrivateFrameworks/XCTestSupport.framework /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator/ComfyPilotUITests-Runner.app/Frameworks
+
+Copy /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator/ComfyPilotUITests-Runner.app/Frameworks/XCTestCore.framework /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/PrivateFrameworks/XCTestCore.framework (in target 'ComfyPilotUITests' from project 'ComfyPilot')
+    cd /Users/runner/work/ComfyPilot/ComfyPilot/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -exclude Headers -exclude PrivateHeaders -exclude Modules -exclude \*.tbd -resolve-src-symlinks /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/PrivateFrameworks/XCTestCore.framework /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator/ComfyPilotUITests-Runner.app/Frameworks
+
+Copy /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator/ComfyPilotUITests-Runner.app/Frameworks/XCTest.framework /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks/XCTest.framework (in target 'ComfyPilotUITests' from project 'ComfyPilot')
+    cd /Users/runner/work/ComfyPilot/ComfyPilot/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -exclude Headers -exclude PrivateHeaders -exclude Modules -exclude \*.tbd -resolve-src-symlinks /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks/XCTest.framework /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator/ComfyPilotUITests-Runner.app/Frameworks
+
+Copy /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator/ComfyPilotUITests-Runner.app/Frameworks/XCTAutomationSupport.framework /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/PrivateFrameworks/XCTAutomationSupport.framework (in target 'ComfyPilotUITests' from project 'ComfyPilot')
+    cd /Users/runner/work/ComfyPilot/ComfyPilot/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -exclude Headers -exclude PrivateHeaders -exclude Modules -exclude \*.tbd -resolve-src-symlinks /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/PrivateFrameworks/XCTAutomationSupport.framework /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator/ComfyPilotUITests-Runner.app/Frameworks
+
+Copy /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator/ComfyPilotUITests-Runner.app/Frameworks/Testing.framework /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks/Testing.framework (in target 'ComfyPilotUITests' from project 'ComfyPilot')
+    cd /Users/runner/work/ComfyPilot/ComfyPilot/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -exclude Headers -exclude PrivateHeaders -exclude Modules -exclude \*.tbd -resolve-src-symlinks /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks/Testing.framework /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator/ComfyPilotUITests-Runner.app/Frameworks
+
+RegisterExecutionPolicyException /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator/ComfyPilotUITests-Runner.app/PlugIns/ComfyPilotUITests.xctest (in target 'ComfyPilotUITests' from project 'ComfyPilot')
+    cd /Users/runner/work/ComfyPilot/ComfyPilot/ios
+    builtin-RegisterExecutionPolicyException /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator/ComfyPilotUITests-Runner.app/PlugIns/ComfyPilotUITests.xctest
+
+Touch /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator/ComfyPilotUITests-Runner.app/PlugIns/ComfyPilotUITests.xctest (in target 'ComfyPilotUITests' from project 'ComfyPilot')
+    cd /Users/runner/work/ComfyPilot/ComfyPilot/ios
+    /usr/bin/touch -c /Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Build/Products/Debug-iphonesimulator/ComfyPilotUITests-Runner.app/PlugIns/ComfyPilotUITests.xctest
+
+2026-12-05 18:16:15.263823+0000 ComfyPilotUITests-Runner[34462:94289] [Default] Running tests...
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'All tests' started at 2026-12-05 18:16:23.453.
+Test Suite 'ComfyPilotUITests.xctest' started at 2026-12-05 18:16:23.453.
+Test Suite 'ComfyPilotUITests' started at 2026-12-05 18:16:23.454.
+Test Case '-[ComfyPilotUITests.ComfyPilotUITests testAboutPage]' started.
+    t =     0.00s Start Test at 2026-12-05 18:16:23.454
+    t =     0.84s Set Up
+    t =     0.85s Open com.fly.comfypilot
+    t =     0.85s     Launch com.fly.comfypilot
+    t =     0.85s         Terminate com.fly.comfypilot:31416
+    t =     6.04s         Setting up automation session
+    t =     7.50s         Wait for com.fly.comfypilot to idle
+    t =    11.32s Waiting 20.0s for StaticText (First Match) to exist
+    t =    12.37s     Checking `Expect predicate `existsNoRetry == 1` for object StaticText (First Match)`
+    t =    12.37s         Checking existence of `StaticText (First Match)`
+    t =    12.82s Waiting 10.0s for Button (First Match) to exist
+    t =    13.83s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    13.83s         Checking existence of `Button (First Match)`
+    t =    14.37s Tap Button (First Match)
+    t =    14.37s     Wait for com.fly.comfypilot to idle
+    t =    14.39s     Find the Button (First Match)
+    t =    14.75s     Check for interrupting elements affecting "开源许可证、GPL-3.0" Button
+    t =    14.93s     Synthesize event
+    t =    15.40s     Wait for com.fly.comfypilot to idle
+    t =    15.97s Waiting 10.0s for "开源许可证" StaticText to exist
+    t =    16.98s     Checking `Expect predicate `existsNoRetry == 1` for object "开源许可证" StaticText`
+    t =    16.98s         Checking existence of `"开源许可证" StaticText`
+    t =    17.19s Waiting 8.0s for "关闭" Button to exist
+    t =    18.25s     Checking `Expect predicate `existsNoRetry == 1` for object "关闭" Button`
+    t =    18.25s         Checking existence of `"关闭" Button`
+    t =    18.60s Tap "关闭" Button
+    t =    18.60s     Wait for com.fly.comfypilot to idle
+    t =    18.66s     Find the "关闭" Button
+    t =    18.82s     Check for interrupting elements affecting "关闭" Button
+    t =    18.91s     Synthesize event
+    t =    19.21s     Wait for com.fly.comfypilot to idle
+    t =    19.58s Waiting 10.0s for "返回" Button to exist
+    t =    20.59s     Checking `Expect predicate `existsNoRetry == 1` for object "返回" Button`
+    t =    20.59s         Checking existence of `"返回" Button`
+    t =    20.66s Tap "返回" Button[0.50, 0.50]
+    t =    20.66s     Wait for com.fly.comfypilot to idle
+    t =    20.69s     Find the "返回" Button
+    t =    20.71s     Check for interrupting elements affecting "返回" Button
+    t =    20.80s     Synthesize event
+    t =    20.80s         Find the "返回" Button
+    t =    20.86s         Find the "返回" Button
+    t =    20.90s         Find the "返回" Button
+    t =    21.22s     Wait for com.fly.comfypilot to idle
+    t =    21.57s Tear Down
+Test Case '-[ComfyPilotUITests.ComfyPilotUITests testAboutPage]' passed (21.892 seconds).
+Test Case '-[ComfyPilotUITests.ComfyPilotUITests testArtifactSwitcher]' started.
+    t =     0.00s Start Test at 2026-12-05 18:16:45.347
+    t =     0.06s Set Up
+    t =     0.06s Open com.fly.comfypilot
+    t =     0.06s     Launch com.fly.comfypilot
+    t =     0.06s         Terminate com.fly.comfypilot:34929
+    t =     1.87s         Setting up automation session
+    t =     3.56s         Wait for com.fly.comfypilot to idle
+    t =     5.25s Waiting 50.0s for "下一个产物" Button to exist
+    t =     6.30s     Checking `Expect predicate `existsNoRetry == 1` for object "下一个产物" Button`
+    t =     6.30s         Checking existence of `"下一个产物" Button`
+    t =     6.39s         Capturing element debug description
+    t =     7.27s     Checking `Expect predicate `existsNoRetry == 1` for object "下一个产物" Button`
+    t =     7.27s         Checking existence of `"下一个产物" Button`
+    t =     7.32s         Capturing element debug description
+    t =     8.26s     Checking `Expect predicate `existsNoRetry == 1` for object "下一个产物" Button`
+    t =     8.27s         Checking existence of `"下一个产物" Button`
+    t =     8.35s         Capturing element debug description
+    t =     9.27s     Checking `Expect predicate `existsNoRetry == 1` for object "下一个产物" Button`
+    t =     9.27s         Checking existence of `"下一个产物" Button`
+    t =     9.33s         Capturing element debug description
+    t =    10.30s     Checking `Expect predicate `existsNoRetry == 1` for object "下一个产物" Button`
+    t =    10.30s         Checking existence of `"下一个产物" Button`
+    t =    10.47s Checking existence of `"上一个产物" Button`
+    t =    10.52s Waiting 8.0s for "1 / 2" StaticText to exist
+    t =    11.54s     Checking `Expect predicate `existsNoRetry == 1` for object "1 / 2" StaticText`
+    t =    11.54s         Checking existence of `"1 / 2" StaticText`
+    t =    11.61s Find the "上一个产物" Button
+    t =    11.69s Find the "下一个产物" Button
+    t =    12.25s Tap "chevron.right" Button
+    t =    12.25s     Wait for com.fly.comfypilot to idle
+    t =    12.26s     Find the "chevron.right" Button
+    t =    12.33s     Check for interrupting elements affecting "chevron.right" Button
+    t =    12.37s     Synthesize event
+    t =    12.71s     Wait for com.fly.comfypilot to idle
+    t =    12.71s Waiting 8.0s for "2 / 2" StaticText to exist
+    t =    13.74s     Checking `Expect predicate `existsNoRetry == 1` for object "2 / 2" StaticText`
+    t =    13.75s         Checking existence of `"2 / 2" StaticText`
+    t =    13.80s Find the "chevron.right" Button
+    t =    13.89s Find the "chevron.left" Button
+    t =    13.95s Tap "chevron.left" Button
+    t =    13.95s     Wait for com.fly.comfypilot to idle
+    t =    13.96s     Find the "chevron.left" Button
+    t =    14.05s     Check for interrupting elements affecting "chevron.left" Button
+    t =    14.08s     Synthesize event
+    t =    14.38s     Wait for com.fly.comfypilot to idle
+    t =    14.38s Waiting 8.0s for "1 / 2" StaticText to exist
+    t =    15.42s     Checking `Expect predicate `existsNoRetry == 1` for object "1 / 2" StaticText`
+    t =    15.43s         Checking existence of `"1 / 2" StaticText`
+    t =    15.49s Tear Down
+Test Case '-[ComfyPilotUITests.ComfyPilotUITests testArtifactSwitcher]' passed (15.750 seconds).
+Test Case '-[ComfyPilotUITests.ComfyPilotUITests testConnectAndOpenWorkflow]' started.
+    t =     0.00s Start Test at 2026-12-05 18:17:01.098
+    t =     0.07s Set Up
+    t =     0.07s Open com.fly.comfypilot
+    t =     0.08s     Launch com.fly.comfypilot
+    t =     0.08s         Terminate com.fly.comfypilot:35379
+    t =     2.02s         Setting up automation session
+    t =     3.24s         Wait for com.fly.comfypilot to idle
+    t =     4.95s Waiting 30.0s for "选择工作流" Button to exist
+    t =     6.00s     Checking `Expect predicate `existsNoRetry == 1` for object "选择工作流" Button`
+    t =     6.00s         Checking existence of `"选择工作流" Button`
+    t =     6.14s         Capturing element debug description
+    t =     6.96s     Checking `Expect predicate `existsNoRetry == 1` for object "选择工作流" Button`
+    t =     6.96s         Checking existence of `"选择工作流" Button`
+    t =     6.99s Tap "选择工作流" Button
+    t =     6.99s     Wait for com.fly.comfypilot to idle
+    t =     6.99s     Find the "选择工作流" Button
+    t =     7.01s     Check for interrupting elements affecting "选择工作流" Button
+    t =     7.05s     Synthesize event
+    t =     7.37s     Wait for com.fly.comfypilot to idle
+    t =     7.38s Waiting 20.0s for "demo_ui.json" Button to exist
+    t =     8.41s     Checking `Expect predicate `existsNoRetry == 1` for object "demo_ui.json" Button`
+    t =     8.41s         Checking existence of `"demo_ui.json" Button`
+    t =     8.60s         Capturing element debug description
+    t =     9.39s     Checking `Expect predicate `existsNoRetry == 1` for object "demo_ui.json" Button`
+    t =     9.39s         Checking existence of `"demo_ui.json" Button`
+    t =     9.51s         Capturing element debug description
+    t =    10.39s     Checking `Expect predicate `existsNoRetry == 1` for object "demo_ui.json" Button`
+    t =    10.39s         Checking existence of `"demo_ui.json" Button`
+    t =    10.50s         Capturing element debug description
+    t =    11.39s     Checking `Expect predicate `existsNoRetry == 1` for object "demo_ui.json" Button`
+    t =    11.39s         Checking existence of `"demo_ui.json" Button`
+    t =    11.63s         Capturing element debug description
+    t =    12.45s     Checking `Expect predicate `existsNoRetry == 1` for object "demo_ui.json" Button`
+    t =    12.46s         Checking existence of `"demo_ui.json" Button`
+    t =    12.59s         Capturing element debug description
+    t =    13.39s     Checking `Expect predicate `existsNoRetry == 1` for object "demo_ui.json" Button`
+    t =    13.39s         Checking existence of `"demo_ui.json" Button`
+    t =    13.62s         Capturing element debug description
+    t =    14.39s     Checking `Expect predicate `existsNoRetry == 1` for object "demo_ui.json" Button`
+    t =    14.39s         Checking existence of `"demo_ui.json" Button`
+    t =    14.57s         Capturing element debug description
+    t =    15.41s     Checking `Expect predicate `existsNoRetry == 1` for object "demo_ui.json" Button`
+    t =    15.41s         Checking existence of `"demo_ui.json" Button`
+    t =    15.62s         Capturing element debug description
+    t =    16.46s     Checking `Expect predicate `existsNoRetry == 1` for object "demo_ui.json" Button`
+    t =    16.46s         Checking existence of `"demo_ui.json" Button`
+    t =    16.61s         Capturing element debug description
+    t =    17.39s     Checking `Expect predicate `existsNoRetry == 1` for object "demo_ui.json" Button`
+    t =    17.39s         Checking existence of `"demo_ui.json" Button`
+    t =    17.47s         Capturing element debug description
+    t =    18.39s     Checking `Expect predicate `existsNoRetry == 1` for object "demo_ui.json" Button`
+    t =    18.39s         Checking existence of `"demo_ui.json" Button`
+    t =    18.51s         Capturing element debug description
+    t =    19.39s     Checking `Expect predicate `existsNoRetry == 1` for object "demo_ui.json" Button`
+    t =    19.39s         Checking existence of `"demo_ui.json" Button`
+    t =    19.49s         Capturing element debug description
+    t =    20.46s     Checking `Expect predicate `existsNoRetry == 1` for object "demo_ui.json" Button`
+    t =    20.46s         Checking existence of `"demo_ui.json" Button`
+    t =    20.74s         Capturing element debug description
+    t =    21.38s     Checking `Expect predicate `existsNoRetry == 1` for object "demo_ui.json" Button`
+    t =    21.38s         Checking existence of `"demo_ui.json" Button`
+    t =    21.50s         Capturing element debug description
+    t =    22.44s     Checking `Expect predicate `existsNoRetry == 1` for object "demo_ui.json" Button`
+    t =    22.44s         Checking existence of `"demo_ui.json" Button`
+    t =    22.58s         Capturing element debug description
+    t =    23.41s     Checking `Expect predicate `existsNoRetry == 1` for object "demo_ui.json" Button`
+    t =    23.41s         Checking existence of `"demo_ui.json" Button`
+    t =    23.54s         Capturing element debug description
+    t =    24.38s     Checking `Expect predicate `existsNoRetry == 1` for object "demo_ui.json" Button`
+    t =    24.38s         Checking existence of `"demo_ui.json" Button`
+    t =    24.55s         Capturing element debug description
+    t =    25.46s     Checking `Expect predicate `existsNoRetry == 1` for object "demo_ui.json" Button`
+    t =    25.46s         Checking existence of `"demo_ui.json" Button`
+    t =    25.59s         Capturing element debug description
+    t =    26.41s     Checking `Expect predicate `existsNoRetry == 1` for object "demo_ui.json" Button`
+    t =    26.41s         Checking existence of `"demo_ui.json" Button`
+    t =    26.50s         Capturing element debug description
+    t =    27.39s     Checking `Expect predicate `existsNoRetry == 1` for object "demo_ui.json" Button`
+    t =    27.39s         Checking existence of `"demo_ui.json" Button`
+    t =    27.52s         Capturing element debug description
+    t =    27.52s     Checking existence of `"demo_ui.json" Button`
+    t =    27.62s Collecting debug information to assist test failure triage
+    t =    27.62s     Requesting snapshot of accessibility hierarchy for app with pid 36025
+    t =    27.68s Waiting 10.0s for "demo_ui.json" StaticText to exist
+    t =    28.73s     Checking `Expect predicate `existsNoRetry == 1` for object "demo_ui.json" StaticText`
+    t =    28.73s         Checking existence of `"demo_ui.json" StaticText`
+    t =    28.84s Tap "demo_ui.json" StaticText
+    t =    28.84s     Wait for com.fly.comfypilot to idle
+    t =    28.84s     Find the "demo_ui.json" StaticText
+    t =    28.97s     Check for interrupting elements affecting "demo_ui.json" StaticText
+    t =    29.03s     Synthesize event
+    t =    29.45s     Wait for com.fly.comfypilot to idle
+    t =    29.45s Waiting 30.0s for "提交任务" Button to exist
+    t =    30.52s     Checking `Expect predicate `existsNoRetry == 1` for object "提交任务" Button`
+    t =    30.52s         Checking existence of `"提交任务" Button`
+    t =    30.77s Tear Down
+Test Case '-[ComfyPilotUITests.ComfyPilotUITests testConnectAndOpenWorkflow]' passed (30.999 seconds).
+Test Case '-[ComfyPilotUITests.ComfyPilotUITests testConnectTutorial]' started.
+    t =     0.00s Start Test at 2026-12-05 18:17:32.098
+    t =     0.06s Set Up
+    t =     0.06s Open com.fly.comfypilot
+    t =     0.06s     Launch com.fly.comfypilot
+    t =     0.06s         Terminate com.fly.comfypilot:36025
+    t =     1.58s         Setting up automation session
+    t =     3.33s         Wait for com.fly.comfypilot to idle
+    t =     4.98s Waiting 20.0s for "btnConnectTutorial" Button to exist
+    t =     6.01s     Checking `Expect predicate `existsNoRetry == 1` for object "btnConnectTutorial" Button`
+    t =     6.01s         Checking existence of `"btnConnectTutorial" Button`
+    t =     6.13s Find the "btnConnectTutorial" Button
+    t =     6.21s Tap "btnConnectTutorial" Button
+    t =     6.21s     Wait for com.fly.comfypilot to idle
+    t =     6.21s     Find the "btnConnectTutorial" Button
+    t =     6.24s     Check for interrupting elements affecting "btnConnectTutorial" Button
+    t =     6.29s     Synthesize event
+    t =     6.61s     Wait for com.fly.comfypilot to idle
+    t =     6.81s Waiting 10.0s for "tutorial-title" StaticText to exist
+    t =     7.81s     Checking `Expect predicate `existsNoRetry == 1` for object "tutorial-title" StaticText`
+    t =     7.81s         Checking existence of `"tutorial-title" StaticText`
+    t =     7.86s Checking existence of `"1. 下载启动脚本" StaticText`
+    t =     8.06s Checking existence of `"2. 放进 ComfyUI 根目录" StaticText`
+    t =     8.24s Checking existence of `"3. 双击运行" StaticText`
+    t =     8.48s Checking existence of `"4. 手机填写地址" StaticText`
+    t =     8.70s Checking existence of `"5. 看到工作流列表" StaticText`
+    t =     8.93s Waiting 8.0s for "关闭" Button to exist
+    t =     9.95s     Checking `Expect predicate `existsNoRetry == 1` for object "关闭" Button`
+    t =     9.95s         Checking existence of `"关闭" Button`
+    t =    10.02s Tap "关闭" Button
+    t =    10.02s     Wait for com.fly.comfypilot to idle
+    t =    10.02s     Find the "关闭" Button
+    t =    10.07s     Check for interrupting elements affecting "关闭" Button
+    t =    10.12s     Synthesize event
+    t =    10.46s     Wait for com.fly.comfypilot to idle
+    t =    10.46s Checking existence of `"tutorial-title" StaticText`
+    t =    10.51s Tear Down
+Test Case '-[ComfyPilotUITests.ComfyPilotUITests testConnectTutorial]' passed (10.772 seconds).
+Test Case '-[ComfyPilotUITests.ComfyPilotUITests testCrossTaskArtifactBrowsing]' started.
+    t =     0.00s Start Test at 2026-12-05 18:17:42.871
+    t =     0.04s Set Up
+    t =     0.04s Open com.fly.comfypilot
+    t =     0.04s     Launch com.fly.comfypilot
+    t =     0.04s         Terminate com.fly.comfypilot:37308
+    t =     1.58s         Setting up automation session
+    t =     2.93s         Wait for com.fly.comfypilot to idle
+    t =     4.64s Waiting 40.0s for "提交任务" Button to exist
+    t =     5.68s     Checking `Expect predicate `existsNoRetry == 1` for object "提交任务" Button`
+    t =     5.68s         Checking existence of `"提交任务" Button`
+    t =     5.80s Tap "提交任务" Button
+    t =     5.80s     Wait for com.fly.comfypilot to idle
+    t =     5.81s     Find the "提交任务" Button
+    t =     5.84s     Check for interrupting elements affecting "提交任务" Button
+    t =     5.86s     Synthesize event
+    t =     6.17s     Wait for com.fly.comfypilot to idle
+    t =     7.19s Tap "提交任务" Button
+    t =     7.19s     Wait for com.fly.comfypilot to idle
+    t =     7.19s     Find the "提交任务" Button
+    t =     7.25s     Check for interrupting elements affecting "提交任务" Button
+    t =     7.29s     Synthesize event
+    t =     7.59s     Wait for com.fly.comfypilot to idle
+    t =     7.61s Waiting 10.0s for "任务" Button to exist
+    t =     8.68s     Checking `Expect predicate `existsNoRetry == 1` for object "任务" Button`
+    t =     8.68s         Checking existence of `"任务" Button`
+    t =     8.70s Tap "任务" Button
+    t =     8.70s     Wait for com.fly.comfypilot to idle
+    t =     8.70s     Find the "任务" Button
+    t =     8.75s     Check for interrupting elements affecting "任务" Button
+    t =     8.80s     Synthesize event
+    t =     9.12s     Wait for com.fly.comfypilot to idle
+    t =     9.12s Waiting 50.0s for StaticText (First Match) to exist
+    t =    10.18s     Checking `Expect predicate `existsNoRetry == 1` for object StaticText (First Match)`
+    t =    10.18s         Checking existence of `StaticText (First Match)`
+    t =    10.26s Get number of matches for: Elements matching predicate 'label CONTAINS "ComfyPilot_mock_"'
+    t =    10.28s Find the StaticText (Element at index 0)
+    t =    10.81s Get number of matches for: Elements matching predicate 'label CONTAINS "ComfyPilot_mock_"'
+    t =    10.85s Find the StaticText (Element at index 0)
+    t =    11.39s Get number of matches for: Elements matching predicate 'label CONTAINS "ComfyPilot_mock_"'
+    t =    11.42s Find the StaticText (Element at index 0)
+    t =    11.44s Find the StaticText (Element at index 1)
+    t =    11.46s Waiting 10.0s for "查看产物" Button to exist
+    t =    12.48s     Checking `Expect predicate `existsNoRetry == 1` for object "查看产物" Button`
+    t =    12.48s         Checking existence of `"查看产物" Button`
+    t =    12.56s Find the "查看产物" Button
+    t =    12.61s Tap "查看产物" Button
+    t =    12.61s     Wait for com.fly.comfypilot to idle
+    t =    12.61s     Find the "查看产物" Button
+    t =    12.66s     Check for interrupting elements affecting "查看产物" Button
+    t =    12.68s     Synthesize event
+    t =    12.99s     Wait for com.fly.comfypilot to idle
+    t =    13.49s Waiting 10.0s for "上一个产物" Button to exist
+    t =    14.51s     Checking `Expect predicate `existsNoRetry == 1` for object "上一个产物" Button`
+    t =    14.51s         Checking existence of `"上一个产物" Button`
+    t =    14.63s Checking existence of `"下一个产物" Button`
+    t =    15.31s Find the "下一个产物" Button
+    t =    15.43s Tap "chevron.right" Button
+    t =    15.43s     Wait for com.fly.comfypilot to idle
+    t =    15.44s     Find the "chevron.right" Button
+    t =    15.56s     Check for interrupting elements affecting "chevron.right" Button
+    t =    15.59s     Synthesize event
+    t =    15.89s     Wait for com.fly.comfypilot to idle
+    t =    15.89s Waiting 8.0s for StaticText (First Match) to exist
+    t =    16.93s     Checking `Expect predicate `existsNoRetry == 1` for object StaticText (First Match)`
+    t =    16.93s         Checking existence of `StaticText (First Match)`
+    t =    17.00s Tear Down
+Test Case '-[ComfyPilotUITests.ComfyPilotUITests testCrossTaskArtifactBrowsing]' passed (17.234 seconds).
+Test Case '-[ComfyPilotUITests.ComfyPilotUITests testDirectorCardEditsTimeline]' started.
+    t =     0.00s Start Test at 2026-12-05 18:18:00.105
+    t =     0.04s Set Up
+    t =     0.28s Open com.fly.comfypilot
+    t =     0.28s     Launch com.fly.comfypilot
+    t =     0.28s         Terminate com.fly.comfypilot:38128
+    t =     1.81s         Setting up automation session
+    t =     3.21s         Wait for com.fly.comfypilot to idle
+    t =     4.79s Waiting 40.0s for "Director" StaticText to exist
+    t =     5.85s     Checking `Expect predicate `existsNoRetry == 1` for object "Director" StaticText`
+    t =     5.85s         Checking existence of `"Director" StaticText`
+    t =     6.03s Checking existence of `"2 个分镜" StaticText`
+    t =     6.09s Find the "director-duration-plus-0" Button
+    t =     6.16s Tap "director-duration-plus-0" Button
+    t =     6.16s     Wait for com.fly.comfypilot to idle
+    t =     6.16s     Find the "director-duration-plus-0" Button
+    t =     6.21s     Check for interrupting elements affecting "director-duration-plus-0" Button
+    t =     6.26s     Synthesize event
+2026-12-05 18:18:06.383951+0000 ComfyPilotUITests-Runner[34462:94612] [connection] nw_protocol_socket_set_no_wake_from_sleep [C1:2] setsockopt SO_NOWAKEFROMSLEEP failed [22: Invalid argument]
+2026-12-05 18:18:06.384515+0000 ComfyPilotUITests-Runner[34462:94612] [] nw_protocol_socket_set_no_wake_from_sleep setsockopt SO_NOWAKEFROMSLEEP failed [22: Invalid argument]
+    t =     6.57s     Wait for com.fly.comfypilot to idle
+    t =     6.58s Waiting 8.0s for "306 帧" StaticText to exist
+    t =     7.60s     Checking `Expect predicate `existsNoRetry == 1` for object "306 帧" StaticText`
+    t =     7.60s         Checking existence of `"306 帧" StaticText`
+    t =     7.64s Find the "director-duplicate-0" Button
+    t =     7.71s Tap "director-duplicate-0" Button
+    t =     7.71s     Wait for com.fly.comfypilot to idle
+    t =     7.71s     Find the "director-duplicate-0" Button
+    t =     7.75s     Check for interrupting elements affecting "director-duplicate-0" Button
+    t =     7.79s     Synthesize event
+    t =     8.09s     Wait for com.fly.comfypilot to idle
+    t =     8.10s Waiting 8.0s for "3 个分镜" StaticText to exist
+    t =     9.12s     Checking `Expect predicate `existsNoRetry == 1` for object "3 个分镜" StaticText`
+    t =     9.12s         Checking existence of `"3 个分镜" StaticText`
+    t =     9.24s Checking existence of `"director-delete-1" Button`
+    t =     9.44s Find the "director-delete-1" Button
+    t =     9.89s Tap "director-delete-1" Button
+    t =     9.89s     Wait for com.fly.comfypilot to idle
+    t =     9.90s     Find the "director-delete-1" Button
+    t =    10.07s     Check for interrupting elements affecting "director-delete-1" Button
+    t =    10.20s     Synthesize event
+    t =    10.65s     Wait for com.fly.comfypilot to idle
+    t =    10.66s Waiting 3.0s for "2 个分镜" StaticText to exist
+    t =    11.69s     Checking `Expect predicate `existsNoRetry == 1` for object "2 个分镜" StaticText`
+    t =    11.69s         Checking existence of `"2 个分镜" StaticText`
+    t =    11.76s         Capturing element debug description
+    t =    12.67s     Checking `Expect predicate `existsNoRetry == 1` for object "2 个分镜" StaticText`
+    t =    12.67s         Checking existence of `"2 个分镜" StaticText`
+    t =    12.74s         Capturing element debug description
+    t =    13.67s     Checking `Expect predicate `existsNoRetry == 1` for object "2 个分镜" StaticText`
+    t =    13.67s         Checking existence of `"2 个分镜" StaticText`
+    t =    13.73s         Capturing element debug description
+    t =    13.73s     Checking existence of `"2 个分镜" StaticText`
+    t =    13.81s Collecting debug information to assist test failure triage
+    t =    13.81s     Requesting snapshot of accessibility hierarchy for app with pid 39276
+    t =    13.90s Checking existence of `"director-delete-2" Button`
+    t =    13.96s Find the "director-delete-2" Button
+    t =    14.05s Swipe up Target Application 'com.fly.comfypilot'
+    t =    14.05s     Wait for com.fly.comfypilot to idle
+    t =    14.05s     Find the Target Application 'com.fly.comfypilot'
+    t =    14.08s     Check for interrupting elements affecting "ComfyPilot" Application
+    t =    14.12s     Synthesize event
+    t =    14.54s     Wait for com.fly.comfypilot to idle
+    t =    16.47s Find the "director-delete-2" Button
+    t =    16.87s Tap "director-delete-2" Button
+    t =    16.87s     Wait for com.fly.comfypilot to idle
+    t =    17.11s     Find the "director-delete-2" Button
+    t =    17.17s     Check for interrupting elements affecting "director-delete-2" Button
+    t =    17.22s     Synthesize event
+    t =    17.55s     Wait for com.fly.comfypilot to idle
+    t =    17.56s Waiting 3.0s for "2 个分镜" StaticText to exist
+    t =    18.58s     Checking `Expect predicate `existsNoRetry == 1` for object "2 个分镜" StaticText`
+    t =    18.58s         Checking existence of `"2 个分镜" StaticText`
+    t =    18.64s Find the "director-prompt-0" TextView
+    t =    18.74s Swipe up Target Application 'com.fly.comfypilot'
+    t =    18.74s     Wait for com.fly.comfypilot to idle
+    t =    18.74s     Find the Target Application 'com.fly.comfypilot'
+    t =    18.78s     Check for interrupting elements affecting "ComfyPilot" Application
+    t =    18.81s     Synthesize event
+    t =    19.25s     Wait for com.fly.comfypilot to idle
+    t =    20.36s Find the "director-prompt-0" TextView
+    t =    20.47s Swipe up Target Application 'com.fly.comfypilot'
+    t =    20.47s     Wait for com.fly.comfypilot to idle
+    t =    20.48s     Find the Target Application 'com.fly.comfypilot'
+    t =    20.53s     Check for interrupting elements affecting "ComfyPilot" Application
+    t =    20.57s     Synthesize event
+    t =    21.01s     Wait for com.fly.comfypilot to idle
+    t =    22.14s Find the "director-prompt-0" TextView
+    t =    22.37s Swipe up Target Application 'com.fly.comfypilot'
+    t =    22.37s     Wait for com.fly.comfypilot to idle
+    t =    22.37s     Find the Target Application 'com.fly.comfypilot'
+    t =    22.43s     Check for interrupting elements affecting "ComfyPilot" Application
+    t =    22.53s     Synthesize event
+    t =    22.98s     Wait for com.fly.comfypilot to idle
+    t =    24.08s Find the "director-prompt-0" TextView
+    t =    24.22s Swipe up Target Application 'com.fly.comfypilot'
+    t =    24.22s     Wait for com.fly.comfypilot to idle
+    t =    24.22s     Find the Target Application 'com.fly.comfypilot'
+    t =    24.31s     Check for interrupting elements affecting "ComfyPilot" Application
+    t =    24.40s     Synthesize event
+    t =    24.84s     Wait for com.fly.comfypilot to idle
+    t =    25.95s Find the "director-prompt-0" TextView
+    t =    26.05s Swipe up Target Application 'com.fly.comfypilot'
+    t =    26.05s     Wait for com.fly.comfypilot to idle
+    t =    26.05s     Find the Target Application 'com.fly.comfypilot'
+    t =    26.10s     Check for interrupting elements affecting "ComfyPilot" Application
+    t =    26.15s     Synthesize event
+    t =    26.58s     Wait for com.fly.comfypilot to idle
+    t =    27.67s Find the "director-prompt-0" TextView
+    t =    27.82s Swipe up Target Application 'com.fly.comfypilot'
+    t =    27.82s     Wait for com.fly.comfypilot to idle
+    t =    27.82s     Find the Target Application 'com.fly.comfypilot'
+    t =    27.90s     Check for interrupting elements affecting "ComfyPilot" Application
+    t =    27.97s     Synthesize event
+    t =    28.42s     Wait for com.fly.comfypilot to idle
+    t =    29.54s Find the "director-prompt-0" TextView
+    t =    29.77s Tap "director-prompt-0" TextView
+    t =    29.77s     Wait for com.fly.comfypilot to idle
+    t =    29.79s     Find the "director-prompt-0" TextView
+    t =    29.91s     Check for interrupting elements affecting "director-prompt-0" TextView
+    t =    30.07s     Synthesize event
+    t =    30.12s         Scroll element to visible
+    t =    30.14s         Find the "director-prompt-0" TextView
+    t =    30.38s         Computed hit point {65, 116} after scrolling to visible
+    t =    30.69s     Wait for com.fly.comfypilot to idle
+    t =    36.25s Type ' CI_DIRECTOR_OK' into "director-prompt-0" TextView
+    t =    36.26s     Wait for com.fly.comfypilot to idle
+    t =    36.67s     Find the "director-prompt-0" TextView
+    t =    37.80s     Check for interrupting elements affecting "director-prompt-0" TextView
+    t =    38.09s     Synthesize event
+    t =    38.73s     Wait for com.fly.comfypilot to idle
+    t =    38.75s Find the "director-save-prompt-0" Button
+    t =    40.35s Find the "director-save-prompt-0" Button
+    t =    40.74s Tap "director-save-prompt-0" Button
+    t =    40.74s     Wait for com.fly.comfypilot to idle
+    t =    40.75s     Find the "director-save-prompt-0" Button
+    t =    42.50s     Check for interrupting elements affecting "director-save-prompt-0" Button
+    t =    43.07s     Synthesize event
+    t =    43.67s     Wait for com.fly.comfypilot to idle
+    t =    43.69s Waiting 8.0s for "提示词已保存" Button to exist
+    t =    44.72s     Checking `Expect predicate `existsNoRetry == 1` for object "提示词已保存" Button`
+    t =    44.72s         Checking existence of `"提示词已保存" Button`
+    t =    46.51s Find the "提交任务" Button
+    t =    47.37s Find the "提交任务" Button
+    t =    47.56s Find the "提交任务" Button
+    t =    47.69s Tap "提交任务" Button
+    t =    47.69s     Wait for com.fly.comfypilot to idle
+    t =    47.73s     Find the "提交任务" Button
+    t =    47.89s     Check for interrupting elements affecting "提交任务" Button
+    t =    48.07s     Synthesize event
+    t =    48.42s     Wait for com.fly.comfypilot to idle
+    t =    48.43s Waiting 2.0s for "请确认" Alert to exist
+    t =    49.46s     Checking `Expect predicate `existsNoRetry == 1` for object "请确认" Alert`
+    t =    49.46s         Checking existence of `"请确认" Alert`
+    t =    49.64s         Capturing element debug description
+    t =    50.44s     Checking `Expect predicate `existsNoRetry == 1` for object "请确认" Alert`
+    t =    50.44s         Checking existence of `"请确认" Alert`
+    t =    50.62s         Capturing element debug description
+    t =    50.62s     Checking existence of `"请确认" Alert`
+    t =    50.82s Collecting debug information to assist test failure triage
+    t =    50.82s     Requesting snapshot of accessibility hierarchy for app with pid 39276
+2026-12-05 18:18:51.205152+0000 ComfyPilotUITests-Runner[34462:94289] [CFNetwork Performance Diagnostic] __delegate_identifier__:Performance Diagnostics__:::____message__:Synchronous URL loading of http://127.0.0.1:8188/mock/state should not occur on this application's main thread as it may lead to UI unresponsiveness. Please switch to an asynchronous networking API such as URLSession.
+    t =    51.33s Tear Down
+Test Case '-[ComfyPilotUITests.ComfyPilotUITests testDirectorCardEditsTimeline]' passed (51.635 seconds).
+Test Case '-[ComfyPilotUITests.ComfyPilotUITests testDirectorNestedImageUploadWritesBackToTimeline]' started.
+    t =     0.00s Start Test at 2026-12-05 18:18:51.742
+    t =     0.06s Set Up
+    t =     0.08s Open com.fly.comfypilot
+    t =     0.08s     Launch com.fly.comfypilot
+    t =     0.08s         Terminate com.fly.comfypilot:39276
+    t =     2.49s         Setting up automation session
+    t =     5.47s         Wait for com.fly.comfypilot to idle
+2026-12-05 18:18:57.408367+0000 ComfyPilotUITests-Runner[34462:94614] [connection] nw_protocol_socket_set_no_wake_from_sleep [C2:2] setsockopt SO_NOWAKEFROMSLEEP failed [22: Invalid argument]
+2026-12-05 18:18:57.409409+0000 ComfyPilotUITests-Runner[34462:94614] [] nw_protocol_socket_set_no_wake_from_sleep setsockopt SO_NOWAKEFROMSLEEP failed [22: Invalid argument]
+2026-12-05 18:18:57.821315+0000 ComfyPilotUITests-Runner[34462:109887] [connection] nw_protocol_socket_set_no_wake_from_sleep [C3:2] setsockopt SO_NOWAKEFROMSLEEP failed [22: Invalid argument]
+2026-12-05 18:18:57.822461+0000 ComfyPilotUITests-Runner[34462:109887] [] nw_protocol_socket_set_no_wake_from_sleep setsockopt SO_NOWAKEFROMSLEEP failed [22: Invalid argument]
+2026-12-05 18:18:59.306146+0000 ComfyPilotUITests-Runner[34462:94289] [CFNetwork Performance Diagnostic] __delegate_identifier__:Performance Diagnostics__:::____message__:Synchronous URL loading of http://127.0.0.1:8188/mock/state should not occur on this application's main thread as it may lead to UI unresponsiveness. Please switch to an asynchronous networking API such as URLSession.
+    t =     7.60s Find the "提交任务" Button
+    t =     9.15s Find the "提交任务" Button
+    t =     9.46s Find the "提交任务" Button
+    t =     9.71s Tap "提交任务" Button
+    t =     9.71s     Wait for com.fly.comfypilot to idle
+    t =     9.71s     Find the "提交任务" Button
+    t =     9.85s     Check for interrupting elements affecting "提交任务" Button
+    t =     9.96s     Synthesize event
+    t =    10.28s     Wait for com.fly.comfypilot to idle
+    t =    10.32s Waiting 2.0s for "请确认" Alert to exist
+    t =    11.35s     Checking `Expect predicate `existsNoRetry == 1` for object "请确认" Alert`
+    t =    11.35s         Checking existence of `"请确认" Alert`
+    t =    11.40s         Capturing element debug description
+    t =    12.33s     Checking `Expect predicate `existsNoRetry == 1` for object "请确认" Alert`
+    t =    12.34s         Checking existence of `"请确认" Alert`
+    t =    12.44s         Capturing element debug description
+    t =    12.45s     Checking existence of `"请确认" Alert`
+    t =    12.52s Collecting debug information to assist test failure triage
+    t =    12.52s     Requesting snapshot of accessibility hierarchy for app with pid 40653
+2026-12-05 18:19:04.377081+0000 ComfyPilotUITests-Runner[34462:94289] [CFNetwork Performance Diagnostic] __delegate_identifier__:Performance Diagnostics__:::____message__:Synchronous URL loading of http://127.0.0.1:8188/mock/state should not occur on this application's main thread as it may lead to UI unresponsiveness. Please switch to an asynchronous networking API such as URLSession.
+    t =    12.65s Tear Down
+Test Case '-[ComfyPilotUITests.ComfyPilotUITests testDirectorNestedImageUploadWritesBackToTimeline]' passed (12.915 seconds).
+Test Case '-[ComfyPilotUITests.ComfyPilotUITests testMaskEditorRequiresUploadedSource]' started.
+    t =     0.00s Start Test at 2026-12-05 18:19:04.657
+    t =     0.07s Set Up
+    t =     0.07s Open com.fly.comfypilot
+    t =     0.07s     Launch com.fly.comfypilot
+    t =     0.07s         Terminate com.fly.comfypilot:40653
+    t =     1.92s         Setting up automation session
+    t =     3.74s         Wait for com.fly.comfypilot to idle
+    t =     5.42s Waiting 30.0s for "edit-mask-1.image" Button to exist
+2026-12-05 18:19:10.389135+0000 ComfyPilotUITests-Runner[34462:109887] [connection] nw_protocol_socket_set_no_wake_from_sleep [C5:2] setsockopt SO_NOWAKEFROMSLEEP failed [22: Invalid argument]
+2026-12-05 18:19:10.389318+0000 ComfyPilotUITests-Runner[34462:109887] [] nw_protocol_socket_set_no_wake_from_sleep setsockopt SO_NOWAKEFROMSLEEP failed [22: Invalid argument]
+    t =     6.45s     Checking `Expect predicate `existsNoRetry == 1` for object "edit-mask-1.image" Button`
+    t =     6.45s         Checking existence of `"edit-mask-1.image" Button`
+    t =     6.62s Find the "edit-mask-1.image" Button
+    t =     6.73s Tap "edit-mask-1.image" Button
+    t =     6.73s     Wait for com.fly.comfypilot to idle
+    t =     6.73s     Find the "edit-mask-1.image" Button
+    t =     6.80s     Check for interrupting elements affecting "edit-mask-1.image" Button
+    t =     6.84s     Synthesize event
+    t =     7.15s     Wait for com.fly.comfypilot to idle
+    t =     7.31s Waiting 10.0s for StaticText (First Match) to exist
+    t =     8.36s     Checking `Expect predicate `existsNoRetry == 1` for object StaticText (First Match)`
+    t =     8.36s         Checking existence of `StaticText (First Match)`
+    t =     8.55s Tear Down
+Test Case '-[ComfyPilotUITests.ComfyPilotUITests testMaskEditorRequiresUploadedSource]' passed (8.772 seconds).
+Test Case '-[ComfyPilotUITests.ComfyPilotUITests testMaskEditorUploadsRGBAPNG]' started.
+    t =     0.00s Start Test at 2026-12-05 18:19:13.429
+    t =     0.04s Set Up
+    t =     0.07s Open com.fly.comfypilot
+    t =     0.07s     Launch com.fly.comfypilot
+    t =     0.07s         Terminate com.fly.comfypilot:41009
+    t =     1.60s         Setting up automation session
+    t =     3.23s         Wait for com.fly.comfypilot to idle
+    t =     4.87s Waiting 30.0s for "edit-mask-1.image" Button to exist
+    t =     5.91s     Checking `Expect predicate `existsNoRetry == 1` for object "edit-mask-1.image" Button`
+    t =     5.91s         Checking existence of `"edit-mask-1.image" Button`
+2026-12-05 18:19:19.505178+0000 ComfyPilotUITests-Runner[34462:94612] [connection] nw_protocol_socket_set_no_wake_from_sleep [C6:2] setsockopt SO_NOWAKEFROMSLEEP failed [22: Invalid argument]
+2026-12-05 18:19:19.506716+0000 ComfyPilotUITests-Runner[34462:94612] [] nw_protocol_socket_set_no_wake_from_sleep setsockopt SO_NOWAKEFROMSLEEP failed [22: Invalid argument]
+    t =     6.15s         Capturing element debug description
+    t =     6.87s     Checking `Expect predicate `existsNoRetry == 1` for object "edit-mask-1.image" Button`
+    t =     6.88s         Checking existence of `"edit-mask-1.image" Button`
+2026-12-05 18:19:20.354307+0000 ComfyPilotUITests-Runner[34462:94289] [CFNetwork Performance Diagnostic] __delegate_identifier__:Performance Diagnostics__:::____message__:Synchronous URL loading of http://127.0.0.1:8188/mock/state should not occur on this application's main thread as it may lead to UI unresponsiveness. Please switch to an asynchronous networking API such as URLSession.
+    t =     6.97s Find the "edit-mask-1.image" Button
+    t =     7.06s Tap "edit-mask-1.image" Button
+    t =     7.07s     Wait for com.fly.comfypilot to idle
+    t =     7.07s     Find the "edit-mask-1.image" Button
+    t =     7.12s     Check for interrupting elements affecting "edit-mask-1.image" Button
+    t =     7.15s     Synthesize event
+    t =     7.44s     Wait for com.fly.comfypilot to idle
+    t =     7.57s Waiting 15.0s for "mask-editor-title" StaticText to exist
+    t =     8.62s     Checking `Expect predicate `existsNoRetry == 1` for object "mask-editor-title" StaticText`
+    t =     8.62s         Checking existence of `"mask-editor-title" StaticText`
+    t =     8.69s Waiting 5.0s for "mask-canvas" Other to exist
+    t =     9.70s     Checking `Expect predicate `existsNoRetry == 1` for object "mask-canvas" Other`
+    t =     9.70s         Checking existence of `"mask-canvas" Other`
+    t =     9.78s Swipe right "mask-canvas" Other
+    t =     9.78s     Wait for com.fly.comfypilot to idle
+    t =     9.79s     Find the "mask-canvas" Other
+    t =     9.83s     Check for interrupting elements affecting "mask-canvas" Other
+    t =     9.87s     Synthesize event
+    t =    10.31s     Wait for com.fly.comfypilot to idle
+    t =    10.62s Tap "mask-save" Button
+    t =    10.62s     Wait for com.fly.comfypilot to idle
+    t =    10.62s     Find the "mask-save" Button
+    t =    10.66s     Check for interrupting elements affecting "mask-save" Button
+    t =    10.71s     Synthesize event
+    t =    11.02s     Wait for com.fly.comfypilot to idle
+2026-12-05 18:19:24.833362+0000 ComfyPilotUITests-Runner[34462:94289] [CFNetwork Performance Diagnostic] __delegate_identifier__:Performance Diagnostics__:::____message__:Synchronous URL loading of http://127.0.0.1:8188/mock/state should not occur on this application's main thread as it may lead to UI unresponsiveness. Please switch to an asynchronous networking API such as URLSession.
+    t =    11.42s Get number of matches for: Elements matching predicate 'label BEGINSWITH "蒙版已上传："'
+    t =    11.45s Tear Down
+Test Case '-[ComfyPilotUITests.ComfyPilotUITests testMaskEditorUploadsRGBAPNG]' passed (11.671 seconds).
+Test Case '-[ComfyPilotUITests.ComfyPilotUITests testNodeGraphFromBottomBar]' started.
+    t =     0.00s Start Test at 2026-12-05 18:19:25.101
+    t =     0.03s Set Up
+    t =     0.03s Open com.fly.comfypilot
+    t =     0.03s     Launch com.fly.comfypilot
+    t =     0.03s         Terminate com.fly.comfypilot:41632
+    t =     1.56s         Setting up automation session
+    t =     3.15s         Wait for com.fly.comfypilot to idle
+    t =     4.68s Waiting 40.0s for "btnNodeGraph" Button to exist
+    t =     5.69s     Checking `Expect predicate `existsNoRetry == 1` for object "btnNodeGraph" Button`
+    t =     5.70s         Checking existence of `"btnNodeGraph" Button`
+2026-12-05 18:19:30.851585+0000 ComfyPilotUITests-Runner[34462:94612] [connection] nw_protocol_socket_set_no_wake_from_sleep [C7:2] setsockopt SO_NOWAKEFROMSLEEP failed [22: Invalid argument]
+2026-12-05 18:19:30.851725+0000 ComfyPilotUITests-Runner[34462:94612] [] nw_protocol_socket_set_no_wake_from_sleep setsockopt SO_NOWAKEFROMSLEEP failed [22: Invalid argument]
+    t =     5.77s Tap "btnNodeGraph" Button
+    t =     5.77s     Wait for com.fly.comfypilot to idle
+    t =     5.78s     Find the "btnNodeGraph" Button
+    t =     5.84s     Check for interrupting elements affecting "btnNodeGraph" Button
+    t =     5.90s     Synthesize event
+    t =     6.21s     Wait for com.fly.comfypilot to idle
+    t =     6.70s Waiting 15.0s for "节点图" StaticText to exist
+    t =     7.77s     Checking `Expect predicate `existsNoRetry == 1` for object "节点图" StaticText`
+    t =     7.77s         Checking existence of `"节点图" StaticText`
+    t =     7.86s Tear Down
+Test Case '-[ComfyPilotUITests.ComfyPilotUITests testNodeGraphFromBottomBar]' passed (8.105 seconds).
+Test Case '-[ComfyPilotUITests.ComfyPilotUITests testRunningTaskSurvivesRelaunch]' started.
+    t =     0.00s Start Test at 2026-12-05 18:19:33.206
+    t =     0.06s Set Up
+    t =     0.07s Open com.fly.comfypilot
+    t =     0.07s     Launch com.fly.comfypilot
+    t =     0.07s         Terminate com.fly.comfypilot:41998
+    t =     1.63s         Setting up automation session
+    t =     2.98s         Wait for com.fly.comfypilot to idle
+    t =     4.52s Waiting 30.0s for "执行中" StaticText to exist
+    t =     5.57s     Checking `Expect predicate `existsNoRetry == 1` for object "执行中" StaticText`
+    t =     5.57s         Checking existence of `"执行中" StaticText`
+2026-12-05 18:19:39.276608+0000 ComfyPilotUITests-Runner[34462:109938] [connection] nw_protocol_socket_set_no_wake_from_sleep [C8:2] setsockopt SO_NOWAKEFROMSLEEP failed [22: Invalid argument]
+2026-12-05 18:19:39.276840+0000 ComfyPilotUITests-Runner[34462:109938] [] nw_protocol_socket_set_no_wake_from_sleep setsockopt SO_NOWAKEFROMSLEEP failed [22: Invalid argument]
+    t =     6.20s Terminate com.fly.comfypilot:42684
+    t =     7.29s Open com.fly.comfypilot
+    t =     7.29s     Launch com.fly.comfypilot
+    t =     8.02s         Setting up automation session
+    t =     9.42s         Wait for com.fly.comfypilot to idle
+    t =    11.06s Waiting 40.0s for StaticText (First Match) to exist
+    t =    12.08s     Checking `Expect predicate `existsNoRetry == 1` for object StaticText (First Match)`
+    t =    12.08s         Checking existence of `StaticText (First Match)`
+    t =    12.15s Checking existence of `"结果未知" StaticText`
+    t =    12.20s Tear Down
+Test Case '-[ComfyPilotUITests.ComfyPilotUITests testRunningTaskSurvivesRelaunch]' passed (12.422 seconds).
+Test Case '-[ComfyPilotUITests.ComfyPilotUITests testSettingsAboutEntryExists]' started.
+    t =     0.00s Start Test at 2026-12-05 18:19:45.628
+    t =     0.02s Set Up
+    t =     0.02s Open com.fly.comfypilot
+    t =     0.02s     Launch com.fly.comfypilot
+    t =     0.03s         Terminate com.fly.comfypilot:42786
+    t =     1.49s         Setting up automation session
+    t =     2.77s         Wait for com.fly.comfypilot to idle
+    t =     4.64s Waiting 30.0s for "设置" Button to exist
+    t =     5.68s     Checking `Expect predicate `existsNoRetry == 1` for object "设置" Button`
+    t =     5.68s         Checking existence of `"设置" Button`
+2026-12-05 18:19:51.408516+0000 ComfyPilotUITests-Runner[34462:98349] [connection] nw_protocol_socket_set_no_wake_from_sleep [C9:2] setsockopt SO_NOWAKEFROMSLEEP failed [22: Invalid argument]
+2026-12-05 18:19:51.408892+0000 ComfyPilotUITests-Runner[34462:98349] [] nw_protocol_socket_set_no_wake_from_sleep setsockopt SO_NOWAKEFROMSLEEP failed [22: Invalid argument]
+    t =     5.79s Tap "设置" Button
+    t =     5.79s     Wait for com.fly.comfypilot to idle
+    t =     5.80s     Find the "设置" Button
+    t =     5.83s     Check for interrupting elements affecting "设置" Button
+    t =     5.91s     Synthesize event
+    t =     6.25s     Wait for com.fly.comfypilot to idle
+    t =     6.49s Waiting 15.0s for Button (First Match) to exist
+    t =     7.55s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =     7.55s         Checking existence of `Button (First Match)`
+    t =     7.66s Tear Down
+Test Case '-[ComfyPilotUITests.ComfyPilotUITests testSettingsAboutEntryExists]' passed (7.883 seconds).
+Test Case '-[ComfyPilotUITests.ComfyPilotUITests testSettingsBackupEntries]' started.
+    t =     0.00s Start Test at 2026-12-05 18:19:53.512
+    t =     0.03s Set Up
+    t =     0.03s Open com.fly.comfypilot
+    t =     0.03s     Launch com.fly.comfypilot
+    t =     0.03s         Terminate com.fly.comfypilot:42917
+    t =     1.74s         Setting up automation session
+    t =     2.91s         Wait for com.fly.comfypilot to idle
+    t =     4.54s Waiting 20.0s for "btnBackupExport" Button to exist
+    t =     5.60s     Checking `Expect predicate `existsNoRetry == 1` for object "btnBackupExport" Button`
+    t =     5.61s         Checking existence of `"btnBackupExport" Button`
+    t =     5.90s Find the "btnBackupExport" Button
+    t =     6.11s Swipe up Target Application 'com.fly.comfypilot'
+    t =     6.11s     Wait for com.fly.comfypilot to idle
+    t =     6.12s     Find the Target Application 'com.fly.comfypilot'
+    t =     6.20s     Check for interrupting elements affecting "ComfyPilot" Application
+    t =     6.29s     Synthesize event
+    t =     6.74s     Wait for com.fly.comfypilot to idle
+    t =     8.99s Find the "btnBackupExport" Button
+    t =     9.12s Find the "btnBackupExport" Button
+    t =     9.21s Checking existence of `"btnBackupImport" Button`
+    t =     9.30s Tear Down
+Test Case '-[ComfyPilotUITests.ComfyPilotUITests testSettingsBackupEntries]' passed (9.525 seconds).
+Test Case '-[ComfyPilotUITests.ComfyPilotUITests testSubmitWorkflow]' started.
+    t =     0.00s Start Test at 2026-12-05 18:20:03.037
+    t =     0.03s Set Up
+    t =     0.03s Open com.fly.comfypilot
+    t =     0.03s     Launch com.fly.comfypilot
+    t =     0.03s         Terminate com.fly.comfypilot:43470
+    t =     1.61s         Setting up automation session
+    t =     3.09s         Wait for com.fly.comfypilot to idle
+    t =     4.62s Waiting 40.0s for "提交任务" Button to exist
+    t =     5.66s     Checking `Expect predicate `existsNoRetry == 1` for object "提交任务" Button`
+    t =     5.66s         Checking existence of `"提交任务" Button`
+    t =     5.82s Tap "提交任务" Button
+    t =     5.82s     Wait for com.fly.comfypilot to idle
+    t =     5.82s     Find the "提交任务" Button
+    t =     5.89s     Check for interrupting elements affecting "提交任务" Button
+    t =     5.92s     Synthesize event
+    t =     6.34s     Wait for com.fly.comfypilot to idle
+    t =     6.34s Waiting 10.0s for "任务" Button to exist
+    t =     7.34s     Checking `Expect predicate `existsNoRetry == 1` for object "任务" Button`
+    t =     7.34s         Checking existence of `"任务" Button`
+    t =     7.37s Tap "任务" Button
+    t =     7.37s     Wait for com.fly.comfypilot to idle
+    t =     7.37s     Find the "任务" Button
+    t =     7.40s     Check for interrupting elements affecting "任务" Button
+    t =     7.44s     Synthesize event
+    t =     7.74s     Wait for com.fly.comfypilot to idle
+    t =     7.75s Waiting 40.0s for "已完成" StaticText to exist
+    t =     8.80s     Checking `Expect predicate `existsNoRetry == 1` for object "已完成" StaticText`
+    t =     8.80s         Checking existence of `"已完成" StaticText`
+    t =     8.87s Checking existence of `"失败" StaticText`
+    t =     8.96s Tear Down
+Test Case '-[ComfyPilotUITests.ComfyPilotUITests testSubmitWorkflow]' passed (9.189 seconds).
+Test Case '-[ComfyPilotUITests.ComfyPilotUITests testTaskSurvivesRelaunch]' started.
+    t =     0.00s Start Test at 2026-12-05 18:20:12.226
+    t =     0.04s Set Up
+    t =     0.04s Open com.fly.comfypilot
+    t =     0.04s     Launch com.fly.comfypilot
+    t =     0.04s         Terminate com.fly.comfypilot:43613
+    t =     1.50s         Setting up automation session
+    t =     3.01s         Wait for com.fly.comfypilot to idle
+    t =     4.53s Waiting 45.0s for "已完成" StaticText to exist
+    t =     5.56s     Checking `Expect predicate `existsNoRetry == 1` for object "已完成" StaticText`
+    t =     5.56s         Checking existence of `"已完成" StaticText`
+    t =     5.64s         Capturing element debug description
+    t =     6.53s     Checking `Expect predicate `existsNoRetry == 1` for object "已完成" StaticText`
+    t =     6.53s         Checking existence of `"已完成" StaticText`
+    t =     6.64s         Capturing element debug description
+    t =     7.57s     Checking `Expect predicate `existsNoRetry == 1` for object "已完成" StaticText`
+    t =     7.57s         Checking existence of `"已完成" StaticText`
+    t =     7.63s         Capturing element debug description
+    t =     8.55s     Checking `Expect predicate `existsNoRetry == 1` for object "已完成" StaticText`
+    t =     8.55s         Checking existence of `"已完成" StaticText`
+    t =     9.00s Terminate com.fly.comfypilot:44168
+    t =    10.06s Open com.fly.comfypilot
+    t =    10.06s     Launch com.fly.comfypilot
+    t =    10.69s         Setting up automation session
+    t =    12.10s         Wait for com.fly.comfypilot to idle
+    t =    13.63s Waiting 40.0s for StaticText (First Match) to exist
+    t =    14.68s     Checking `Expect predicate `existsNoRetry == 1` for object StaticText (First Match)`
+    t =    14.68s         Checking existence of `StaticText (First Match)`
+    t =    14.88s Checking existence of `"已完成" StaticText`
+    t =    15.19s Tear Down
+Test Case '-[ComfyPilotUITests.ComfyPilotUITests testTaskSurvivesRelaunch]' passed (15.440 seconds).
+Test Suite 'ComfyPilotUITests' passed at 2026-12-05 18:20:27.666.
+	 Executed 15 tests, with 0 failures (0 unexpected) in 244.204 (244.213) seconds
+Test Suite 'ComfyPilotUITests.xctest' passed at 2026-12-05 18:20:27.667.
+	 Executed 15 tests, with 0 failures (0 unexpected) in 244.204 (244.214) seconds
+Test Suite 'All tests' passed at 2026-12-05 18:20:27.667.
+	 Executed 15 tests, with 0 failures (0 unexpected) in 244.204 (244.215) seconds
+2026-12-05 18:20:29.654 xcodebuild[32036:88249] [MT] IDETestOperationsObserverDebug: 268.883 elapsed -- Testing started completed.
+2026-12-05 18:20:29.656 xcodebuild[32036:88249] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-05 18:20:29.656 xcodebuild[32036:88249] [MT] IDETestOperationsObserverDebug: 268.883 sec, +268.883 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/ComfyPilot/ComfyPilot/ios/build/Logs/Test/Test-ComfyPilot-2026.12.05_18-15-27-+0000.xcresult
+
+** TEST SUCCEEDED **
+
+Testing started
