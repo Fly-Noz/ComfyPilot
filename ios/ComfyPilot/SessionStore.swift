@@ -870,7 +870,29 @@ final class SessionStore: ObservableObject {
                 if let notice {
                     self.uploadNotices[field.id] = "\(notice)：\(reference)"
                 }
-                self.setOverride(field, value: reference)
+                if let parent = field.nestedParentInput, !field.nestedPath.isEmpty {
+                    // timeline_data 这类大 JSON 里的图片字段：只替换目标叶子，
+                    // 父字段与派生字段一起写 override，避免刷新后又冒出旧文件名。
+                    let base = (self.overrides[String(field.nodeId)]?[parent] as? String)
+                        ?? field.nestedParentValue ?? ""
+                    guard let updated = NestedJson.replace(
+                        base,
+                        path: field.nestedPath,
+                        replacement: reference
+                    ) else {
+                        self.uploadError = "无法更新内嵌图片字段，原值未修改"
+                        self.uploadErrorFieldId = field.id
+                        self.pushNotice("内嵌图片字段未修改")
+                        onSuccess?()
+                        return
+                    }
+                    self.setOverrides(nodeId: field.nodeId, values: [
+                        parent: updated,
+                        field.inputName: reference,
+                    ])
+                } else {
+                    self.setOverride(field, value: reference)
+                }
                 self.pushNotice("已上传 \(serverName)")
                 self.showToast("已上传 \(serverName)")
                 onSuccess?()
@@ -907,12 +929,23 @@ final class SessionStore: ObservableObject {
     }
 
     func setOverride(_ field: WorkflowField, value: Any) {
-        var node = overrides[String(field.nodeId)] ?? [:]
-        node[field.inputName] = value
-        overrides[String(field.nodeId)] = node
+        setOverrides(nodeId: field.nodeId, values: [field.inputName: value])
+    }
+
+    /// 一次写入同一节点的多个字段，只向共享层要一次新视图。
+    /// Director 的图片上传要同时更新父级 JSON 与派生字段，不能分两次刷新。
+    func setOverrides(nodeId: Int, values: [String: Any]) {
+        var node = overrides[String(nodeId)] ?? [:]
+        for (key, value) in values { node[key] = value }
+        overrides[String(nodeId)] = node
         saveDraft()
         reloadWorkflow()
         fieldDisplayRevision &+= 1
+    }
+
+    /// Director 卡片用的原始可读 override（没有改过就返回 nil）。
+    func overrideText(nodeId: Int, inputName: String) -> String? {
+        overrides[String(nodeId)]?[inputName] as? String
     }
 
     /// 字段当前应显示的值：优先本次会话的 override，其次工作流原文。

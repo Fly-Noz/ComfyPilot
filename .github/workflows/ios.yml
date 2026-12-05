@@ -203,6 +203,13 @@ jobs:
           # 蒙版编辑器：自动上传内置夹具图后展开编辑器，核对工具条、原图与蒙版叠加层
           shoot mask-editor 18 -uiScreen workflow -uiBaseUrl http://127.0.0.1:8188 -uiTheme dark -uiOpenWorkflow demo_upload.json -uiUploadImage -uiMaskEditor
 
+          # Director 专用卡片：摘要 + 两个分镜 + 首帧/尾帧入口常驻显示。
+          shoot workflow-director 18 -uiScreen workflow -uiBaseUrl http://127.0.0.1:8188 -uiTheme dark -uiOpenWorkflow demo_director.json
+
+          # Director 内嵌图片上传：-uiUploadImage 会落到 timeline_data 拆出的首帧字段，
+          # 截图里首帧文件名应变成 preview-*.png（XCUITest 另会核对写回的 JSON）。
+          shoot workflow-director-upload 22 -uiScreen workflow -uiBaseUrl http://127.0.0.1:8188 -uiTheme dark -uiOpenWorkflow demo_director.json -uiUploadImage
+
           # 自动提交一次后自动跳到任务页：验证 prompt 能被服务端接受、任务真的入列，
           # 同时看产物行的排版（已完成的任务带 1 个产物）
           shoot tasks-after-submit 20 -uiScreen workflow -uiBaseUrl http://127.0.0.1:8188 -uiTheme dark -uiOpenWorkflow demo_ui.json -uiAutoSubmit

@@ -322,6 +322,8 @@ struct WorkflowDetailScreen: View {
     @State private var sheet: DetailSheet?
     /// 节点展开状态。nil = 还没手动改过，按默认规则算。
     @State private var expandedOverride: Set<Int>?
+    /// Director 节点的「高级参数 / 原始 JSON」开关，按节点 id 记。
+    @State private var directorAdvanced: Set<Int> = []
     @State private var noteNodeId: Int?
     @State private var noteText = ""
     @State private var jumpNodeId: Int?
@@ -978,13 +980,32 @@ struct WorkflowDetailScreen: View {
                     .foregroundStyle(node.missing ? palette.err : palette.textDim)
             }
 
+            // Director 专用卡片常驻，和安卓一样不依赖节点卡展开。
+            if node.director != nil {
+                DirectorCard(
+                    node: node,
+                    palette: palette,
+                    advanced: directorAdvanced.contains(node.id),
+                    onToggleAdvanced: { toggleDirectorAdvanced(node.id) },
+                    onExpandNode: { if !isExpanded(node) { toggleExpanded(node) } }
+                )
+                .id(node.id)
+            }
+
             if expanded {
+                // Director 的原始字段收进「高级参数」；内嵌图片派生字段由卡片上的
+                // 首帧/尾帧按钮接管，不在原始列表里重复一遍。
+                let shownFields = node.fields.filter { field in
+                    guard node.director != nil else { return true }
+                    return directorAdvanced.contains(node.id) && !field.isNestedImageUpload
+                }
                 VStack(alignment: .leading, spacing: 12) {
-                    ForEach(node.fields) { field in
+                    ForEach(shownFields) { field in
                         FieldRow(
                             field: field,
                             palette: palette,
                             maskEditable: node.maskEditable && node.reachable && node.enabled
+                                && !field.isNestedImageUpload
                         ) { value in
                             store.setOverride(field, value: value)
                         }
@@ -1054,6 +1075,14 @@ struct WorkflowDetailScreen: View {
             set.insert(node.id)
         }
         expandedOverride = set
+    }
+
+    private func toggleDirectorAdvanced(_ nodeId: Int) {
+        if directorAdvanced.contains(nodeId) {
+            directorAdvanced.remove(nodeId)
+        } else {
+            directorAdvanced.insert(nodeId)
+        }
     }
 
     private var autoExpandedIds: Set<Int> {

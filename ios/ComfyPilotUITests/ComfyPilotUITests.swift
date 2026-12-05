@@ -450,6 +450,115 @@ final class ComfyPilotUITests: XCTestCase {
         )
     }
 
+    /// Director 专用卡片：改时长、复制/删分镜、保存提示词都要写回 timeline_data，
+    /// 最终以 /mock/state 的 lastPrompt 为准，不能只看界面上的数字变了。
+    func testDirectorCardEditsTimeline() throws {
+        resetMock()
+        let app = launch(["-uiOpenWorkflow", "demo_director.json"])
+
+        XCTAssertTrue(
+            app.staticTexts["Director"].waitForExistence(timeout: 40),
+            "Director 卡片没有出现。界面树：\n\(app.debugDescription)"
+        )
+        XCTAssertTrue(app.staticTexts["2 个分镜"].exists, "夹具应有 2 个分镜")
+
+        let plus = app.buttons["director-duration-plus-0"]
+        scrollToHittable(plus, in: app)
+        plus.tap()
+        XCTAssertTrue(
+            app.staticTexts["306 帧"].waitForExistence(timeout: 8),
+            "+1s 后总帧数没有从 282 变成 306。界面树：\n\(app.debugDescription)"
+        )
+
+        let duplicate = app.buttons["director-duplicate-0"]
+        scrollToHittable(duplicate, in: app)
+        duplicate.tap()
+        XCTAssertTrue(
+            app.staticTexts["3 个分镜"].waitForExistence(timeout: 8),
+            "复制分镜后没有变成 3 个。界面树：\n\(app.debugDescription)"
+        )
+
+        let remove = app.buttons["director-delete-1"]
+        scrollToHittable(remove, in: app)
+        remove.tap()
+        XCTAssertTrue(
+            app.staticTexts["2 个分镜"].waitForExistence(timeout: 8),
+            "删除复制出来的分镜后没有回到 2 个。界面树：\n\(app.debugDescription)"
+        )
+
+        let prompt = app.textViews["director-prompt-0"]
+        scrollToHittable(prompt, in: app)
+        prompt.tap()
+        prompt.typeText(" CI_DIRECTOR_OK")
+        let save = app.buttons["director-save-prompt-0"]
+        scrollToHittable(save, in: app)
+        XCTAssertTrue(save.isEnabled, "提示词改过后「保存提示词」应当可点")
+        save.tap()
+        XCTAssertTrue(
+            app.buttons["提示词已保存"].firstMatch.waitForExistence(timeout: 8),
+            "保存后按钮没有变成「提示词已保存」。界面树：\n\(app.debugDescription)"
+        )
+
+        let submit = app.buttons["提交任务"]
+        scrollToHittable(submit, in: app)
+        waitForEnabled(submit)
+        submit.tap()
+
+        guard let timeline = waitForSubmittedTimeline() else {
+            XCTFail("mock 没有收到带 MiniMaxH3Director 的提交。界面树：\n\(app.debugDescription)")
+            return
+        }
+        XCTAssertEqual(
+            (timeline["totalFrames"] as? NSNumber)?.intValue ?? -1,
+            306,
+            "提交里的 totalFrames 不是编辑后的值"
+        )
+        let segments = timeline["segments"] as? [[String: Any]]
+        XCTAssertEqual(segments?.count ?? -1, 2, "提交里的分镜数量不对")
+        let firstPrompt = (segments?.first?["prompt"] as? String) ?? ""
+        XCTAssertTrue(firstPrompt.contains("CI_DIRECTOR_OK"), "提示词没有写回 segments")
+        let mirrored = (timeline["keyframes"] as? [[String: Any]] ?? []).contains { item in
+            ((item["prompt"] as? String) ?? "").contains("CI_DIRECTOR_OK")
+        } || (timeline["shots"] as? [[String: Any]] ?? []).contains { item in
+            ((item["prompt"] as? String) ?? "").contains("CI_DIRECTOR_OK")
+        }
+        XCTAssertTrue(mirrored, "提示词没有同步到 keyframes/shots，服务端会读到旧文本")
+    }
+
+    /// Director 首帧藏在内嵌 JSON 里：-uiUploadImage 必须只替换 imageFile 叶子，
+    /// 其余引用（尾帧、第二段）保持原值。
+    func testDirectorNestedImageUploadWritesBackToTimeline() throws {
+        resetMock()
+        let app = launch(["-uiOpenWorkflow", "demo_director.json", "-uiUploadImage"])
+
+        guard let uploaded = waitForUpload(timeout: 30, matches: { $0.hasPrefix("preview-") }),
+              let name = uploaded["name"] as? String else {
+            XCTFail("内置夹具图没有上传到首帧字段。界面树：\n\(app.debugDescription)")
+            return
+        }
+
+        let submit = app.buttons["提交任务"]
+        scrollToHittable(submit, in: app)
+        waitForEnabled(submit)
+        submit.tap()
+
+        guard let timeline = waitForSubmittedTimeline() else {
+            XCTFail("mock 没有收到 Director 提交。界面树：\n\(app.debugDescription)")
+            return
+        }
+        let segments = timeline["segments"] as? [[String: Any]]
+        let first = segments?.first ?? [:]
+        let start = first["genImage"] as? [String: Any]
+        let end = first["endImage"] as? [String: Any]
+        XCTAssertEqual(start?["imageFile"] as? String ?? "", name, "首帧没有写回 timeline_data")
+        XCTAssertEqual(
+            end?["imageFile"] as? String ?? "",
+            "第三段尾帧.jpg",
+            "换首帧不该动尾帧"
+        )
+        XCTAssertEqual(segments?.count ?? -1, 2, "上传图片后分镜数量不应变化")
+    }
+
     // MARK: - 辅助
 
     /// 清空 mock 的上传记录；UI 测试之间不互相污染。
@@ -488,6 +597,33 @@ final class ComfyPilotUITests: XCTestCase {
                let name = last["name"] as? String,
                matches(name) {
                 return last
+            }
+            Thread.sleep(forTimeInterval: 0.4)
+        }
+        return nil
+    }
+
+    private func waitForEnabled(_ element: XCUIElement, timeout: TimeInterval = 30) {
+        let deadline = Date().addingTimeInterval(timeout)
+        while !element.isEnabled && Date() < deadline {
+            Thread.sleep(forTimeInterval: 0.3)
+        }
+        XCTAssertTrue(element.isEnabled, "按钮一直没有启用。界面树：\n\(element.debugDescription)")
+    }
+
+    /// 从 mock 的最近一次提交里取出 Director 的 timeline_data（已解析成对象）。
+    private func waitForSubmittedTimeline(timeout: TimeInterval = 45) -> [String: Any]? {
+        let deadline = Date().addingTimeInterval(timeout)
+        while Date() < deadline {
+            if let prompt = mockState()?["lastPrompt"] as? [String: Any],
+               let node = prompt.values.compactMap({ $0 as? [String: Any] }).first(where: {
+                   ($0["class_type"] as? String) == "MiniMaxH3Director"
+               }),
+               let inputs = node["inputs"] as? [String: Any],
+               let text = inputs["timeline_data"] as? String,
+               let data = text.data(using: .utf8),
+               let timeline = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] {
+                return timeline
             }
             Thread.sleep(forTimeInterval: 0.4)
         }

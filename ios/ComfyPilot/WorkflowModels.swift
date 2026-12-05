@@ -38,6 +38,13 @@ struct WorkflowField: Identifiable {
 
     /// 音频上传槽位（LoadAudio.audio）。
     var isAudioUpload: Bool { uploadKind == "audio" }
+
+    /// 从父级 STRING JSON 拆出的内嵌图片字段（Director 的 timeline_data 等）。
+    let nestedPath: [String]
+    let nestedParentInput: String?
+    let nestedParentValue: String?
+
+    var isNestedImageUpload: Bool { nestedParentInput != nil && !nestedPath.isEmpty }
 }
 
 struct WorkflowNode: Identifiable {
@@ -55,6 +62,8 @@ struct WorkflowNode: Identifiable {
     /// 子图标签；同一标签的节点在列表里合成一簇。
     let subgraph: String
     let subgraphWidgets: String
+    /// MiniMax H3 Director 的分镜摘要；其他节点为 nil。
+    let director: DirectorTimeline?
     let fields: [WorkflowField]
 
     /// 安卓的默认展开规则：置顶，或含「常用且可调的控件字段」。
@@ -282,6 +291,7 @@ struct WorkflowView {
                 maskEditable: bool(node["maskEditable"]),
                 subgraph: string(node["subgraph"]),
                 subgraphWidgets: string(node["subgraphWidgets"]),
+                director: (node["director"] as? [String: Any]).flatMap { DirectorTimeline.parse($0) },
                 fields: (node["fields"] as? [[String: Any]] ?? []).map { field($0) }
             )
         }
@@ -307,7 +317,10 @@ struct WorkflowView {
             required: bool(raw["required"]),
             widget: bool(raw["widget"]),
             common: bool(raw["common"]),
-            uploadKind: raw["uploadKind"] as? String
+            uploadKind: raw["uploadKind"] as? String,
+            nestedPath: (raw["nestedPath"] as? [Any] ?? []).compactMap { $0 as? String },
+            nestedParentInput: raw["nestedParentInput"] as? String,
+            nestedParentValue: raw["nestedParentValue"] as? String
         )
     }
 

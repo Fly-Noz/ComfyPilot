@@ -235,6 +235,33 @@ const OBJECT_INFO = {
     category: 'audio',
     output_node: true,
   },
+  /**
+   * MiniMax H3 Director：客户端会把它识别成专用分镜卡片（shared 的 DIRECTOR_NODE_TYPE），
+   * timeline_data 里的 imageFile 会被拆成可上传的派生字段。这里保持输入全是控件，
+   * 让 CI 能完整走「改分镜 → 上传首尾帧 → 提交 → /mock/state 核对 prompt」链路。
+   */
+  MiniMaxH3Director: {
+    input: {
+      required: {
+        task_type: ['STRING', { default: 'fl2v — 首尾帧生视频(First-Last Frame)' }],
+        timeline_data: ['STRING', {
+          multiline: true,
+          default: '{"version":5,"segments":[]}',
+        }],
+        cfg: ['FLOAT', { default: 1.0, min: 0, max: 100, step: 0.1 }],
+        seed: ['INT', { default: 666, min: 0, max: 9007199254740991, step: 1 }],
+        steps: ['INT', { default: 6, min: 1, max: 100 }],
+        sampler: [['res_multistep', 'euler', 'dpmpp_2m'], { default: 'res_multistep' }],
+        scheduler: [['simple', 'normal', 'karras'], { default: 'simple' }],
+      },
+    },
+    output: ['IMAGE'],
+    output_name: ['images'],
+    name: 'MiniMaxH3Director',
+    display_name: 'MiniMax H3 Director',
+    description: ' mock: 分镜调度节点，timeline_data 由客户端专用卡片编辑。',
+    category: 'video',
+  },
   VHS_VideoCombine: {
     input: {
       required: {
