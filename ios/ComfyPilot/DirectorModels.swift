@@ -40,13 +40,13 @@ struct DirectorTimeline {
             }
         }
         guard !segments.isEmpty else { return nil }
-        let output = raw["output"] as? [String: Any]
-        let global = raw["global"] as? [String: Any]
+        // 这里拿到的是共享层 nodeJson 里的 director 摘要，不是原始 timeline_data：
+        // 摘要把 taskType / startImage / endImage / 路径都摊平在顶层。
+        let taskText = JsonNum.string(raw["taskType"]) ?? ""
         return DirectorTimeline(
-            taskType: JsonNum.string(global?["taskType"])
-                .flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 } ?? "",
-            width: JsonNum.int(output?["width"]) ?? JsonNum.int(raw["width"]) ?? 0,
-            height: JsonNum.int(output?["height"]) ?? JsonNum.int(raw["height"]) ?? 0,
+            taskType: taskText,
+            width: JsonNum.int(raw["width"]) ?? 0,
+            height: JsonNum.int(raw["height"]) ?? 0,
             totalFrames: JsonNum.int(raw["totalFrames"]) ?? segments.last?.endFrame ?? 0,
             frameRate: JsonNum.double(raw["frameRate"]) ?? 24.0,
             segments: segments
@@ -54,27 +54,35 @@ struct DirectorTimeline {
     }
 
     private static func parseSegment(_ item: [String: Any], index: Int) -> DirectorSegment? {
-        let start = JsonNum.int(item["start"]) ?? 0
-        let length = JsonNum.int(item["length"]) ?? JsonNum.int(item["frameCount"]) ?? 0
-        let gen = item["genImage"] as? [String: Any]
-        let end = item["endImage"] as? [String: Any]
-        let startText = JsonNum.string(gen?["imageFile"]) ?? ""
-        let endText = JsonNum.string(end?["imageFile"]) ?? ""
+        let start = JsonNum.int(item["startFrame"]) ?? JsonNum.int(item["start"]) ?? 0
+        let end = JsonNum.int(item["endFrame"]) ?? start
         let prompt = JsonNum.string(item["prompt"]) ?? ""
+        let segmentIndex = JsonNum.int(item["index"]) ?? index
+        let startPath = stringArray(item["startImagePath"])
+        let endPath = stringArray(item["endImagePath"])
+        let promptPath = stringArray(item["promptPath"])
         return DirectorSegment(
             index: index,
             id: JsonNum.string(item["id"]) ?? "",
             startFrame: start,
-            endFrame: start + length,
-            durationSec: JsonNum.double(item["durationSec"]) ?? (Double(length) / 24.0),
+            endFrame: end,
+            durationSec: JsonNum.double(item["durationSec"]) ?? (Double(end - start) / 24.0),
             prompt: prompt.trimmingCharacters(in: .whitespacesAndNewlines),
-            startImage: clean(startText),
-            endImage: clean(endText),
-            startImagePath: ["segments", String(index), "genImage", "imageFile"],
-            endImagePath: ["segments", String(index), "endImage", "imageFile"],
-            promptPath: ["segments", String(index), "prompt"],
+            startImage: clean(JsonNum.string(item["startImage"]) ?? ""),
+            endImage: clean(JsonNum.string(item["endImage"]) ?? ""),
+            startImagePath: startPath.isEmpty
+                ? ["segments", String(segmentIndex), "genImage", "imageFile"] : startPath,
+            endImagePath: endPath.isEmpty
+                ? ["segments", String(segmentIndex), "endImage", "imageFile"] : endPath,
+            promptPath: promptPath.isEmpty
+                ? ["segments", String(segmentIndex), "prompt"] : promptPath,
             continuityFromPrev: JsonNum.bool(item["continuityFromPrev"]) ?? false
         )
+    }
+
+    private static func stringArray(_ value: Any?) -> [String] {
+        let values = value as? [Any] ?? []
+        return values.compactMap { $0 as? String }
     }
 
     private static func clean(_ text: String) -> String? {
@@ -384,6 +392,10 @@ enum JsonNum {
     }
 
     static func bool(_ value: Any?) -> Bool? {
-        value as? Bool
+        if let flag = value as? Bool { return flag }
+        if let number = value as? NSNumber, CFGetTypeID(number) == CFBooleanGetTypeID() {
+            return number.boolValue
+        }
+        return nil
     }
 }

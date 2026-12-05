@@ -593,7 +593,17 @@ final class SessionStore: ObservableObject {
         workflowView = nil
         // 打开就把本机草稿带出来：参数、置顶、图分组。安卓也是这个行为。
         if let draft = WorkflowDrafts.load(host: draftHost, path: path) {
-            overrides = draft.overrides
+            // 旧草稿可能存过内嵌图片派生字段（timeline_data.__image_0）。
+            // 它不是真实 API 输入，留着会在提交时被共享层判成不可覆盖并弹确认。
+            var clean: [String: [String: Any]] = [:]
+            for (nodeId, values) in draft.overrides {
+                var kept: [String: Any] = [:]
+                for (name, value) in values where !name.contains(".__image_") {
+                    kept[name] = value
+                }
+                if !kept.isEmpty { clean[nodeId] = kept }
+            }
+            overrides = clean
             pinnedNodeIds = draft.pinned
             enabledGraphIds = draft.graphs
             nodeNotes = draft.notes
@@ -886,10 +896,9 @@ final class SessionStore: ObservableObject {
                         onSuccess?()
                         return
                     }
-                    self.setOverrides(nodeId: field.nodeId, values: [
-                        parent: updated,
-                        field.inputName: reference,
-                    ])
+                    // 只写父级 JSON：派生字段不是真实 API 输入，写进 overrides
+                    // 会被共享层判成「不可覆盖」，提交时弹确认并告警。
+                    self.setOverrides(nodeId: field.nodeId, values: [parent: updated])
                 } else {
                     self.setOverride(field, value: reference)
                 }

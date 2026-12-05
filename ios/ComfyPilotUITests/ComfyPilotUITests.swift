@@ -503,6 +503,7 @@ final class ComfyPilotUITests: XCTestCase {
         scrollToHittable(submit, in: app)
         waitForEnabled(submit)
         submit.tap()
+        confirmSubmitIfNeeded(app)
 
         guard let timeline = waitForSubmittedTimeline() else {
             XCTFail("mock 没有收到带 MiniMaxH3Director 的提交。界面树：\n\(app.debugDescription)")
@@ -541,6 +542,7 @@ final class ComfyPilotUITests: XCTestCase {
         scrollToHittable(submit, in: app)
         waitForEnabled(submit)
         submit.tap()
+        confirmSubmitIfNeeded(app)
 
         guard let timeline = waitForSubmittedTimeline() else {
             XCTFail("mock 没有收到 Director 提交。界面树：\n\(app.debugDescription)")
@@ -601,6 +603,14 @@ final class ComfyPilotUITests: XCTestCase {
             Thread.sleep(forTimeInterval: 0.4)
         }
         return nil
+    }
+
+    /// 有非致命告警时 App 会弹「请确认」；测试仍要走到提交，否则 mock 侧拿不到 prompt。
+    private func confirmSubmitIfNeeded(_ app: XCUIApplication) {
+        let alert = app.alerts["请确认"]
+        if alert.waitForExistence(timeout: 2), alert.buttons["仍然提交"].exists {
+            alert.buttons["仍然提交"].tap()
+        }
     }
 
     private func waitForEnabled(_ element: XCUIElement, timeout: TimeInterval = 30) {
