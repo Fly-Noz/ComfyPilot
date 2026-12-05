@@ -55,7 +55,6 @@ struct DirectorCard: View {
                 metric(formatDuration(Double(director.totalFrames) / max(director.frameRate, 1)))
                 metric("\(director.segments.count) 个分镜")
             }
-            .accessibilityIdentifier("director-metrics")
 
             ForEach(director.segments) { segment in
                 segmentCard(segment)
@@ -98,7 +97,8 @@ struct DirectorCard: View {
             RoundedRectangle(cornerRadius: 14, style: .continuous)
                 .stroke(palette.accentBorder, lineWidth: 1)
         )
-        .accessibilityIdentifier("director-card")
+        // 不能给容器加 accessibilityIdentifier：SwiftUI 会把它向下传播，
+        // 覆盖分镜按钮自己的标识（与蒙版画布踩过的坑一样）。
         .photosPicker(
             isPresented: Binding(
                 get: { pickerTarget != nil },
@@ -226,7 +226,6 @@ struct DirectorCard: View {
             RoundedRectangle(cornerRadius: 12, style: .continuous)
                 .stroke(palette.border, lineWidth: 1)
         )
-        .accessibilityIdentifier("director-segment-\(segment.index)")
     }
 
     private func metric(_ text: String) -> some View {
