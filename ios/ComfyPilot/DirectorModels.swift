@@ -30,27 +30,14 @@ struct DirectorTimeline {
     let segments: [DirectorSegment]
 
     static func parse(_ raw: [String: Any]) -> DirectorTimeline? {
-        let segments = (raw["segments"] as? [[String: Any]] ?? []).enumerated().compactMap { index, item -> DirectorSegment? in
-            let start = JsonNum.int(item["start"]) ?? 0
-            let length = JsonNum.int(item["length"]) ?? JsonNum.int(item["frameCount"]) ?? 0
-            let gen = item["genImage"] as? [String: Any]
-            let end = item["endImage"] as? [String: Any]
-            return DirectorSegment(
-                index: index,
-                id: JsonNum.string(item["id"]) ?? "",
-                startFrame: start,
-                endFrame: start + length,
-                durationSec: JsonNum.double(item["durationSec"]) ?? (Double(length) / 24.0),
-                prompt: (JsonNum.string(item["prompt"]) ?? "").trimmingCharacters(in: .whitespacesAndNewlines),
-                startImage: JsonNum.string(gen?["imageFile"])?.trimmingCharacters(in: .whitespacesAndNewlines)
-                    .flatMap { $0.isEmpty ? nil : $0 },
-                endImage: JsonNum.string(end?["imageFile"])?.trimmingCharacters(in: .whitespacesAndNewlines)
-                    .flatMap { $0.isEmpty ? nil : $0 },
-                startImagePath: ["segments", String(index), "genImage", "imageFile"],
-                endImagePath: ["segments", String(index), "endImage", "imageFile"],
-                promptPath: ["segments", String(index), "prompt"],
-                continuityFromPrev: JsonNum.bool(item["continuityFromPrev"]) ?? false
-            )
+        // 不写成一行 compactMap：Swift 对这种嵌套可选链 + 泛型推断会超时。
+        let rawSegments: [[String: Any]] = (raw["segments"] as? [[String: Any]]) ?? []
+        var segments: [DirectorSegment] = []
+        segments.reserveCapacity(rawSegments.count)
+        for (index, item) in rawSegments.enumerated() {
+            if let segment = parseSegment(item, index: index) {
+                segments.append(segment)
+            }
         }
         guard !segments.isEmpty else { return nil }
         let output = raw["output"] as? [String: Any]
@@ -64,6 +51,35 @@ struct DirectorTimeline {
             frameRate: JsonNum.double(raw["frameRate"]) ?? 24.0,
             segments: segments
         )
+    }
+
+    private static func parseSegment(_ item: [String: Any], index: Int) -> DirectorSegment? {
+        let start = JsonNum.int(item["start"]) ?? 0
+        let length = JsonNum.int(item["length"]) ?? JsonNum.int(item["frameCount"]) ?? 0
+        let gen = item["genImage"] as? [String: Any]
+        let end = item["endImage"] as? [String: Any]
+        let startText = JsonNum.string(gen?["imageFile"]) ?? ""
+        let endText = JsonNum.string(end?["imageFile"]) ?? ""
+        let prompt = JsonNum.string(item["prompt"]) ?? ""
+        return DirectorSegment(
+            index: index,
+            id: JsonNum.string(item["id"]) ?? "",
+            startFrame: start,
+            endFrame: start + length,
+            durationSec: JsonNum.double(item["durationSec"]) ?? (Double(length) / 24.0),
+            prompt: prompt.trimmingCharacters(in: .whitespacesAndNewlines),
+            startImage: clean(startText),
+            endImage: clean(endText),
+            startImagePath: ["segments", String(index), "genImage", "imageFile"],
+            endImagePath: ["segments", String(index), "endImage", "imageFile"],
+            promptPath: ["segments", String(index), "prompt"],
+            continuityFromPrev: JsonNum.bool(item["continuityFromPrev"]) ?? false
+        )
+    }
+
+    private static func clean(_ text: String) -> String? {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? nil : trimmed
     }
 }
 
@@ -198,20 +214,29 @@ enum DirectorTimelineEditor {
             next["durationSec"] = Double(length) / fps
             nextSegments.append(next)
 
-            let group = keyframes.enumerated().filter { index, item in
-                !usedKeyframes.contains(index) && matches(id, JsonNum.string(item["id"]) ?? "")
+            var group: [(offset: Int, element: [String: Any])] = []
+            for (index, item) in keyframes.enumerated() {
+                if usedKeyframes.contains(index) { continue }
+                let itemId = JsonNum.string(item["id"]) ?? ""
+                if matches(id, itemId) { group.append((index, item)) }
             }
-            let totalWeight = max(group.reduce(0) { sum, entry in
-                sum + max(JsonNum.int(entry.element["frameCount"]) ?? JsonNum.int(entry.element["length"]) ?? 1, 1)
-            }, 1)
+            var weightSum = 0
+            for entry in group {
+                let rawWeight = JsonNum.int(entry.element["frameCount"]) ?? JsonNum.int(entry.element["length"]) ?? 1
+                weightSum += max(rawWeight, 1)
+            }
+            let totalWeight = max(weightSum, 1)
             var usedFrames = 0
             for (groupIndex, entry) in group.enumerated() {
                 usedKeyframes.insert(entry.offset)
                 let remaining = max(length - usedFrames, 1)
-                let weight = max(JsonNum.int(entry.element["frameCount"]) ?? JsonNum.int(entry.element["length"]) ?? 1, 1)
-                let frames = groupIndex == group.count - 1
-                    ? remaining
-                    : min(max(Int((Double(length) * Double(weight) / Double(totalWeight)).rounded()), 1), remaining)
+                let rawWeight = JsonNum.int(entry.element["frameCount"]) ?? JsonNum.int(entry.element["length"]) ?? 1
+                let weight = max(rawWeight, 1)
+                var frames = remaining
+                if groupIndex != group.count - 1 {
+                    let scaled = Double(length) * Double(weight) / Double(totalWeight)
+                    frames = min(max(Int(scaled.rounded()), 1), remaining)
+                }
                 var keyframe = entry.element
                 keyframe["start"] = cursor + usedFrames
                 keyframe["length"] = frames
@@ -221,9 +246,12 @@ enum DirectorTimelineEditor {
                 usedFrames += frames
             }
 
-            for entry in shots.enumerated().filter({ !usedShots.contains($0.offset) && matches(id, JsonNum.string($0.element["id"]) ?? "") }) {
-                usedShots.insert(entry.offset)
-                var shot = entry.element
+            for (index, item) in shots.enumerated() {
+                if usedShots.contains(index) { continue }
+                let itemId = JsonNum.string(item["id"]) ?? ""
+                if !matches(id, itemId) { continue }
+                usedShots.insert(index)
+                var shot = item
                 shot["durationSec"] = Double(length) / fps
                 nextShots.append(shot)
             }
