@@ -381,7 +381,7 @@ final class ComfyPilotUITests: XCTestCase {
     /// 跨任务产物浏览：提交两个各带产物的任务，在查看器里越过第一条翻到第二条，
     /// 顶部出现「已切到下一任务」提示，且页码回到 1 / 1（新任务的第一条）。
     func testCrossTaskArtifactBrowsing() throws {
-        let app = launch(["-uiResetTasks", "-uiOpenWorkflow", "demo_upload.json"])
+        let app = launch(["-uiResetTasks", "-uiResetDraft", "-uiOpenWorkflow", "demo_upload.json"])
 
         let submit = app.buttons["提交任务"]
         XCTAssertTrue(submit.waitForExistence(timeout: 40), "没有提交按钮")
@@ -454,7 +454,7 @@ final class ComfyPilotUITests: XCTestCase {
     /// 最终以 /mock/state 的 lastPrompt 为准，不能只看界面上的数字变了。
     func testDirectorCardEditsTimeline() throws {
         resetMock()
-        let app = launch(["-uiOpenWorkflow", "demo_director.json"])
+        let app = launch(["-uiResetDraft", "-uiOpenWorkflow", "demo_director.json"])
 
         XCTAssertTrue(
             app.staticTexts["Director"].waitForExistence(timeout: 40),
@@ -480,7 +480,13 @@ final class ComfyPilotUITests: XCTestCase {
 
         let remove = app.buttons["director-delete-1"]
         scrollToHittable(remove, in: app)
+        Thread.sleep(forTimeInterval: 0.4)
         remove.tap()
+        // 列表重排后手势惯性可能吞掉第一次点击；没生效就再点一次。
+        if !app.staticTexts["2 个分镜"].waitForExistence(timeout: 3) {
+            scrollToHittable(remove, in: app)
+            remove.tap()
+        }
         XCTAssertTrue(
             app.staticTexts["2 个分镜"].waitForExistence(timeout: 8),
             "删除复制出来的分镜后没有回到 2 个。界面树：\n\(app.debugDescription)"
@@ -530,7 +536,7 @@ final class ComfyPilotUITests: XCTestCase {
     /// 其余引用（尾帧、第二段）保持原值。
     func testDirectorNestedImageUploadWritesBackToTimeline() throws {
         resetMock()
-        let app = launch(["-uiOpenWorkflow", "demo_director.json", "-uiUploadImage"])
+        let app = launch(["-uiResetDraft", "-uiOpenWorkflow", "demo_director.json", "-uiUploadImage"])
 
         guard let uploaded = waitForUpload(timeout: 30, matches: { $0.hasPrefix("preview-") }),
               let name = uploaded["name"] as? String else {

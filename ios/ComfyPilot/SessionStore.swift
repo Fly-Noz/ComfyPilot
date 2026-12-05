@@ -195,6 +195,8 @@ final class SessionStore: ObservableObject {
     private var bridge: BridgeHost?
     private var booted = false
     private var didAutoUpload = false
+    /// -uiResetDraft 只在本次启动打开的第一个工作流上消费。
+    private var didResetDraftForCI = false
     private var toastTask: Task<Void, Never>?
     private var logConsumed: Int32 = 0
     private static let logTime: DateFormatter = {
@@ -592,7 +594,12 @@ final class SessionStore: ObservableObject {
         nodeNotes = [:]
         workflowView = nil
         // 打开就把本机草稿带出来：参数、置顶、图分组。安卓也是这个行为。
-        if let draft = WorkflowDrafts.load(host: draftHost, path: path) {
+        // XCUITest 用例之间要互相隔离：截图步骤留下的草稿会让提交弹确认、分镜数对不上。
+        let skipDraft = LaunchOptions.resetDraft && !didResetDraftForCI
+        if skipDraft { didResetDraftForCI = true }
+        if skipDraft {
+            WorkflowDrafts.clear(host: draftHost, path: path)
+        } else if let draft = WorkflowDrafts.load(host: draftHost, path: path) {
             // 旧草稿可能存过内嵌图片派生字段（timeline_data.__image_0）。
             // 它不是真实 API 输入，留着会在提交时被共享层判成不可覆盖并弹确认。
             var clean: [String: [String: Any]] = [:]
