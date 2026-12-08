@@ -386,8 +386,11 @@ final class ComfyPilotUITests: XCTestCase {
         let submit = app.buttons["提交任务"]
         XCTAssertTrue(submit.waitForExistence(timeout: 40), "没有提交按钮")
         // 两次提交生成两个不同 promptId 的任务；mock 并发处理，各自落一份产物。
+        // 第一次提交后按钮会进入「运行中」禁用态，必须等它重新可用再点第二次，
+        // 只 sleep 1 秒第二次 tap 常落在禁用按钮上，导致只有一份产物。
         submit.tap()
-        Thread.sleep(forTimeInterval: 1.0)
+        waitForEnabled(submit)
+        Thread.sleep(forTimeInterval: 0.5)
         submit.tap()
 
         // 进任务页，等两条产物都出现（产物名带不同 promptId 前缀）。
