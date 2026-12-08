@@ -65,7 +65,10 @@ object NestedJsonImages {
                     val childPath = path + key
                     if (key == "imageFile" && child is JsonPrimitive && child.isString) {
                         val value = child.content.trim()
-                        if (value.isNotEmpty()) {
+                        val parentKey = path.lastOrNull()
+                        val segmentImage = path.contains("segments") &&
+                            (parentKey == "genImage" || parentKey == "endImage")
+                        if (value.isNotEmpty() || segmentImage) {
                             out += NestedImageRef(
                                 path = childPath,
                                 label = imageLabel(path),

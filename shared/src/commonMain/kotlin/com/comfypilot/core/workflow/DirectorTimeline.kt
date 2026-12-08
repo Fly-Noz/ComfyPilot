@@ -3,6 +3,7 @@ package com.comfypilot.core.workflow
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
@@ -186,6 +187,58 @@ object DirectorTimelineEditor {
         val shots = root.objArray("shots").toMutableList()
         shots.filter { matches(baseId, it.string("id").orEmpty()) }.forEach {
             shots.add(it.with("id", newId))
+        }
+
+        var changed = root.withArray("segments", nextSegments)
+        if (root.containsKey("keyframes")) changed = changed.withArray("keyframes", keyframes)
+        if (root.containsKey("shots")) changed = changed.withArray("shots", shots)
+        return syncRunSelection(normalize(changed), selected).toString()
+    }
+
+    fun addBlankSegment(text: String, segmentIndex: Int): String? {
+        val root = parse(text) ?: return null
+        val selected = selectedSegmentIds(root)
+        val segments = root.objArray("segments")
+        val baseIndex = segmentIndex.coerceIn(0, (segments.size - 1).coerceAtLeast(0))
+        val base = segments.getOrNull(baseIndex) ?: return null
+        val fps = (root.double("frameRate") ?: 24.0).coerceAtLeast(1.0)
+        val baseId = base.string("id").orEmpty()
+        val newId = newSegmentId(segments)
+        val length = (5.0 * fps).roundToInt().coerceAtLeast(1)
+        val copy = base
+            .with("id", newId)
+            .with("start", 0)
+            .with("length", length)
+            .with("frameCount", length)
+            .with("durationSec", length / fps)
+            .with("prompt", "")
+            .with("endImage", JsonObject(mapOf("imageFile" to JsonPrimitive(""))))
+            .with("genImage", JsonObject(mapOf("imageFile" to JsonPrimitive(""))))
+            .with("refs", JsonArray(emptyList()))
+            .with("refAudios", JsonArray(emptyList()))
+            .with("refVideos", JsonArray(emptyList()))
+        val nextSegments = segments.toMutableList().apply { add(baseIndex + 1, copy) }
+
+        val keyframes = root.objArray("keyframes").toMutableList()
+        keyframes.filter { matches(baseId, it.string("id").orEmpty()) }.forEach { keyframe ->
+            val oldId = keyframe.string("id").orEmpty()
+            val suffix = if (baseId.isNotEmpty() && oldId.startsWith(baseId)) oldId.removePrefix(baseId) else ""
+            keyframes.add(
+                keyframe.with("id", newId + suffix)
+                    .with("imageFile", "")
+                    .with("width", 0)
+                    .with("height", 0)
+                    .with("prompt", ""),
+            )
+        }
+        val shots = root.objArray("shots").toMutableList()
+        shots.filter { matches(baseId, it.string("id").orEmpty()) }.forEach {
+            shots.add(
+                it.with("id", newId)
+                    .with("prompt", "")
+                    .with("startImage", JsonNull)
+                    .with("endImage", JsonNull),
+            )
         }
 
         var changed = root.withArray("segments", nextSegments)

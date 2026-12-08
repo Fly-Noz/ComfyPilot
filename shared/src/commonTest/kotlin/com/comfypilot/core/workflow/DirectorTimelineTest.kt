@@ -121,6 +121,30 @@ class DirectorTimelineTest {
     }
 
     @Test
+    fun `duration edit can preserve exact original frames`() {
+        val exactSeconds = 124.0 / 24.0 + 1.0
+        val updated = assertNotNull(DirectorTimelineEditor.updateDuration(timelineJson, 0, "seg1", exactSeconds))
+        val parsed = assertNotNull(DirectorTimelineParser.parse(updated, ""))
+        assertEquals(148, parsed.segments[0].endFrame)
+        assertEquals(306, parsed.totalFrames)
+    }
+
+    @Test
+    fun `blank segment clears images prompt and mirrors`() {
+        val updated = assertNotNull(DirectorTimelineEditor.addBlankSegment(timelineJson, 0))
+        val parsed = assertNotNull(DirectorTimelineParser.parse(updated, ""))
+        assertEquals(3, parsed.segments.size)
+        val blank = parsed.segments[1]
+        assertTrue(blank.id.startsWith("cp_seg_"))
+        assertEquals("", blank.prompt)
+        assertEquals(null, blank.startImage)
+        assertEquals(null, blank.endImage)
+        assertEquals(402, parsed.totalFrames)
+        assertEquals(5, jsonArray(updated, "keyframes").size)
+        assertEquals(3, jsonArray(updated, "shots").size)
+    }
+
+    @Test
     fun `run selection follows segment ids across reorder`() {
         val withSelection = timelineJson.replace(
             "\"frameRate\": 24,",

@@ -2459,12 +2459,13 @@ private fun DirectorOverviewCard(
     fun changeDuration(segment: com.comfypilot.core.workflow.DirectorSegmentView, delta: Int) {
         if (!node.reachable || !node.enabled) return
         val base = timelineText() ?: return
+        val exactSeconds = (segment.endFrame - segment.startFrame) / director.frameRate.coerceAtLeast(1.0)
         applyDirector(
             DirectorTimelineEditor.updateDuration(
                 base,
                 segment.index,
                 segment.id,
-                (segment.durationSec + delta).coerceAtLeast(1.0),
+                (exactSeconds + delta).coerceAtLeast(1.0 / director.frameRate.coerceAtLeast(1.0)),
             ),
         )
     }
@@ -2484,8 +2485,10 @@ private fun DirectorOverviewCard(
         applyDirector(DirectorTimelineEditor.duplicateSegment(base, segment.index))
     }
     fun addSegment() {
-        val last = director.segments.lastOrNull() ?: return
-        duplicate(last)
+        if (!node.reachable || !node.enabled) return
+        val base = timelineText() ?: return
+        val last = director.segments.lastIndex.coerceAtLeast(0)
+        applyDirector(DirectorTimelineEditor.addBlankSegment(base, last))
     }
 
     Column(
@@ -2610,7 +2613,7 @@ private fun DirectorOverviewCard(
             }
         }
         GhostButton(
-            text = "添加分镜",
+            text = "新建空白分镜",
             onClick = ::addSegment,
             enabled = node.reachable && node.enabled,
             height = 32.dp,

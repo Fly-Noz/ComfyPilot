@@ -64,9 +64,12 @@ import {
   WorkflowViewResponse,
 } from '../model/WorkflowTypes';
 
+interface EmptyDirectorImage {
+  imageFile: string;
+}
+
 /** 项目地址：GitHub 仓库首页，不带 /releases 路径。 */
-const PROJECT_URL: string = 'https://github.com/Fly-Noz/ComfyPilot';
-const ICP_NUMBER: string = '豫ICP备2026059527号';
+const PROJECT_URL: string = 'https://github.com/Fly-Noz/ComfyPilot';const ICP_NUMBER: string = '豫ICP备2026059527号';
 const ICP_LINK: string = 'https://beian.miit.gov.cn/';
 /** 未接入应用市场隐私服务（如本地调试包）时，打开已托管的政策正文。 */
 const PRIVACY_POLICY_FALLBACK_URL: string =
@@ -4208,7 +4211,8 @@ struct Index {
     }
     const target = segments[segment.index] as Record<string, Object>;
     const fps = Math.max(1, Number(root['frameRate'] ?? 24));
-    const nextSeconds = Math.max(1, segment.durationSec + delta);
+    const exactSeconds = (segment.endFrame - segment.startFrame) / fps;
+    const nextSeconds = Math.max(1 / fps, exactSeconds + delta);
     const length = Math.max(1, Math.round(nextSeconds * fps));
     target['length'] = length;
     target['frameCount'] = length;
@@ -4462,12 +4466,84 @@ struct Index {
     this.applyDirectorRoot(node, root, '已复制分镜');
   }
 
+  private addBlankDirectorSegment(node: WorkflowNodeView, segmentIndex: number): void {
+    if (!this.nodeFieldEnabled(node.id)) {
+      return;
+    }
+    const root = this.readDirectorRoot(node);
+    if (root === null) {
+      return;
+    }
+    const selected = this.selectedDirectorIds(root);
+    const segments = root['segments'] as Object[];
+    if (segments.length === 0) {
+      return;
+    }
+    const baseIndex = Math.max(0, Math.min(segmentIndex, segments.length - 1));
+    const base = segments[baseIndex] as Record<string, Object>;
+    const baseId = `${base['id'] ?? ''}`;
+    const ids = new Set<string>();
+    segments.forEach((item: Object) => ids.add(`${(item as Record<string, Object>)['id'] ?? ''}`));
+    let serial = segments.length + 1;
+    while (ids.has(`cp_seg_${serial}`)) {
+      serial++;
+    }
+    const newId = `cp_seg_${serial}`;
+    const fps = Math.max(1, Number(root['frameRate'] ?? 24));
+    const length = Math.max(1, Math.round(5 * fps));
+    const copy = JSON.parse(JSON.stringify(base)) as Record<string, Object>;
+    copy['id'] = newId;
+    copy['start'] = 0;
+    copy['length'] = length;
+    copy['frameCount'] = length;
+    copy['durationSec'] = length / fps;
+    copy['prompt'] = '';
+    const emptyImage: EmptyDirectorImage = { imageFile: '' };
+    copy['genImage'] = emptyImage;
+    copy['endImage'] = emptyImage;
+    copy['refs'] = [];
+    copy['refAudios'] = [];
+    copy['refVideos'] = [];
+    segments.splice(baseIndex + 1, 0, copy);
+
+    const keyframes = Array.isArray(root['keyframes']) ? root['keyframes'] as Object[] : [];
+    keyframes.slice().forEach((item: Object) => {
+      const frame = item as Record<string, Object>;
+      const oldId = `${frame['id'] ?? ''}`;
+      if (baseId.length > 0 && (oldId === baseId || oldId.startsWith(`${baseId}_`))) {
+        const clone = JSON.parse(JSON.stringify(frame)) as Record<string, Object>;
+        clone['id'] = newId + (oldId.startsWith(baseId) ? oldId.substring(baseId.length) : '');
+        clone['imageFile'] = '';
+        clone['width'] = 0;
+        clone['height'] = 0;
+        clone['prompt'] = '';
+        keyframes.push(clone);
+      }
+    });
+    const shots = Array.isArray(root['shots']) ? root['shots'] as Object[] : [];
+    shots.slice().forEach((item: Object) => {
+      const shot = item as Record<string, Object>;
+      const oldId = `${shot['id'] ?? ''}`;
+      if (baseId.length > 0 && (oldId === baseId || oldId.startsWith(`${baseId}_`))) {
+        const clone = JSON.parse(JSON.stringify(shot)) as Record<string, Object>;
+        clone['id'] = newId;
+        clone['prompt'] = '';
+        clone['startImage'] = emptyImage;
+        clone['endImage'] = emptyImage;
+        shots.push(clone);
+      }
+    });
+    this.normalizeDirector(root, fps);
+    this.syncDirectorSelection(root, selected);
+    this.applyDirectorRoot(node, root, '已新建空白分镜');
+  }
+
   private addDirectorSegment(node: WorkflowNodeView): void {
     const director = node.director;
     if (director === undefined || director.segments.length === 0) {
       return;
     }
-    this.duplicateDirectorSegment(node, director.segments[director.segments.length - 1]);
+    this.addBlankDirectorSegment(node, director.segments.length - 1);
   }
 
   private readDirectorRoot(node: WorkflowNodeView): Record<string, Object> | null {
@@ -4670,7 +4746,7 @@ struct Index {
         }
         .width('100%')
 
-        this.GhostAction('添加分镜', this.nodeFieldEnabled(node.id), () => this.addDirectorSegment(node))
+        this.GhostAction('新建空白分镜', this.nodeFieldEnabled(node.id), () => this.addDirectorSegment(node))
 
         Row({ space: 8 }) {
           this.DirectorMetric(`CFG ${this.directorText(node, 'cfg')}`)
