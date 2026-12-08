@@ -120,6 +120,43 @@ class DirectorTimelineTest {
         assertEquals(282 + 124, parsed.totalFrames)
     }
 
+    @Test
+    fun `run selection follows segment ids across reorder`() {
+        val withSelection = timelineJson.replace(
+            "\"frameRate\": 24,",
+            "\"frameRate\": 24,\n          \"runSelectEnabled\": true,\n          \"runSelection\": [0],",
+        )
+        val moved = assertNotNull(DirectorTimelineEditor.moveSegment(withSelection, 0, 1))
+        assertEquals(listOf(1), jsonRoot(moved)["runSelection"].let { selection ->
+            (selection as kotlinx.serialization.json.JsonArray).map { (it as kotlinx.serialization.json.JsonPrimitive).content.toInt() }
+        })
+        val deleted = assertNotNull(DirectorTimelineEditor.deleteSegment(withSelection, 0))
+        assertEquals(
+            emptyList<Int>(),
+            (jsonRoot(deleted)["runSelection"] as kotlinx.serialization.json.JsonArray)
+                .map { (it as kotlinx.serialization.json.JsonPrimitive).content.toInt() },
+        )
+    }
+
+    @Test
+    fun `normalization updates root duration and nested batch totals`() {
+        val withBatch = timelineJson.replace(
+            "\"frameRate\": 24,",
+            "\"frameRate\": 24,\n          \"batchWorkspaces\": {\"r2v\": " +
+                "{\"frameRate\": 24, \"segments\": [{\"id\":\"x\",\"length\":124,\"frameCount\":124}], " +
+                "\"keyframes\": [], \"shots\": []}},",
+        )
+        val updated = assertNotNull(DirectorTimelineEditor.updateDuration(withBatch, 0, "seg1", 10.0))
+        assertEquals(398.0 / 24, jsonRoot(updated).double("durationSec")!!, 0.0001)
+        val batch = jsonRoot(updated)["batchWorkspaces"] as kotlinx.serialization.json.JsonObject
+        val r2v = batch["r2v"] as kotlinx.serialization.json.JsonObject
+        assertEquals(124, r2v.int("totalFrames"))
+        assertEquals(124.0 / 24, r2v.double("durationSec")!!, 0.0001)
+    }
+
+    private fun jsonRoot(text: String): kotlinx.serialization.json.JsonObject =
+        kotlinx.serialization.json.Json.parseToJsonElement(text) as kotlinx.serialization.json.JsonObject
+
     private fun jsonArray(text: String, key: String): List<kotlinx.serialization.json.JsonObject> {
         val root = kotlinx.serialization.json.Json.parseToJsonElement(text) as kotlinx.serialization.json.JsonObject
         return (root[key] as kotlinx.serialization.json.JsonArray)

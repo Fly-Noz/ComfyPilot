@@ -4185,6 +4185,9 @@ struct Index {
   }
 
   private changeDirectorDuration(node: WorkflowNodeView, segment: DirectorSegmentView, delta: number): void {
+    if (!this.nodeFieldEnabled(node.id)) {
+      return;
+    }
     const parent = this.directorField(node, 'timeline_data');
     if (parent === null) {
       return;
@@ -4286,37 +4289,113 @@ struct Index {
         if (id.length > 0 && (shotId === id || shotId.startsWith(`${id}_`))) {
           usedShots.push(i);
           shot['durationSec'] = length / fps;
+          if (shot['start'] !== undefined) {
+            shot['start'] = cursor;
+          }
+          if (shot['length'] !== undefined) {
+            shot['length'] = length;
+          }
+          if (shot['frameCount'] !== undefined) {
+            shot['frameCount'] = length;
+          }
           nextShots.push(shot);
         }
       }
       cursor += length;
     }
     root['totalFrames'] = cursor;
+    root['durationSec'] = cursor / fps;
     if (Array.isArray(root['keyframes'])) {
       root['keyframes'] = nextKeyframes;
     }
     if (Array.isArray(root['shots'])) {
       root['shots'] = nextShots;
     }
+    const batch = root['batchWorkspaces'];
+    if (batch !== undefined && batch !== null && typeof batch === 'object') {
+      const workspaces = batch as Record<string, Object>;
+      for (const key of Object.keys(workspaces)) {
+        const value = workspaces[key];
+        if (value !== null && typeof value === 'object') {
+          const nested = value as Record<string, Object>;
+          const nestedFps = Math.max(1, Number(nested['frameRate'] ?? fps));
+          this.normalizeDirector(nested, nestedFps);
+        }
+      }
+    }
   }
+  private selectedDirectorIds(root: Record<string, Object>): string[] {
+    if (root['runSelectEnabled'] !== true) {
+      return [];
+    }
+    const segments = root['segments'] as Object[];
+    const selection = root['runSelection'] as Object[];
+    if (!Array.isArray(segments) || !Array.isArray(selection)) {
+      return [];
+    }
+    const ids: string[] = [];
+    selection.forEach((item: Object) => {
+      const index = Number(item);
+      if (Number.isInteger(index) && index >= 0 && index < segments.length) {
+        const segment = segments[index] as Record<string, Object>;
+        ids.push(`${segment['id'] ?? ''}`);
+      }
+    });
+    return ids;
+  }
+
+  private syncDirectorSelection(root: Record<string, Object>, ids: string[]): void {
+    if (root['runSelectEnabled'] !== true) {
+      return;
+    }
+    const segments = root['segments'] as Object[];
+    if (!Array.isArray(segments)) {
+      return;
+    }
+    const positions: Map<string, number> = new Map();
+    segments.forEach((item: Object, index: number) => {
+      const segment = item as Record<string, Object>;
+      positions.set(`${segment['id'] ?? ''}`, index);
+    });
+    const selection: number[] = [];
+    ids.forEach((id: string) => {
+      const index = positions.get(id);
+      if (index !== undefined) {
+        selection.push(index);
+      }
+    });
+    selection.sort((left: number, right: number) => left - right);
+    root['runSelection'] = selection;
+  }
+
   private deleteDirectorSegment(node: WorkflowNodeView, segment: DirectorSegmentView): void {
+    if (!this.nodeFieldEnabled(node.id)) {
+      return;
+    }
     const root = this.readDirectorRoot(node);
     if (root === null) {
       return;
     }
+    const selected = this.selectedDirectorIds(root);
     const segments = root['segments'] as Object[];
     if (segment.index < 0 || segment.index >= segments.length) {
       return;
     }
     segments.splice(segment.index, 1);
+    this.normalizeDirector(root, Math.max(1, Number(root['frameRate'] ?? 24)));
+    this.syncDirectorSelection(root, selected);
     this.applyDirectorRoot(node, root, `已删除分镜 ${segment.index + 1}`);
   }
 
   private moveDirectorSegment(node: WorkflowNodeView, segment: DirectorSegmentView, delta: number): void {
+    if (!this.nodeFieldEnabled(node.id)) {
+      return;
+    }
     const root = this.readDirectorRoot(node);
     if (root === null) {
       return;
     }
+    const selected = this.selectedDirectorIds(root);
     const segments = root['segments'] as Object[];
     const target = segment.index + delta;
     if (segment.index < 0 || segment.index >= segments.length || target < 0 || target >= segments.length) {
@@ -4324,14 +4403,20 @@ struct Index {
     }
     const moved = segments.splice(segment.index, 1)[0];
     segments.splice(target, 0, moved);
+    this.normalizeDirector(root, Math.max(1, Number(root['frameRate'] ?? 24)));
+    this.syncDirectorSelection(root, selected);
     this.applyDirectorRoot(node, root, `分镜已${delta < 0 ? '上移' : '下移'}`);
   }
 
   private duplicateDirectorSegment(node: WorkflowNodeView, segment: DirectorSegmentView): void {
+    if (!this.nodeFieldEnabled(node.id)) {
+      return;
+    }
     const root = this.readDirectorRoot(node);
     if (root === null) {
       return;
     }
+    const selected = this.selectedDirectorIds(root);
     const segments = root['segments'] as Object[];
     if (segment.index < 0 || segment.index >= segments.length) {
       return;
@@ -4369,6 +4454,8 @@ struct Index {
         shots.push(clone);
       }
     });
+    this.normalizeDirector(root, Math.max(1, Number(root['frameRate'] ?? 24)));
+    this.syncDirectorSelection(root, selected);
     this.applyDirectorRoot(node, root, '已复制分镜');
   }
 
@@ -4557,7 +4644,15 @@ struct Index {
                   .padding({ left: 6, right: 6, top: 3, bottom: 3 })
                   .backgroundColor(this.c().errSoft)
                   .borderRadius(6)
-                  .onClick(() => this.deleteDirectorSegment(node, segment))
+                  .onClick(() => {
+                    this.openPromptConfirm(
+                      '删除这个分镜？',
+                      '会从当前分镜列表和 keyframes/shots 中移除，并重算后续分镜起点。',
+                      '删除',
+                      true,
+                      () => this.deleteDirectorSegment(node, segment),
+                    );
+                  })
                 Blank()
               }
               .width('100%')

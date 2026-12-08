@@ -2409,6 +2409,9 @@ private fun DirectorOverviewCard(
     val c = Spectrum.colors
     var promptDrafts by remember(node.id) { mutableStateOf<Map<String, String>>(emptyMap()) }
     var promptBases by remember(node.id) { mutableStateOf<Map<String, String>>(emptyMap()) }
+    var pendingDelete by remember(node.id) {
+        mutableStateOf<com.comfypilot.core.workflow.DirectorSegmentView?>(null)
+    }
     fun promptKey(segment: com.comfypilot.core.workflow.DirectorSegmentView): String =
         segment.id.ifBlank { "index_${segment.index}" }
     val fieldByName = remember(node) { node.fields.associateBy { it.inputName } }
@@ -2454,6 +2457,7 @@ private fun DirectorOverviewCard(
         promptBases = promptBases + (promptKey(segment) to promptText(segment))
     }
     fun changeDuration(segment: com.comfypilot.core.workflow.DirectorSegmentView, delta: Int) {
+        if (!node.reachable || !node.enabled) return
         val base = timelineText() ?: return
         applyDirector(
             DirectorTimelineEditor.updateDuration(
@@ -2465,14 +2469,17 @@ private fun DirectorOverviewCard(
         )
     }
     fun move(segment: com.comfypilot.core.workflow.DirectorSegmentView, delta: Int) {
+        if (!node.reachable || !node.enabled) return
         val base = timelineText() ?: return
         applyDirector(DirectorTimelineEditor.moveSegment(base, segment.index, delta))
     }
     fun remove(segment: com.comfypilot.core.workflow.DirectorSegmentView) {
+        if (!node.reachable || !node.enabled) return
         val base = timelineText() ?: return
         applyDirector(DirectorTimelineEditor.deleteSegment(base, segment.index))
     }
     fun duplicate(segment: com.comfypilot.core.workflow.DirectorSegmentView) {
+        if (!node.reachable || !node.enabled) return
         val base = timelineText() ?: return
         applyDirector(DirectorTimelineEditor.duplicateSegment(base, segment.index))
     }
@@ -2598,7 +2605,7 @@ private fun DirectorOverviewCard(
                     DirectorChip("上移", c.textMuted, c.card) { move(segment, -1) }
                     DirectorChip("下移", c.textMuted, c.card) { move(segment, 1) }
                     DirectorChip("复制", c.accent, c.accentSoft) { duplicate(segment) }
-                    DirectorChip("删除", c.err, c.errSoft) { remove(segment) }
+                    DirectorChip("删除", c.err, c.errSoft) { pendingDelete = segment }
                 }
             }
         }
@@ -2608,6 +2615,23 @@ private fun DirectorOverviewCard(
             enabled = node.reachable && node.enabled,
             height = 32.dp,
         )
+        if (pendingDelete != null) {
+            val target = pendingDelete!!
+            AlertDialog(
+                onDismissRequest = { pendingDelete = null },
+                title = { Text("删除这个分镜？") },
+                text = { Text("会从分镜列表和 keyframes/shots 中移除，并重算后续起点。") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        pendingDelete = null
+                        remove(target)
+                    }) { Text("删除") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { pendingDelete = null }) { Text("取消") }
+                },
+            )
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             DirectorMetric("CFG ${fieldText("cfg")}")
             DirectorMetric("Seed ${fieldText("seed")}")

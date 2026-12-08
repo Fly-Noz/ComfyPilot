@@ -149,22 +149,25 @@ object DirectorTimelineEditor {
         val root = parse(text) ?: return null
         val segments = root.objArray("segments")
         if (segmentIndex !in segments.indices) return null
+        val selected = selectedSegmentIds(root)
         val changed = root.withArray("segments", segments.filterIndexed { index, _ -> index != segmentIndex })
-        return normalize(changed).toString()
+        return syncRunSelection(normalize(changed), selected).toString()
     }
 
     fun moveSegment(text: String, segmentIndex: Int, delta: Int): String? {
         val root = parse(text) ?: return null
+        val selected = selectedSegmentIds(root)
         val segments = root.objArray("segments").toMutableList()
         val target = segmentIndex + delta
         if (segmentIndex !in segments.indices || target !in segments.indices) return null
         val item = segments.removeAt(segmentIndex)
         segments.add(target, item)
-        return normalize(root.withArray("segments", segments)).toString()
+        return syncRunSelection(normalize(root.withArray("segments", segments)), selected).toString()
     }
 
     fun duplicateSegment(text: String, segmentIndex: Int): String? {
         val root = parse(text) ?: return null
+        val selected = selectedSegmentIds(root)
         val segments = root.objArray("segments")
         if (segmentIndex !in segments.indices) return null
         val base = segments[segmentIndex]
@@ -188,7 +191,7 @@ object DirectorTimelineEditor {
         var changed = root.withArray("segments", nextSegments)
         if (root.containsKey("keyframes")) changed = changed.withArray("keyframes", keyframes)
         if (root.containsKey("shots")) changed = changed.withArray("shots", shots)
-        return normalize(changed).toString()
+        return syncRunSelection(normalize(changed), selected).toString()
     }
 
     private fun normalize(root: JsonObject): JsonObject {
@@ -241,7 +244,11 @@ object DirectorTimelineEditor {
             }
             shotGroup.forEach { (sourceIndex, shot) ->
                 usedShots += sourceIndex
-                nextShots += shot.with("durationSec", length / fps)
+                var next = shot.with("durationSec", length / fps)
+                if (shot.containsKey("start")) next = next.with("start", cursor)
+                if (shot.containsKey("length")) next = next.with("length", length)
+                if (shot.containsKey("frameCount")) next = next.with("frameCount", length)
+                nextShots += next
             }
             cursor += length
         }
@@ -249,7 +256,39 @@ object DirectorTimelineEditor {
         var changed = root.withArray("segments", nextSegments)
         if (root.containsKey("keyframes")) changed = changed.withArray("keyframes", nextKeyframes)
         if (root.containsKey("shots")) changed = changed.withArray("shots", nextShots)
-        return changed.with("totalFrames", cursor)
+        changed = changed.with("totalFrames", cursor)
+            .with("durationSec", cursor / fps)
+        val batch = changed["batchWorkspaces"] as? JsonObject
+        if (batch != null) {
+            changed = changed.with(
+                "batchWorkspaces",
+                JsonObject(batch.mapValues { (_, value) ->
+                    (value as? JsonObject)?.let { normalize(it) } ?: value
+                }),
+            )
+        }
+        return changed
+    }
+
+    private fun selectedSegmentIds(root: JsonObject): List<String> {
+        if (root["runSelectEnabled"] != JsonPrimitive(true)) return emptyList()
+        val segments = root.objArray("segments")
+        val selection = root["runSelection"] as? JsonArray ?: return emptyList()
+        return selection.mapNotNull { element ->
+            val index = (element as? JsonPrimitive)?.contentOrNull?.toIntOrNull() ?: return@mapNotNull null
+            segments.getOrNull(index)?.string("id")
+        }
+    }
+
+    private fun syncRunSelection(root: JsonObject, selectedIds: List<String>): JsonObject {
+        if (root["runSelectEnabled"] != JsonPrimitive(true)) return root
+        val segments = root.objArray("segments")
+        val indexById = segments.mapIndexedNotNull { index, segment ->
+            segment.string("id")?.let { it to index }
+        }.toMap()
+        val selection = selectedIds.mapNotNull { indexById[it] }.sorted()
+        val array = JsonArray(selection.map { JsonPrimitive(it) })
+        return JsonObject(root + ("runSelection" to array))
     }
 
     private fun JsonObject.withArrayItem(
