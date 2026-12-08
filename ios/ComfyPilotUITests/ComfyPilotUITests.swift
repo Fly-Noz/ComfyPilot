@@ -497,10 +497,15 @@ final class ComfyPilotUITests: XCTestCase {
         scrollToHittable(save, in: app)
         XCTAssertTrue(save.isEnabled, "提示词改过后「保存提示词」应当可点")
         save.tap()
-        XCTAssertTrue(
-            app.buttons["提示词已保存"].firstMatch.waitForExistence(timeout: 8),
-            "保存后按钮没有变成「提示词已保存」。界面树：\n\(app.debugDescription)"
-        )
+        // 按钮 identifier 固定是 director-save-prompt-0，"提示词已保存"是它的 label。
+        // 用 app.buttons["提示词已保存"] 查 identifier 不可靠；直接轮询同一个按钮的 label。
+        var savedLabel = false
+        let saveDeadline = Date().addingTimeInterval(8)
+        while Date() < saveDeadline {
+            if save.label == "提示词已保存" { savedLabel = true; break }
+            Thread.sleep(forTimeInterval: 0.3)
+        }
+        XCTAssertTrue(savedLabel, "保存后按钮没有变成「提示词已保存」，当前 label=\(save.label)。界面树：\n\(app.debugDescription)")
 
         let submit = app.buttons["提交任务"]
         scrollToHittable(submit, in: app)
