@@ -6,6 +6,9 @@ private struct MaskStroke {
     var points: [CGPoint]
     let size: CGFloat
     let erase: Bool
+    /// 画笔颜色与透明度：与安卓/鸿蒙一致，颜色写进笔画，透明度决定写入的 alpha。
+    let color: UIColor
+    let opacity: CGFloat
 }
 
 /// 蒙版编辑器状态。语义与安卓/鸿蒙一致：底图保留原 RGB，蒙版层的 alpha 表示被涂掉的量，
@@ -15,6 +18,8 @@ final class MaskCanvasState: ObservableObject, Identifiable {
 
     @Published var brush: CGFloat = 34
     @Published var erasing = false
+    @Published var brushColor: UIColor = .white
+    @Published var brushOpacity: CGFloat = 1
     @Published var zoom: CGFloat = 1
     @Published var pan: CGPoint = .zero
     @Published private(set) var strokeCount = 0
@@ -103,46 +108,56 @@ final class MaskCanvasState: ObservableObject, Identifiable {
 
     func begin(at point: CGPoint) {
         let width = max(2, brush / max(zoom, 0.01))
-        strokes.append(MaskStroke(points: [point], size: width, erase: erasing))
+        let opacity = min(max(brushOpacity, 0.05), 1)
+        // 橡皮擦固定用白色，靠透明度决定恢复多少；画笔用当前选色。
+        let color = erasing ? UIColor.white : brushColor
+        strokes.append(MaskStroke(
+            points: [point], size: width, erase: erasing, color: color, opacity: opacity
+        ))
         strokeCount = strokes.count
         redrawStroke(strokes[strokes.count - 1])
     }
 
     func move(to point: CGPoint) {
         guard !strokes.isEmpty else { return }
-        let last = strokes[strokes.count - 1].points.last ?? point
+        let stroke = strokes[strokes.count - 1]
+        let last = stroke.points.last ?? point
         strokes[strokes.count - 1].points.append(point)
-        drawSegment(from: last, to: point, erase: strokes[strokes.count - 1].erase, size: strokes[strokes.count - 1].size)
+        drawSegment(from: last, to: point, stroke: stroke)
     }
 
     func endStroke() {}
 
-    private func drawSegment(from: CGPoint, to: CGPoint, erase: Bool, size: CGFloat) {
+    private func drawSegment(from: CGPoint, to: CGPoint, stroke: MaskStroke) {
         guard let context = maskContext else { return }
         context.saveGState()
         context.setLineCap(.round)
         context.setLineJoin(.round)
-        context.setLineWidth(size)
-        context.setStrokeColor(UIColor.white.cgColor)
-        context.setFillColor(UIColor.white.cgColor)
-        if erase {
-            context.setBlendMode(.destinationOut)
-        } else {
-            context.setBlendMode(.normal)
-        }
+        context.setLineWidth(stroke.size)
+        let color = stroke.erase ? UIColor.white : stroke.color
+        context.setStrokeColor(color.cgColor)
+        context.setFillColor(color.cgColor)
+        context.setAlpha(min(max(stroke.opacity, 0.05), 1))
+        // destinationOut + 透明度：按比例擦掉已有蒙版 alpha，而不是一次性清空。
+        context.setBlendMode(stroke.erase ? .destinationOut : .normal)
         context.beginPath()
         context.move(to: from)
         context.addLine(to: to)
         context.strokePath()
         if from == to {
-            context.fillEllipse(in: CGRect(x: from.x - size / 2, y: from.y - size / 2, width: size, height: size))
+            context.fillEllipse(in: CGRect(
+                x: from.x - stroke.size / 2,
+                y: from.y - stroke.size / 2,
+                width: stroke.size,
+                height: stroke.size
+            ))
         }
         context.restoreGState()
     }
 
     private func redrawStroke(_ stroke: MaskStroke) {
         guard let first = stroke.points.first else { return }
-        drawSegment(from: first, to: first, erase: stroke.erase, size: stroke.size)
+        drawSegment(from: first, to: first, stroke: stroke)
     }
 
     private func rebuild() {
@@ -154,7 +169,7 @@ final class MaskCanvasState: ObservableObject, Identifiable {
             for index in 1..<max(1, stroke.points.count) {
                 let from = stroke.points[index - 1]
                 let to = stroke.points[min(index, stroke.points.count - 1)]
-                drawSegment(from: from, to: to, erase: stroke.erase, size: stroke.size)
+                drawSegment(from: from, to: to, stroke: stroke)
             }
             if stroke.points.count == 1 {
                 redrawStroke(stroke)
@@ -332,6 +347,16 @@ struct MaskEditorSheet: View {
     let onSave: (Data) -> Void
     let onCancel: () -> Void
 
+    /// 与安卓/鸿蒙色板一致：白、红、绿、蓝、黄、粉。
+    private static let paintColors: [UIColor] = [
+        .white,
+        UIColor(red: 239 / 255, green: 68 / 255, blue: 68 / 255, alpha: 1),
+        UIColor(red: 34 / 255, green: 197 / 255, blue: 94 / 255, alpha: 1),
+        UIColor(red: 59 / 255, green: 130 / 255, blue: 246 / 255, alpha: 1),
+        UIColor(red: 250 / 255, green: 204 / 255, blue: 21 / 255, alpha: 1),
+        UIColor(red: 236 / 255, green: 72 / 255, blue: 153 / 255, alpha: 1),
+    ]
+
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 12) {
@@ -388,6 +413,33 @@ struct MaskEditorSheet: View {
                         .font(.system(size: 11, design: .monospaced))
                         .foregroundStyle(palette.textDim)
                         .frame(width: 26, alignment: .trailing)
+                }
+
+                HStack(spacing: 8) {
+                    ForEach(Array(Self.paintColors.enumerated()), id: \.offset) { index, uiColor in
+                        Button {
+                            state.brushColor = uiColor
+                            state.erasing = false
+                        } label: {
+                            Circle()
+                                .fill(Color(uiColor: uiColor))
+                                .frame(width: 22, height: 22)
+                                .overlay(
+                                    Circle().stroke(
+                                        state.brushColor.isEqual(uiColor) ? palette.accent : palette.borderStrong,
+                                        lineWidth: state.brushColor.isEqual(uiColor) ? 2 : 1
+                                    )
+                                )
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("mask-color-\(index)")
+                    }
+                    Text("透明度 \(Int((state.brushOpacity * 100).rounded()))%")
+                        .font(.system(size: 10, design: .monospaced))
+                        .foregroundStyle(palette.textMuted)
+                    Slider(value: $state.brushOpacity, in: 0.05...1)
+                        .tint(palette.accent)
+                        .accessibilityIdentifier("mask-opacity-slider")
                 }
             }
             .padding(.horizontal, 16)

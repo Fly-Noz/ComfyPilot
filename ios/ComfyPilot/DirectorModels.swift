@@ -141,15 +141,17 @@ enum DirectorTimelineEditor {
 
     static func deleteSegment(_ text: String, segmentIndex: Int) -> String? {
         guard var root = parse(text) else { return nil }
+        let selected = selectedSegmentIds(root)
         var segments = objArray(root, "segments")
         guard segmentIndex >= 0, segmentIndex < segments.count else { return nil }
         segments.remove(at: segmentIndex)
         root["segments"] = segments
-        return serialize(normalize(root))
+        return serialize(syncRunSelection(normalize(root), selectedIds: selected))
     }
 
     static func moveSegment(_ text: String, segmentIndex: Int, delta: Int) -> String? {
         guard var root = parse(text) else { return nil }
+        let selected = selectedSegmentIds(root)
         var segments = objArray(root, "segments")
         let target = segmentIndex + delta
         guard segmentIndex >= 0, segmentIndex < segments.count,
@@ -157,11 +159,12 @@ enum DirectorTimelineEditor {
         let item = segments.remove(at: segmentIndex)
         segments.insert(item, at: target)
         root["segments"] = segments
-        return serialize(normalize(root))
+        return serialize(syncRunSelection(normalize(root), selectedIds: selected))
     }
 
     static func duplicateSegment(_ text: String, segmentIndex: Int) -> String? {
         guard var root = parse(text) else { return nil }
+        let selected = selectedSegmentIds(root)
         let segments = objArray(root, "segments")
         guard segmentIndex >= 0, segmentIndex < segments.count else { return nil }
         let base = segments[segmentIndex]
@@ -191,7 +194,66 @@ enum DirectorTimelineEditor {
         root["segments"] = nextSegments
         if root["keyframes"] != nil { root["keyframes"] = keyframes }
         if root["shots"] != nil { root["shots"] = shots }
-        return serialize(normalize(root))
+        return serialize(syncRunSelection(normalize(root), selectedIds: selected))
+    }
+
+    /// 新增空白分镜：继承结构但不复制图片/提示词/引用，默认 5 秒。
+    /// 对齐 shared `DirectorTimelineEditor.addBlankSegment`。
+    static func addBlankSegment(_ text: String, segmentIndex: Int) -> String? {
+        guard var root = parse(text) else { return nil }
+        let selected = selectedSegmentIds(root)
+        let segments = objArray(root, "segments")
+        guard !segments.isEmpty else { return nil }
+        let baseIndex = min(max(segmentIndex, 0), segments.count - 1)
+        let base = segments[baseIndex]
+        let fps = max(JsonNum.double(root["frameRate"]) ?? 24.0, 1.0)
+        let baseId = JsonNum.string(base["id"]) ?? ""
+        let newId = nextSegmentId(segments)
+        let length = max(Int((5.0 * fps).rounded()), 1)
+        var copy = base
+        copy["id"] = newId
+        copy["start"] = 0
+        copy["length"] = length
+        copy["frameCount"] = length
+        copy["durationSec"] = Double(length) / fps
+        copy["prompt"] = ""
+        copy["endImage"] = ["imageFile": ""]
+        copy["genImage"] = ["imageFile": ""]
+        copy["refs"] = [] as [Any]
+        copy["refAudios"] = [] as [Any]
+        copy["refVideos"] = [] as [Any]
+        var nextSegments = segments
+        nextSegments.insert(copy, at: baseIndex + 1)
+
+        var keyframes = objArray(root, "keyframes")
+        let baseKeyframes = keyframes.filter { matches(baseId, JsonNum.string($0["id"]) ?? "") }
+        for keyframe in baseKeyframes {
+            let oldId = JsonNum.string(keyframe["id"]) ?? ""
+            let suffix = (!baseId.isEmpty && oldId.hasPrefix(baseId))
+                ? String(oldId.dropFirst(baseId.count)) : ""
+            var added = keyframe
+            added["id"] = newId + suffix
+            added["imageFile"] = ""
+            added["width"] = 0
+            added["height"] = 0
+            added["prompt"] = ""
+            keyframes.append(added)
+        }
+        var shots = objArray(root, "shots")
+        let baseShots = shots.filter { matches(baseId, JsonNum.string($0["id"]) ?? "") }
+        for shot in baseShots {
+            var added = shot
+            added["id"] = newId
+            added["prompt"] = ""
+            added["startImage"] = NSNull()
+            added["endImage"] = NSNull()
+            shots.append(added)
+        }
+
+        root["segments"] = nextSegments
+        if root["keyframes"] != nil { root["keyframes"] = keyframes }
+        if root["shots"] != nil { root["shots"] = shots }
+        return serialize(syncRunSelection(normalize(root), selectedIds: selected))
     }
 
     /// 重算 start / length / frameCount / durationSec / totalFrames，并把 keyframes/shots
@@ -261,6 +323,9 @@ enum DirectorTimelineEditor {
                 usedShots.insert(index)
                 var shot = item
                 shot["durationSec"] = Double(length) / fps
+                if item["start"] != nil { shot["start"] = cursor }
+                if item["length"] != nil { shot["length"] = length }
+                if item["frameCount"] != nil { shot["frameCount"] = length }
                 nextShots.append(shot)
             }
             cursor += length
@@ -270,6 +335,59 @@ enum DirectorTimelineEditor {
         if source["keyframes"] != nil { root["keyframes"] = nextKeyframes }
         if source["shots"] != nil { root["shots"] = nextShots }
         root["totalFrames"] = cursor
+        root["durationSec"] = Double(cursor) / fps
+        normalizeBatchWorkspaces(&root)
+        return root
+    }
+
+    /// 切换工作区时子 timeline 也要跟着重算，否则帧数与主时间轴对不上。
+    private static func normalizeBatchWorkspaces(_ root: inout [String: Any]) {
+        guard let batch = root["batchWorkspaces"] as? [String: Any] else { return }
+        var next: [String: Any] = [:]
+        for (name, value) in batch {
+            if var child = value as? [String: Any] {
+                normalizeBatchWorkspaces(&child)
+                next[name] = normalize(child)
+            } else {
+                next[name] = value
+            }
+        }
+        root["batchWorkspaces"] = next
+    }
+
+    /// 选择运行按稳定 id 跟随；删掉最后一个选中分镜后退回全量运行，
+    /// 否则插件会因为“开启选择运行但没有勾选片段”报错。
+    private static func selectedSegmentIds(_ root: [String: Any]) -> [String] {
+        guard JsonNum.bool(root["runSelectEnabled"]) == true,
+              let selection = root["runSelection"] as? [Any] else { return [] }
+        let segments = objArray(root, "segments")
+        var ids: [String] = []
+        for value in selection {
+            guard let index = JsonNum.int(value), index >= 0, index < segments.count,
+                  let id = JsonNum.string(segments[index]["id"]) else { continue }
+            ids.append(id)
+        }
+        return ids
+    }
+
+    private static func syncRunSelection(
+        _ source: [String: Any],
+        selectedIds: [String]
+    ) -> [String: Any] {
+        var root = source
+        guard JsonNum.bool(root["runSelectEnabled"]) == true else { return root }
+        let segments = objArray(root, "segments")
+        var indexById: [String: Int] = [:]
+        for (index, segment) in segments.enumerated() {
+            if let id = JsonNum.string(segment["id"]) { indexById[id] = index }
+        }
+        var selection: [Int] = []
+        for id in selectedIds {
+            if let index = indexById[id] { selection.append(index) }
+        }
+        selection.sort()
+        root["runSelection"] = selection
+        if selection.isEmpty { root["runSelectEnabled"] = false }
         return root
     }
 

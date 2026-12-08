@@ -15,6 +15,7 @@ struct DirectorCard: View {
     @State private var promptBases: [String: String] = [:]
     @State private var pickerTarget: ImageTarget?
     @State private var pickedItem: PhotosPickerItem?
+    @State private var pendingDelete: DirectorSegment?
 
     private struct ImageTarget: Identifiable {
         let field: WorkflowField
@@ -61,7 +62,7 @@ struct DirectorCard: View {
             }
 
             GhostButton(
-                title: "添加分镜",
+                title: "新建空白分镜",
                 palette: palette,
                 height: 32,
                 enabled: canEdit
@@ -125,6 +126,19 @@ struct DirectorCard: View {
                     self.pickedItem = nil
                 }
             }
+        }
+        // 与安卓一致：删除分镜会连带移除 keyframes/shots 并重算后续起点，先让用户确认。
+        .alert("删除这个分镜？", isPresented: Binding(
+            get: { pendingDelete != nil },
+            set: { if !$0 { pendingDelete = nil } }
+        )) {
+            Button("取消", role: .cancel) { pendingDelete = nil }
+            Button("删除", role: .destructive) {
+                if let target = pendingDelete { remove(target) }
+                pendingDelete = nil
+            }
+        } message: {
+            Text("会从分镜列表和 keyframes/shots 中移除，并重算后续起点。")
         }
     }
 
@@ -214,7 +228,7 @@ struct DirectorCard: View {
                     duplicate(segment)
                 }
                 chip("删除", tint: palette.err, id: "director-delete-\(segment.index)") {
-                    remove(segment)
+                    pendingDelete = segment
                 }
                 Spacer(minLength: 0)
             }
@@ -336,33 +350,39 @@ struct DirectorCard: View {
     }
 
     private func changeDuration(_ segment: DirectorSegment, delta: Int) {
-        guard let base = timelineText() else { return }
+        guard canEdit, let base = timelineText() else { return }
+        // 按实际帧数换算，避免 durationSec 显示值四舍五入后调整把 124 帧改成 144 帧。
+        let fps = max(node.director?.frameRate ?? 24.0, 1.0)
+        let exactSeconds = Double(segment.endFrame - segment.startFrame) / fps
+        let seconds = max(exactSeconds + Double(delta), 1.0 / fps)
         apply(DirectorTimelineEditor.updateDuration(
             base,
             segmentIndex: segment.index,
             segmentId: segment.id,
-            seconds: max(segment.durationSec + Double(delta), 1)
+            seconds: seconds
         ))
     }
 
     private func move(_ segment: DirectorSegment, delta: Int) {
-        guard let base = timelineText() else { return }
+        guard canEdit, let base = timelineText() else { return }
         apply(DirectorTimelineEditor.moveSegment(base, segmentIndex: segment.index, delta: delta))
     }
 
     private func remove(_ segment: DirectorSegment) {
-        guard let base = timelineText() else { return }
+        guard canEdit, let base = timelineText() else { return }
         apply(DirectorTimelineEditor.deleteSegment(base, segmentIndex: segment.index))
     }
 
     private func duplicate(_ segment: DirectorSegment) {
-        guard let base = timelineText() else { return }
+        guard canEdit, let base = timelineText() else { return }
         apply(DirectorTimelineEditor.duplicateSegment(base, segmentIndex: segment.index))
     }
 
     private func addSegment() {
-        guard let last = node.director?.segments.last else { return }
-        duplicate(last)
+        guard canEdit, let base = timelineText(),
+              let segments = node.director?.segments else { return }
+        let last = max(segments.count - 1, 0)
+        apply(DirectorTimelineEditor.addBlankSegment(base, segmentIndex: last))
     }
 
     private func formatDuration(_ seconds: Double) -> String {

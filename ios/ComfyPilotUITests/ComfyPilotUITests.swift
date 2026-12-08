@@ -487,6 +487,11 @@ final class ComfyPilotUITests: XCTestCase {
             scrollToHittable(remove, in: app)
             Thread.sleep(forTimeInterval: 0.3)
             remove.tap()
+            // 与安卓一致：删除分镜会先弹确认，必须点确认才会真的移除。
+            let confirm = app.alerts["删除这个分镜？"]
+            if confirm.waitForExistence(timeout: 2), confirm.buttons["删除"].exists {
+                confirm.buttons["删除"].tap()
+            }
             if app.staticTexts["2 个分镜"].waitForExistence(timeout: 3) {
                 removed = true
                 break
@@ -540,6 +545,70 @@ final class ComfyPilotUITests: XCTestCase {
             ((item["prompt"] as? String) ?? "").contains("CI_DIRECTOR_OK")
         }
         XCTAssertTrue(mirrored, "提示词没有同步到 keyframes/shots，服务端会读到旧文本")
+    }
+
+    /// 新建空白分镜：不能复制上一段的图片和提示词，时长按 5s 计算，
+    /// 并且 keyframes/shots 都要有对应的空镜像，提交里能核对。
+    func testDirectorBlankSegmentAndExactDuration() throws {
+        resetMock()
+        let app = launch(["-uiResetDraft", "-uiOpenWorkflow", "demo_director.json"])
+
+        XCTAssertTrue(
+            app.staticTexts["Director"].waitForExistence(timeout: 40),
+            "Director 卡片没有出现。界面树：\n\(app.debugDescription)"
+        )
+        let add = app.buttons["director-add-segment"]
+        scrollToHittable(add, in: app)
+        add.tap()
+        XCTAssertTrue(
+            app.staticTexts["3 个分镜"].waitForExistence(timeout: 8),
+            "新建空白分镜后没有变成 3 个。界面树：\n\(app.debugDescription)"
+        )
+        // 夹具是 24fps，新增分镜应为 5s = 120 帧，总帧数 282 + 120 = 402。
+        XCTAssertTrue(
+            app.staticTexts["402 帧"].waitForExistence(timeout: 8),
+            "空白分镜时长没有按 5s/120 帧计算。界面树：\n\(app.debugDescription)"
+        )
+        XCTAssertTrue(
+            app.textViews["director-prompt-2"].exists,
+            "空白分镜没有出现。界面树：\n\(app.debugDescription)"
+        )
+
+        // 精确时长：首段 120 帧 = 5s，+1s 后应精确到 144 帧，总 426 帧。
+        let plus = app.buttons["director-duration-plus-0"]
+        scrollToHittable(plus, in: app)
+        plus.tap()
+        XCTAssertTrue(
+            app.staticTexts["426 帧"].waitForExistence(timeout: 8),
+            "精确时长没有按实际帧数计算（应 402 + 24 = 426）。界面树：\n\(app.debugDescription)"
+        )
+
+        let submit = app.buttons["提交任务"]
+        scrollToHittable(submit, in: app)
+        waitForEnabled(submit)
+        submit.tap()
+        confirmSubmitIfNeeded(app)
+
+        guard let timeline = waitForSubmittedTimeline() else {
+            XCTFail("mock 没有收到带 MiniMaxH3Director 的提交。界面树：\n\(app.debugDescription)")
+            return
+        }
+        let segments = timeline["segments"] as? [[String: Any]] ?? []
+        XCTAssertEqual(segments.count, 3, "提交里的分镜数量不对")
+        let blank = segments[2]
+        XCTAssertEqual(blank["prompt"] as? String ?? "", "", "空白分镜提示词不为空")
+        let genImage = blank["genImage"] as? [String: Any]
+        XCTAssertEqual(genImage?["imageFile"] as? String ?? "", "", "空白分镜不应继承首帧")
+        let endImage = blank["endImage"] as? [String: Any]
+        XCTAssertEqual(endImage?["imageFile"] as? String ?? "", "", "空白分镜不应继承尾帧")
+        let first = segments[0]
+        XCTAssertEqual(
+            (first["frameCount"] as? NSNumber)?.intValue ?? -1,
+            144,
+            "+1s 应把 120 帧精确改成 144 帧"
+        )
+        let shotCount = (timeline["shots"] as? [[String: Any]] ?? []).count
+        XCTAssertEqual(shotCount, 3, "shots 没有为空白分镜补镜像")
     }
 
     /// Director 首帧藏在内嵌 JSON 里：-uiUploadImage 必须只替换 imageFile 叶子，
