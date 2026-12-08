@@ -740,16 +740,17 @@ final class ComfyPilotUITests: XCTestCase {
         guard scroll.exists else { return }
         var attempts = 0
         // 不能用 isHittable：按钮只要在视窗边缘露出 1px 就返回 true，
-        // 但 tap 落在视窗外的中心点会点空。改判断元素中心是否落在 ScrollView 可视区内。
+        // 但 tap 落在视窗外的中心点（或被底部安全区遮挡）会点空。
+        // 目标是把元素中心滚到 ScrollView 中部 26%~74%，远离上下边缘。
         while attempts < 8 {
             let frame = scroll.frame
-            let ef = element.frame
-            let centerY = ef.midY
-            let inside = centerY > frame.minY + 8 && centerY < frame.maxY - 8 && element.isHittable
-            if inside { break }
-            let isBelow = centerY >= frame.midY
+            let centerY = element.frame.midY
+            let offset = centerY - frame.midY
+            let inMiddle = abs(offset) < frame.height * 0.24 && element.isHittable
+            if inMiddle { break }
+            let isBelow = offset > 0
             let startY: CGFloat = isBelow ? 0.85 : 0.15
-            let endY: CGFloat = isBelow ? 0.15 : 0.85
+            let endY: CGFloat = isBelow ? 0.35 : 0.65
             let start = scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: startY))
             let end = scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: endY))
             start.press(forDuration: 0.05, thenDragTo: end)
@@ -762,15 +763,20 @@ final class ComfyPilotUITests: XCTestCase {
     /// 点分镜删除并可靠确认。SwiftUI 的 alert 按钮在弹框出现瞬间可能还没就绪，
     /// 必须单独等按钮出现再点，否则确认框会残留并吞掉后续操作。
     private func deleteDirectorSegment(_ index: Int, in app: XCUIApplication) {
-        let remove = app.buttons["director-delete-\(index)"]
-        guard remove.exists else { return }
-        scrollToHittable(remove, in: app)
-        remove.tap()
         let confirm = app.alerts["删除这个分镜？"]
-        guard confirm.waitForExistence(timeout: 3) else { return }
-        let confirmDelete = confirm.buttons["删除"]
-        guard confirmDelete.waitForExistence(timeout: 3) else { return }
-        confirmDelete.tap()
+        for _ in 0..<3 {
+            let remove = app.buttons["director-delete-\(index)"]
+            guard remove.exists else { return }
+            scrollToHittable(remove, in: app)
+            remove.tap()
+            // 确认框没弹说明这次 tap 落在了安全区/边缘，重新滚动再点。
+            guard confirm.waitForExistence(timeout: 2) else { continue }
+            let confirmDelete = confirm.buttons["删除"]
+            if confirmDelete.waitForExistence(timeout: 2) {
+                confirmDelete.tap()
+            }
+            return
+        }
     }
 
     private func openWorkflow(named name: String, in app: XCUIApplication) {
