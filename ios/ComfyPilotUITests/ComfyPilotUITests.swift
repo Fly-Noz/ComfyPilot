@@ -557,11 +557,21 @@ final class ComfyPilotUITests: XCTestCase {
             app.staticTexts["Director"].waitForExistence(timeout: 40),
             "Director 卡片没有出现。界面树：\n\(app.debugDescription)"
         )
-        let add = app.buttons["director-add-segment"]
-        scrollToHittable(add, in: app)
-        add.tap()
+        // 新增按钮在卡片最底部，紧贴可视区边缘，滚动惯性容易吞掉点击，重试几次。
+        var added = false
+        for _ in 0..<4 {
+            let add = app.buttons["director-add-segment"]
+            guard add.exists else { break }
+            scrollToHittable(add, in: app)
+            Thread.sleep(forTimeInterval: 0.3)
+            add.tap()
+            if app.staticTexts["3 个分镜"].waitForExistence(timeout: 3) {
+                added = true
+                break
+            }
+        }
         XCTAssertTrue(
-            app.staticTexts["3 个分镜"].waitForExistence(timeout: 8),
+            added,
             "新建空白分镜后没有变成 3 个。界面树：\n\(app.debugDescription)"
         )
         // 夹具是 24fps，新增分镜应为 5s = 120 帧，总帧数 282 + 120 = 402。
