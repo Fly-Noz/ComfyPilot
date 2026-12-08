@@ -14,6 +14,8 @@ interface MaskStroke {
   points: MaskPoint[];
   size: number;
   erase: boolean;
+  color: string;
+  opacity: number;
 }
 
 const ICON_BACK = 'M17.77 3.77L16 2 6 12l10 10 1.77-1.77L9.54 12z';
@@ -45,6 +47,8 @@ export struct MaskEditor {
   @State panX: number = 0;
   @State panY: number = 0;
   @State brush: number = 32;
+  @State brushColor: string = '#FFFFFF';
+  @State brushOpacity: number = 1;
   @State @Watch('onToolChanged') erasing: boolean = false;
   @State overlayTick: number = 0;
   @State saving: boolean = false;
@@ -320,9 +324,9 @@ export struct MaskEditor {
     const dy = this.imageY();
     const ctx = this.overlayCtx;
     ctx.globalCompositeOperation = stroke.erase ? 'destination-out' : 'source-over';
-    ctx.globalAlpha = stroke.erase ? 1 : 0.45;
-    ctx.strokeStyle = this.palette().accent;
-    ctx.fillStyle = this.palette().accent;
+    ctx.globalAlpha = Math.max(0.05, Math.min(1, stroke.opacity));
+    ctx.strokeStyle = stroke.erase ? '#FFFFFF' : stroke.color;
+    ctx.fillStyle = stroke.erase ? '#FFFFFF' : stroke.color;
     ctx.lineWidth = Math.max(1, stroke.size * s);
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
@@ -380,7 +384,13 @@ export struct MaskEditor {
 
   private beginStroke(x: number, y: number): void {
     const p = this.toImage(x, y);
-    this.active = { points: [p], size: Math.max(2, this.brush / this.fitScale()), erase: this.erasing };
+    this.active = {
+      points: [p],
+      size: Math.max(2, this.brush / this.fitScale()),
+      erase: this.erasing,
+      color: this.brushColor,
+      opacity: Math.max(0.05, Math.min(1, this.brushOpacity)),
+    };
     this.drawing = true;
     this.overlayTick++;
     this.drawOverlay();
@@ -409,11 +419,12 @@ export struct MaskEditor {
     this.drawOverlay();
   }
 
-  private applySegment(from: MaskPoint, to: MaskPoint, size: number, erase: boolean): void {
+  private applySegment(from: MaskPoint, to: MaskPoint, size: number, erase: boolean, opacity: number = 1): void {
     const ctx = this.offCtx;
     if (ctx === null || this.baseBitmap === null) {
       return;
     }
+    ctx.globalAlpha = Math.max(0.05, Math.min(1, opacity));
     if (erase) {
       const minX = Math.max(0, Math.min(from.x, to.x) - size);
       const minY = Math.max(0, Math.min(from.y, to.y) - size);
@@ -425,10 +436,12 @@ export struct MaskEditor {
       ctx.clip();
       ctx.globalCompositeOperation = 'source-over';
       ctx.drawImage(this.baseBitmap, 0, 0);
+      ctx.globalAlpha = 1;
       ctx.restore();
       return;
     }
     ctx.globalCompositeOperation = 'destination-out';
+    ctx.globalAlpha = Math.max(0.05, Math.min(1, opacity));
     ctx.strokeStyle = '#FFFFFF';
     ctx.lineWidth = size;
     ctx.lineCap = 'round';
@@ -438,6 +451,7 @@ export struct MaskEditor {
     ctx.lineTo(to.x, to.y);
     ctx.stroke();
     ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
   }
 
   private applyStroke(stroke: MaskStroke): void {
@@ -446,7 +460,7 @@ export struct MaskEditor {
     }
     if (stroke.erase) {
       for (let i = 1; i < stroke.points.length; i++) {
-        this.applySegment(stroke.points[i - 1], stroke.points[i], stroke.size, true);
+        this.applySegment(stroke.points[i - 1], stroke.points[i], stroke.size, true, stroke.opacity);
       }
       return;
     }
@@ -456,6 +470,7 @@ export struct MaskEditor {
     }
     const points = stroke.points;
     ctx.globalCompositeOperation = 'destination-out';
+    ctx.globalAlpha = Math.max(0.05, Math.min(1, stroke.opacity));
     ctx.strokeStyle = '#FFFFFF';
     ctx.lineWidth = stroke.size;
     ctx.lineCap = 'round';
@@ -482,6 +497,7 @@ export struct MaskEditor {
       ctx.stroke();
     }
     ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
   }
 
   private rebuildOffscreen(): void {
@@ -763,6 +779,42 @@ export struct MaskEditor {
         }
         .width('100%')
         .padding({ left: 10, right: 10, top: 8, bottom: 12 })
+
+        Row({ space: 7 }) {
+          ForEach(['#FFFFFF', '#EF4444', '#22C55E', '#3B82F6', '#FACC15', '#EC4899'],
+            (color: string) => {
+              Row()
+                .width(22)
+                .height(22)
+                .borderRadius(11)
+                .backgroundColor(color)
+                .border({
+                  width: this.brushColor === color ? 2 : 1,
+                  color: this.brushColor === color ? this.palette().accent : this.palette().borderStrong,
+                })
+                .onClick(() => {
+                  this.brushColor = color;
+                  this.erasing = false;
+                  this.overlayTick++;
+                })
+            })
+          Text(`透明度 ${Math.round(this.brushOpacity * 100)}%`)
+            .fontSize(9)
+            .fontFamily('monospace')
+            .fontColor(this.palette().textMuted)
+          Slider({ value: this.brushOpacity, min: 0.05, max: 1, step: 0.05, style: SliderStyle.OutSet })
+            .layoutWeight(1)
+            .selectedColor(this.palette().accent)
+            .blockColor(this.palette().accent)
+            .trackColor(this.palette().cardStrong)
+            .onChange((value: number) => {
+              this.brushOpacity = Math.max(0.05, Math.min(1, value));
+              this.overlayTick++;
+            })
+        }
+        .width('100%')
+        .padding({ left: 10, right: 10, bottom: 12 })
+        .alignItems(VerticalAlign.Center)
       }
       .width('92%')
       .height('90%')

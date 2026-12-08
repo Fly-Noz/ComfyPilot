@@ -15,6 +15,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -76,6 +77,8 @@ private data class MaskStroke(
     val points: List<Offset>,
     val size: Float,
     val erase: Boolean,
+    val color: Int = Color.WHITE,
+    val opacity: Float = 1f,
 )
 
 /**
@@ -96,6 +99,8 @@ fun MaskEditorDialog(
     var active by remember(image) { mutableStateOf<MaskStroke?>(null) }
     var erasing by remember(image) { mutableStateOf(false) }
     var brushScreen by remember(image) { mutableFloatStateOf(34f) }
+    var brushColor by remember(image) { mutableIntStateOf(Color.WHITE) }
+    var brushOpacity by remember(image) { mutableFloatStateOf(1f) }
     var version by remember(image) { mutableIntStateOf(0) }
     var boxSize by remember(image) { mutableStateOf(IntSize.Zero) }
     var zoom by remember(image) { mutableFloatStateOf(1f) }
@@ -110,12 +115,13 @@ fun MaskEditorDialog(
 
     fun drawStroke(stroke: MaskStroke, canvas: Canvas) {
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.WHITE
+            color = if (stroke.erase) Color.WHITE else stroke.color
+            alpha = (stroke.opacity.coerceIn(0f, 1f) * 255).toInt()
             style = Paint.Style.STROKE
             strokeWidth = stroke.size
             strokeCap = Paint.Cap.ROUND
             strokeJoin = Paint.Join.ROUND
-            xfermode = if (stroke.erase) PorterDuffXfermode(PorterDuff.Mode.CLEAR) else null
+            xfermode = if (stroke.erase) PorterDuffXfermode(PorterDuff.Mode.DST_OUT) else null
         }
         val points = stroke.points
         if (points.isEmpty()) return
@@ -138,7 +144,7 @@ fun MaskEditorDialog(
     fun addPoint(point: Offset) {
         val current = active
         if (current == null) {
-            active = MaskStroke(listOf(point), brushScreen, erasing)
+            active = MaskStroke(listOf(point), brushScreen, erasing, brushColor, brushOpacity)
         } else {
             active = current.copy(points = current.points + point)
         }
@@ -163,7 +169,7 @@ fun MaskEditorDialog(
     fun begin(point: Offset) {
         val (scale, dx, dy) = scaleAndOffset()
         val p = imagePoint(point, scale, dx, dy)
-        active = MaskStroke(listOf(p), brushScreen / scale, erasing)
+        active = MaskStroke(listOf(p), brushScreen / scale, erasing, brushColor, brushOpacity)
         drawStroke(active!!, Canvas(mask))
         version++
     }
@@ -175,12 +181,13 @@ fun MaskEditorDialog(
         val last = current.points.last()
         val canvas = Canvas(mask)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.WHITE
+            color = if (current.erase) Color.WHITE else current.color
+            alpha = (current.opacity.coerceIn(0f, 1f) * 255).toInt()
             style = Paint.Style.STROKE
             strokeWidth = current.size
             strokeCap = Paint.Cap.ROUND
             strokeJoin = Paint.Join.ROUND
-            xfermode = if (current.erase) PorterDuffXfermode(PorterDuff.Mode.CLEAR) else null
+            xfermode = if (current.erase) PorterDuffXfermode(PorterDuff.Mode.DST_OUT) else null
         }
         canvas.drawLine(last.x, last.y, p.x, p.y, paint)
         active = current.copy(points = current.points + p)
@@ -314,6 +321,54 @@ fun MaskEditorDialog(
                         value = brushScreen,
                         onValueChange = { brushScreen = it },
                         valueRange = 8f..100f,
+                        colors = SliderDefaults.colors(
+                            thumbColor = c.accent,
+                            activeTrackColor = c.accent,
+                            inactiveTrackColor = c.cardStrong,
+                        ),
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    val swatches = listOf(
+                        Color.WHITE,
+                        Color.rgb(239, 68, 68),
+                        Color.rgb(34, 197, 94),
+                        Color.rgb(59, 130, 246),
+                        Color.rgb(250, 204, 21),
+                        Color.rgb(236, 72, 153),
+                    )
+                    swatches.forEach { swatch ->
+                        Box(
+                            modifier = Modifier
+                                .size(22.dp)
+                                .clip(CircleShape)
+                                .background(ComposeColor(swatch))
+                                .border(
+                                    width = if (brushColor == swatch) 2.dp else 1.dp,
+                                    color = if (brushColor == swatch) c.accent else c.borderStrong,
+                                    shape = CircleShape,
+                                )
+                                .clickable {
+                                    brushColor = swatch
+                                    erasing = false
+                                },
+                        )
+                    }
+                    Text(
+                        text = "透明度 ${(brushOpacity * 100).toInt()}%",
+                        color = c.textMuted,
+                        fontSize = 10.sp,
+                        fontFamily = SpectrumMono,
+                    )
+                    Slider(
+                        value = brushOpacity,
+                        onValueChange = { brushOpacity = it.coerceIn(0.05f, 1f) },
+                        valueRange = 0.05f..1f,
                         colors = SliderDefaults.colors(
                             thumbColor = c.accent,
                             activeTrackColor = c.accent,
