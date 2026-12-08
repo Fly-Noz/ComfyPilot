@@ -736,12 +736,18 @@ final class ComfyPilotUITests: XCTestCase {
     /// 底部按钮永远滚不出来。改在 ScrollView 左边缘（x≈20，所有按钮从 x≈43 起）
     /// 做拖拽，既避开文本框也不误触按钮。
     private func scrollToHittable(_ element: XCUIElement, in app: XCUIApplication) {
+        let scroll = app.scrollViews.firstMatch
+        guard scroll.exists else { return }
         var attempts = 0
-        while !element.isHittable && attempts < 8 {
-            let scroll = app.scrollViews.firstMatch
-            let scrollFrame = scroll.frame
-            // 元素在视窗下半部→向上拖（露出下方内容）；在上半部→向下拖。
-            let isBelow = element.frame.minY > scrollFrame.midY
+        // 不能用 isHittable：按钮只要在视窗边缘露出 1px 就返回 true，
+        // 但 tap 落在视窗外的中心点会点空。改判断元素中心是否落在 ScrollView 可视区内。
+        while attempts < 8 {
+            let frame = scroll.frame
+            let ef = element.frame
+            let centerY = ef.midY
+            let inside = centerY > frame.minY + 8 && centerY < frame.maxY - 8 && element.isHittable
+            if inside { break }
+            let isBelow = centerY >= frame.midY
             let startY: CGFloat = isBelow ? 0.85 : 0.15
             let endY: CGFloat = isBelow ? 0.15 : 0.85
             let start = scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: startY))
