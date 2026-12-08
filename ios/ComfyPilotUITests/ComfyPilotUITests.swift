@@ -478,27 +478,11 @@ final class ComfyPilotUITests: XCTestCase {
             "复制分镜后没有变成 3 个。界面树：\n\(app.debugDescription)"
         )
 
-        // 复制出来的分镜在 1 号位；模拟器滚动后点击偶尔会被吞，逐个尝试删除入口，
-        // 只要任一入口能把数量恢复到 2，就说明删除链路是通的。
-        var removed = false
-        for index in [1, 2, 0] {
-            let remove = app.buttons["director-delete-\(index)"]
-            guard remove.exists else { continue }
-            scrollToHittable(remove, in: app)
-            Thread.sleep(forTimeInterval: 0.3)
-            remove.tap()
-            // 与安卓一致：删除分镜会先弹确认，必须点确认才会真的移除。
-            let confirm = app.alerts["删除这个分镜？"]
-            if confirm.waitForExistence(timeout: 2), confirm.buttons["删除"].exists {
-                confirm.buttons["删除"].tap()
-            }
-            if app.staticTexts["2 个分镜"].waitForExistence(timeout: 3) {
-                removed = true
-                break
-            }
-        }
+        // 复制出来的分镜在 1 号位；删它并确认，数量应回到 2。
+        // 与安卓一致：删除分镜会先弹确认，必须点确认才会真的移除。
+        deleteDirectorSegment(1, in: app)
         XCTAssertTrue(
-            removed,
+            app.staticTexts["2 个分镜"].waitForExistence(timeout: 8),
             "点删除后没有回到 2 个分镜。界面树：\n\(app.debugDescription)"
         )
 
@@ -747,15 +731,40 @@ final class ComfyPilotUITests: XCTestCase {
         wait(for: [done], timeout: 10)
     }
 
-    /// 元素存在但在滚动视图的可视区域外时，tap 会点空：先上滑直到可点击。
+    /// 元素存在但在滚动视图的可视区域外时，tap 会点空：先滚动直到可点击。
+    /// 不能用 app.swipeUp()：手势落在提示词 TextView 上会被文本框消费，
+    /// 底部按钮永远滚不出来。改在 ScrollView 左边缘（x≈20，所有按钮从 x≈43 起）
+    /// 做拖拽，既避开文本框也不误触按钮。
     private func scrollToHittable(_ element: XCUIElement, in app: XCUIApplication) {
         var attempts = 0
-        while !element.isHittable && attempts < 6 {
-            app.swipeUp()
+        while !element.isHittable && attempts < 8 {
+            let scroll = app.scrollViews.firstMatch
+            let scrollFrame = scroll.frame
+            // 元素在视窗下半部→向上拖（露出下方内容）；在上半部→向下拖。
+            let isBelow = element.frame.minY > scrollFrame.midY
+            let startY: CGFloat = isBelow ? 0.85 : 0.15
+            let endY: CGFloat = isBelow ? 0.15 : 0.85
+            let start = scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: startY))
+            let end = scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: endY))
+            start.press(forDuration: 0.05, thenDragTo: end)
             attempts += 1
             // 等滚动惯性停下：滑动刚结束时的 tap 会被当成「停止滚动」而吞掉。
-            Thread.sleep(forTimeInterval: 0.6)
+            Thread.sleep(forTimeInterval: 0.5)
         }
+    }
+
+    /// 点分镜删除并可靠确认。SwiftUI 的 alert 按钮在弹框出现瞬间可能还没就绪，
+    /// 必须单独等按钮出现再点，否则确认框会残留并吞掉后续操作。
+    private func deleteDirectorSegment(_ index: Int, in app: XCUIApplication) {
+        let remove = app.buttons["director-delete-\(index)"]
+        guard remove.exists else { return }
+        scrollToHittable(remove, in: app)
+        remove.tap()
+        let confirm = app.alerts["删除这个分镜？"]
+        guard confirm.waitForExistence(timeout: 3) else { return }
+        let confirmDelete = confirm.buttons["删除"]
+        guard confirmDelete.waitForExistence(timeout: 3) else { return }
+        confirmDelete.tap()
     }
 
     private func openWorkflow(named name: String, in app: XCUIApplication) {
