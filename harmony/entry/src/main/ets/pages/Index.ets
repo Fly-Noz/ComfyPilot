@@ -4366,6 +4366,9 @@ struct Index {
     });
     selection.sort((left: number, right: number) => left - right);
     root['runSelection'] = selection;
+    if (selection.length === 0) {
+      root['runSelectEnabled'] = false;
+    }
   }
 
   private deleteDirectorSegment(node: WorkflowNodeView, segment: DirectorSegmentView): void {

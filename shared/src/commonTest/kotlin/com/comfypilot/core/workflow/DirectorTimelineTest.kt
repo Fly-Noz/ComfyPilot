@@ -131,6 +131,9 @@ class DirectorTimelineTest {
             (selection as kotlinx.serialization.json.JsonArray).map { (it as kotlinx.serialization.json.JsonPrimitive).content.toInt() }
         })
         val deleted = assertNotNull(DirectorTimelineEditor.deleteSegment(withSelection, 0))
+        assertEquals(false, jsonRoot(deleted)["runSelectEnabled"]?.let {
+            (it as kotlinx.serialization.json.JsonPrimitive).content.toBoolean()
+        })
         assertEquals(
             emptyList<Int>(),
             (jsonRoot(deleted)["runSelection"] as kotlinx.serialization.json.JsonArray)

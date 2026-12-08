@@ -288,7 +288,9 @@ object DirectorTimelineEditor {
         }.toMap()
         val selection = selectedIds.mapNotNull { indexById[it] }.sorted()
         val array = JsonArray(selection.map { JsonPrimitive(it) })
-        return JsonObject(root + ("runSelection" to array))
+        val next = JsonObject(root + ("runSelection" to array))
+        // 插件把“开启选择运行但列表为空”当成错误；删掉最后一个选中分镜时退回全量运行。
+        return if (selection.isEmpty()) next.with("runSelectEnabled", false) else next
     }
 
     private fun JsonObject.withArrayItem(
@@ -348,6 +350,9 @@ object DirectorTimelineEditor {
         with(key, JsonPrimitive(value))
 
     private fun JsonObject.with(key: String, value: Double): JsonObject =
+        with(key, JsonPrimitive(value))
+
+    private fun JsonObject.with(key: String, value: Boolean): JsonObject =
         with(key, JsonPrimitive(value))
 
     private fun parse(text: String): JsonObject? {
