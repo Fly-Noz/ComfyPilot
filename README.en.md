@@ -104,7 +104,7 @@
 | Platform | Requirement | Package |
 |---|---|---|
 | Android | 8.0+ (minSdk 26), install the APK directly | `com.fly.comfypilot.app` |
-| HarmonyOS NEXT | 5.0.0(12)+, the HAP must be signed before installing | `com.fly.comfypilot` |
+| HarmonyOS NEXT | 5.0.0(12)+, install from Huawei AppGallery | `com.fly.comfypilot` |
 | iOS | 17.0+, install the unsigned IPA after signing it yourself | `com.fly.comfypilot` |
 
 Android and HarmonyOS are close to feature parity, but the **package names differ**: the Android compatibility layer on HarmonyOS identifies apps by package name, so they cannot be identical.
@@ -166,7 +166,7 @@ See [tools/comfyui/README.md](tools/comfyui/README.md) (Chinese).
 ### 2. Client
 
 - **Android**: download `ComfyPilot-*.apk` from Releases (signed with the project key)
-- **HarmonyOS**: the HAP in Releases is **unsigned**; sign it with your own release certificate. For debugging, build and install from DevEco Studio
+- **HarmonyOS**: install from Huawei AppGallery by searching for `ComfyPilot`; for debugging or sideloading, build and sign the HAP yourself with DevEco Studio
 - **iOS**: the IPA in Releases is an **unsigned** test build; sign it yourself before installing. Tapping the IPA directly on the phone does nothing
 
 ### 3. Connect
@@ -206,7 +206,7 @@ Sponsorship pays for test devices, servers and maintenance. It does not affect f
 - The HarmonyOS build has no active WebSocket heartbeat or VPN detection yet
 - `PrimitiveNode` used as a value node in links is still unsupported
 - Node IDs can change after subgraph expansion, so local state keyed by node ID (such as "last seed") may not match
-- HarmonyOS release packages require AGC signing; the HAP published in Releases is unsigned and intended for debugging or self-signing
+- HarmonyOS release builds are distributed through Huawei AppGallery; local HAPs still require AGC signing and are intended for debugging or sideloading only
 - iOS builds are unsigned IPAs that you sign yourself; there is no App Store release yet, and only the AI assistant is not implemented
 - Images saved to the gallery on HarmonyOS are converted to 8-bit RGB PNG (a workaround for a colour artifact with RGBA PNGs in the system gallery preview); animated images are saved as stills
 

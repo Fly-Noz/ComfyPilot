@@ -104,7 +104,7 @@
 | 平台 | 要求 | 包名 |
 |---|---|---|
 | Android | 8.0+（minSdk 26），APK 直接安装 | `com.fly.comfypilot.app` |
-| HarmonyOS NEXT | 5.0.0(12)+，HAP 需签名后安装 | `com.fly.comfypilot` |
+| HarmonyOS NEXT | 5.0.0(12)+，从华为应用市场安装 | `com.fly.comfypilot` |
 | iOS | 17.0+，未签名 IPA，安装前需自行签名 | `com.fly.comfypilot` |
 
 Android 与鸿蒙功能基本对齐，但**包名不同**（鸿蒙上的安卓兼容层按包名识别，不能相同）。
@@ -166,7 +166,7 @@ Windows 便携版可以直接用仓库里的脚本（放到 ComfyUI 便携版根
 ### 2. 客户端
 
 - **Android**：从 Releases 下载 `ComfyPilot-*.apk` 安装（项目密钥签名）
-- **HarmonyOS**：Releases 里的 HAP 是**未签名**的，需要自己用发布证书签名；调试可直接用 DevEco 构建并安装
+- **HarmonyOS**：在华为应用市场搜索 `ComfyPilot` 安装；调试或侧载可自行用 DevEco 构建 HAP 并签名
 - **iOS**：Releases 里的 IPA 是**未签名**测试包，需要自行签名安装；手机直接点 IPA 不会安装
 
 ### 3. 连接
@@ -207,7 +207,7 @@ App 里填 `http://<主机IP>:8188`，主机 IP 用启动脚本打印的那个�
 - 鸿蒙端暂未做 WS 主动心跳与 VPN 标识；
 - `PrimitiveNode` 作为“值节点”参与连线仍不支持；
 - 子图展开后的合成节点 id 可能变化，按节点 id 存的本地状态（如“上次种子”）可能对不上；
-- HarmonyOS 发布包需要 AGC 签名；Releases 里的 HAP 是未签名包，仅供调试或自行签名；
+- HarmonyOS 正式包通过华为应用市场分发；本地 HAP 仍需 AGC 签名，仅用于调试或侧载；
 - iOS 发布包是未签名 IPA，需要自行签名；目前未上架 App Store，功能上仅 AI 助手未接入；
 - 鸿蒙端保存到相册的图片会转成 8-bit RGB PNG（绕过系统相册对 RGBA PNG 的预览色块问题），动图会保存为静态图。
 
