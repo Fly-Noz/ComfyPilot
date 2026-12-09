@@ -1,15 +1,15 @@
 {
-  "versionCode": 13,
-  "versionName": "0.3.9",
-  "publishedAt": "2026-11-30",
-  "notes": "• 鸿蒙用户注意：GitHub 鸿蒙包停留在 0.3.8，不提供 0.3.9 HAP。请先导出本地备份，卸载旧包后前往华为应用市场安装 0.3.9；不想频繁提醒可在设置中改为「每个版本只提示一次」\n• 新增三端连接教程：5 步图文说明，补充 Tailscale 双端安装提示\n• 产物查看支持跨任务继续浏览\n• 关于页增加 ICP 备案号\n• Android / iOS 问题修复与体验优化",
+  "versionCode": 15,
+  "versionName": "0.4.0",
+  "publishedAt": "2026-12-09",
+  "notes": "• MiniMax H3 Director 支持分镜提示词、时长、增删、排序和空白分镜编辑\n• 蒙版画笔支持颜色选择和透明度调节",
   "android": {
-    "github": "https://github.com/Fly-Noz/ComfyPilot/releases/download/v0.3.9/ComfyPilot-0.3.9.apk"
+    "github": "https://github.com/Fly-Noz/ComfyPilot/releases/download/v0.4.0/ComfyPilot-0.4.0.apk"
   },
   "ios": {
-    "github": "https://github.com/Fly-Noz/ComfyPilot/releases/download/v0.3.9/ComfyPilot-unsigned.ipa"
+    "github": "https://github.com/Fly-Noz/ComfyPilot/releases/download/v0.4.0/ComfyPilot-unsigned.ipa"
   },
   "harmony": {
-    "github": "https://github.com/Fly-Noz/ComfyPilot/releases/tag/v0.3.9"
+    "github": "https://github.com/Fly-Noz/ComfyPilot/releases/tag/v0.4.0"
   }
 }
