@@ -490,24 +490,30 @@ final class ComfyPilotUITests: XCTestCase {
         scrollToHittable(prompt, in: app)
         prompt.tap()
         prompt.typeText(" CI_DIRECTOR_OK")
-        // TextEditor 输入后键盘会盖住下半屏，直接点保存会被当成收键盘而吞掉。
-        // 先点屏幕顶部的导航栏空白（y≈95，绝不会是按钮/输入框）把键盘收起来。
-        // 绝不点提交按钮，那会提前提交半成品。
-        for _ in 0..<3 where app.keyboards.count > 0 {
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.11)).tap()
-            Thread.sleep(forTimeInterval: 0.4)
+        // 输入偶尔会被随后的视图重建吞掉，确认 value 真的带上标记；否则重试。
+        var typed = (prompt.value as? String ?? "").contains("CI_DIRECTOR_OK")
+        for _ in 0..<2 where !typed {
+            prompt.tap()
+            prompt.typeText(" CI_DIRECTOR_OK")
+            Thread.sleep(forTimeInterval: 0.3)
+            typed = (prompt.value as? String ?? "").contains("CI_DIRECTOR_OK")
         }
+        XCTAssertTrue(typed, "提示词没有输入成功。界面树：\n\(app.debugDescription)")
+        // 保存按钮在键盘上方，不需要收键盘。点导航栏空白反而会重置草稿，故省略。
         let save = app.buttons["director-save-prompt-0"]
         scrollToHittable(save, in: app)
         XCTAssertTrue(save.isEnabled, "提示词改过后「保存提示词」应当可点")
-        save.tap()
         // 按钮 identifier 固定是 director-save-prompt-0，"提示词已保存"是它的 label。
-        // 用 app.buttons["提示词已保存"] 查 identifier 不可靠；直接轮询同一个按钮的 label。
+        // 焦点还在 TextEditor 时第一次点保存会被当成结束编辑而吞掉，没生效就再点。
         var savedLabel = false
-        let saveDeadline = Date().addingTimeInterval(8)
-        while Date() < saveDeadline {
-            if save.label == "提示词已保存" { savedLabel = true; break }
-            Thread.sleep(forTimeInterval: 0.3)
+        for _ in 0..<3 {
+            save.tap()
+            let deadline = Date().addingTimeInterval(2)
+            while Date() < deadline {
+                if save.label == "提示词已保存" { savedLabel = true; break }
+                Thread.sleep(forTimeInterval: 0.2)
+            }
+            if savedLabel { break }
         }
         XCTAssertTrue(savedLabel, "保存后按钮没有变成「提示词已保存」，当前 label=\(save.label)。界面树：\n\(app.debugDescription)")
 
