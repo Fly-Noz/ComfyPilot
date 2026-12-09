@@ -60,6 +60,10 @@ Android 包：`app/build/outputs/apk/release/app-release.apk`。
   5. 发 GitHub Release（label 选 **Latest**）；
   6. Release 确认可下载后，再改 `update.json`；
   7. 最后同步 Gitee（仓库与 Release）。
+- **GitHub Release 标题格式**：`ComfyPilot <版本> —— <主要更新 1>与<主要更新 2>`
+  - 使用中文破折号 `——`，版本号两侧保留空格；
+  - 选 1–2 个用户能直接感知的主要更新，不写“问题修复”“体验优化”这类空泛词；
+  - 示例：`ComfyPilot 0.4.0 —— Director 分镜编辑与蒙版画笔升级`。
 - **不要提前改 `update.json`**：否则用户收到提示但下载页还没有对应包。
 - E 盘发布目录：`E:\迅雷云盘\ComfyPilot-release-0.2.0\`。
 - Gitee 未同步时，国内用户通常收不到更新提示；客户端优先读 Gitee。
