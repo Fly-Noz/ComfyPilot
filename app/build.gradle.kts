@@ -24,8 +24,8 @@ android {
         applicationId = "com.fly.comfypilot.app"
         minSdk = 26
         targetSdk = 37
-        versionCode = 14
-        versionName = "0.3.10"
+        versionCode = 15
+        versionName = "0.4.0"
     }
 
     buildFeatures {
