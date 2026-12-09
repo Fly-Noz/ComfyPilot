@@ -1310,6 +1310,22 @@ struct FieldRow: View {
             // CI 截图用：-uiUploadImage 上传成功后直接展开编辑器。
             if !missing && LaunchOptions.openMaskEditor { openMaskEditor() }
         }
+        .task {
+            guard LaunchOptions.openMaskEditor else { return }
+            // 上传成功会立刻 setOverride → reloadWorkflow 重建字段视图，onChange 抓不到
+            // maskSources 从 nil 到有值的跳变（-uiMaskEditor 截图因此一直是详情页）。
+            // 用有界轮询兜底：底图一到就直接建状态，交给下面的 fullScreenCover 呈现。
+            for _ in 0..<90 {
+                if maskState == nil, let source = store.maskSources[field.id] {
+                    maskState = MaskCanvasState(
+                        base: source,
+                        initialMask: store.maskCache[field.id]
+                    )
+                    break
+                }
+                try? await Task.sleep(nanoseconds: 200_000_000)
+            }
+        }
         .fullScreenCover(item: $maskState) { state in
             MaskEditorSheet(
                 state: state,

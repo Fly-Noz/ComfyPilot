@@ -346,6 +346,34 @@ final class ComfyPilotUITests: XCTestCase {
         XCTAssertTrue(fields.count > 0, "节点卡片里没有显示蒙版上传结果")
     }
 
+    /// -uiMaskEditor：上传后应自动展开蒙版编辑器，画笔色板与透明度滑杆都要可见。
+    /// 这条同时守住 CI 的 mask-editor 截图——之前自动展开没触发，截图停留在详情页。
+    func testMaskEditorAutoOpensWithBrushControls() throws {
+        resetMock()
+        let app = launch(["-uiOpenWorkflow", "demo_upload.json",
+                          "-uiUploadImage", "-uiMaskEditor"])
+
+        XCTAssertTrue(
+            app.staticTexts["mask-editor-title"].waitForExistence(timeout: 40),
+            "-uiMaskEditor 没有自动展开蒙版编辑器。界面树：\n\(app.debugDescription)"
+        )
+        XCTAssertTrue(
+            app.otherElements["mask-canvas"].waitForExistence(timeout: 5),
+            "蒙版画布不存在。界面树：\n\(app.debugDescription)"
+        )
+        // 6 色色板：白红绿蓝黄粉，与安卓/鸿蒙一致。
+        for index in 0..<6 {
+            XCTAssertTrue(
+                app.buttons["mask-color-\(index)"].exists,
+                "色板缺少第 \(index + 1) 个颜色。界面树：\n\(app.debugDescription)"
+            )
+        }
+        XCTAssertTrue(
+            app.sliders["mask-opacity-slider"].waitForExistence(timeout: 5),
+            "透明度滑杆不存在。界面树：\n\(app.debugDescription)"
+        )
+    }
+
     /// 连接教程：入口存在 → 点击弹出浮层 → 5 步图文齐全 → 关闭后浮层消失。
     func testConnectTutorial() throws {
         let app = launch()
