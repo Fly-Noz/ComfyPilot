@@ -754,23 +754,21 @@ final class ComfyPilotUITests: XCTestCase {
         let scroll = app.scrollViews.firstMatch
         guard scroll.exists else { return }
         var attempts = 0
-        // 不能用 isHittable：按钮只要在视窗边缘露出 1px 就返回 true，
-        // 但 tap 落在视窗外的中心点（或被底部安全区遮挡）会点空。
-        // 目标是把元素中心滚到 ScrollView 中部 26%~74%，远离上下边缘。
-        while attempts < 8 {
+        // 按钮中心落在 ScrollView 可视区（离边 15px）且可点就直接用。
+        // 不能强求"滚到中部"：内容到底时再拖也滚不动，会来回震荡几十秒。
+        // 纯 isHittable 也不行：露出 1px 就返回 true，tap 会点空。
+        while attempts < 4 {
             let frame = scroll.frame
             let centerY = element.frame.midY
-            let offset = centerY - frame.midY
-            let inMiddle = abs(offset) < frame.height * 0.24 && element.isHittable
-            if inMiddle { break }
-            let isBelow = offset > 0
-            let startY: CGFloat = isBelow ? 0.85 : 0.15
+            let visible = centerY > frame.minY + 15 && centerY < frame.maxY - 15
+            if visible && element.isHittable { break }
+            let isBelow = centerY >= frame.midY
+            let startY: CGFloat = isBelow ? 0.8 : 0.2
             let endY: CGFloat = isBelow ? 0.35 : 0.65
             let start = scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: startY))
             let end = scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: endY))
             start.press(forDuration: 0.05, thenDragTo: end)
             attempts += 1
-            // 等滚动惯性停下：滑动刚结束时的 tap 会被当成「停止滚动」而吞掉。
             Thread.sleep(forTimeInterval: 0.5)
         }
     }
