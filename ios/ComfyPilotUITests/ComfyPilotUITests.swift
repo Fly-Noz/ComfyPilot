@@ -494,19 +494,10 @@ final class ComfyPilotUITests: XCTestCase {
         prompt.tap()
         prompt.typeText(" CI_DIRECTOR_OK")
         // TextEditor 输入后键盘会盖住下半屏，直接点保存会被当成收键盘而吞掉。
-        // 先点非输入的静态文本把键盘收起来（必要时重试）。绝不点提交按钮，
-        // 那会提前提交半成品。
+        // 先点屏幕顶部的导航栏空白（y≈95，绝不会是按钮/输入框）把键盘收起来。
+        // 绝不点提交按钮，那会提前提交半成品。
         for _ in 0..<3 where app.keyboards.count > 0 {
-            var dismissed = false
-            for label in ["Director", "2 个分镜"] {
-                let text = app.staticTexts[label].firstMatch
-                if text.exists, text.isHittable {
-                    text.tap()
-                    dismissed = true
-                    break
-                }
-            }
-            if !dismissed { break }
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.11)).tap()
             Thread.sleep(forTimeInterval: 0.4)
         }
         let save = app.buttons["director-save-prompt-0"]
