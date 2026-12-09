@@ -4,12 +4,15 @@
   "publishedAt": "2026-12-09",
   "notes": "• MiniMax H3 Director 支持分镜提示词、时长、增删、排序和空白分镜编辑\n• 蒙版画笔支持颜色选择和透明度调节",
   "android": {
-    "github": "https://github.com/Fly-Noz/ComfyPilot/releases/download/v0.4.0/ComfyPilot-0.4.0.apk"
+    "github": "https://github.com/Fly-Noz/ComfyPilot/releases/download/v0.4.0/ComfyPilot-0.4.0.apk",
+    "gitee": "https://gitee.com/Fly-Noz/ComfyPilot/releases/download/v0.4.0/ComfyPilot-0.4.0.apk"
   },
   "ios": {
-    "github": "https://github.com/Fly-Noz/ComfyPilot/releases/download/v0.4.0/ComfyPilot-unsigned.ipa"
+    "github": "https://github.com/Fly-Noz/ComfyPilot/releases/download/v0.4.0/ComfyPilot-unsigned.ipa",
+    "gitee": "https://gitee.com/Fly-Noz/ComfyPilot/releases/download/v0.4.0/ComfyPilot-unsigned.ipa"
   },
   "harmony": {
-    "github": "https://github.com/Fly-Noz/ComfyPilot/releases/tag/v0.4.0"
+    "github": "https://github.com/Fly-Noz/ComfyPilot/releases/tag/v0.4.0",
+    "gitee": "https://gitee.com/Fly-Noz/ComfyPilot/releases/tag/v0.4.0"
   }
 }
