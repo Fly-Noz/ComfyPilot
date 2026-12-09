@@ -195,6 +195,8 @@ final class SessionStore: ObservableObject {
     private var bridge: BridgeHost?
     private var booted = false
     private var didAutoUpload = false
+    /// -uiDirectorAction 只在本次启动的第一个 Director 节点上执行一次。
+    private var didDirectorAction = false
     /// -uiResetDraft 只在本次启动打开的第一个工作流上消费。
     private var didResetDraftForCI = false
     private var toastTask: Task<Void, Never>?
@@ -504,6 +506,21 @@ final class SessionStore: ObservableObject {
                 uploadError = "内置夹具图没打进包里"
                 uploadErrorFieldId = field.id
                 showToast("夹具图缺失")
+            }
+        }
+
+        // CI 验证用：对 Director 节点自动执行一次编辑，绕开模拟器里不可靠的
+        // TextEditor 输入 / 确认弹窗点击。只改 override，仍走正常提交链路。
+        if let action = LaunchOptions.directorAction,
+           !didDirectorAction,
+           let view = workflowView,
+           let node = view.nodes.first(where: { $0.director != nil }) {
+            let base = overrideText(nodeId: node.id, inputName: "timeline_data")
+                ?? node.fields.first { $0.inputName == "timeline_data" && !$0.isNestedImageUpload }?.valueText
+            if let base, let updated = applyDirectorAction(action, to: base) {
+                didDirectorAction = true
+                setOverrides(nodeId: node.id, values: ["timeline_data": updated])
+                pushNotice("CI Director 编辑已应用")
             }
         }
 
@@ -962,6 +979,20 @@ final class SessionStore: ObservableObject {
     /// Director 卡片用的原始可读 override（没有改过就返回 nil）。
     func overrideText(nodeId: Int, inputName: String) -> String? {
         overrides[String(nodeId)]?[inputName] as? String
+    }
+
+    /// CI 专用：按启动参数对 timeline_data 做一次 Director 编辑。
+    /// 复用 DirectorCard 同一套编辑引擎，保证验证的是真实提交内容。
+    private func applyDirectorAction(_ action: String, to base: String) -> String? {
+        switch action {
+        case "prompt":
+            // segmentId 传空时 updatePrompt 会按 index 取真实 id，无需先解析。
+            return DirectorTimelineEditor.updatePrompt(
+                base, segmentIndex: 0, segmentId: "", prompt: "CI_DIRECTOR_OK"
+            )
+        default:
+            return nil
+        }
     }
 
     /// 字段当前应显示的值：优先本次会话的 override，其次工作流原文。

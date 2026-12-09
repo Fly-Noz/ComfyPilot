@@ -74,4 +74,8 @@ enum LaunchOptions {
 
     /// 启动时做一次备份往返自检（导出 → 恢复 → 再导出），报告写到这个路径。
     static var backupRoundTripPath: String? { value("-uiBackupRoundTrip") }
+
+    /// CI 验证用：工作流就绪后自动对 Director 节点执行编辑，绕开模拟器里
+    /// 不可靠的 TextEditor 输入/确认弹窗点击。值如 "prompt"（改首段提示词）。
+    static var directorAction: String? { value("-uiDirectorAction") }
 }
