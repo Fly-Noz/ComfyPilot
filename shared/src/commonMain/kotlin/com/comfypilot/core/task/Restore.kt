@@ -20,7 +20,8 @@ data class RestoredTasks(
     val nextDraftId: Long,
 )
 
-const val DEFAULT_RESTORE_LIMIT = 50
+/** 批量生图会产生较多历史，保留 200 条，和鸿蒙 RDB 的上限一致。 */
+const val DEFAULT_RESTORE_LIMIT = 200
 
 const val RESTART_UNKNOWN_REASON = "应用重启，提交结果未知"
 

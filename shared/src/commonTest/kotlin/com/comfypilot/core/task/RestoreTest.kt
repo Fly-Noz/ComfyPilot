@@ -74,7 +74,8 @@ class RestoreTest {
 
     @Test
     fun `only the newest tasks are restored`() {
-        val many = (1..60).map { index ->
+        val total = DEFAULT_RESTORE_LIMIT + 10
+        val many = (1..total).map { index ->
             task("t$index", TaskState.Completed, createdAt = index.toLong(), updatedAt = index.toLong())
         }
 
@@ -82,7 +83,7 @@ class RestoreTest {
 
         assertEquals(DEFAULT_RESTORE_LIMIT, restored.size)
         assertEquals("t11", restored.first().id)
-        assertEquals("t60", restored.last().id)
+        assertEquals("t$total", restored.last().id)
         // 恢复后仍按创建时间升序，UI 直接能用。
         assertEquals(restored.sortedBy { it.createdAtMs }, restored)
     }
