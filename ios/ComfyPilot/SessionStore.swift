@@ -586,6 +586,7 @@ final class SessionStore: ObservableObject {
         for item in old.tasks { oldStates[item.id] = item.state }
         for task in next.tasks {
             guard let previous = oldStates[task.id], previous != task.state else { continue }
+            if WaterfallMark.isPath(task.workflowPath) { continue }
             switch task.state {
             case "Completed", "Failed", "Cancelled":
                 TaskNotifier.notifyTaskFinished(task)
@@ -1060,6 +1061,42 @@ final class SessionStore: ObservableObject {
         sendPrompt(promptText, workflowName: view.name, workflowPath: view.path)
     }
 
+    /// 瀑布流自动提交：与手动提交构建同一套 prompt，但任务带临时前缀，不弹告警确认。
+    @discardableResult
+    func submitWaterfall() -> String? {
+        guard let bridge, let view = workflowView, view.canSubmit else {
+            return "工作流还没有就绪"
+        }
+        let seededOverrides = SeedModes.prepareForSubmit(
+            host: hostKey,
+            path: seedScopePath,
+            overrides: overrides,
+            nodes: view.nodes,
+        )
+        let raw = bridge.workflowView(
+            requestJson: requestJson(
+                op: "prompt",
+                runToken: Self.runToken(),
+                overridesOverride: seededOverrides,
+            )
+        )
+        guard let data = raw.data(using: .utf8),
+              let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+              (object["ok"] as? Bool) == true,
+              let prompt = object["prompt"],
+              let promptData = try? JSONSerialization.data(withJSONObject: prompt),
+              let promptText = String(data: promptData, encoding: .utf8) else {
+            return "本地校验没通过"
+        }
+        sendPrompt(
+            promptText,
+            workflowName: view.name,
+            workflowPath: WaterfallMark.path(of: view.path),
+            quiet: true,
+        )
+        return nil
+    }
+
     func confirmSubmit() {
         guard let pending = pendingSubmit else { return }
         pendingSubmit = nil
@@ -1074,15 +1111,22 @@ final class SessionStore: ObservableObject {
         pendingSubmit = nil
     }
 
-    private func sendPrompt(_ promptText: String, workflowName: String, workflowPath: String) {
+    private func sendPrompt(
+        _ promptText: String,
+        workflowName: String,
+        workflowPath: String,
+        quiet: Bool = false,
+    ) {
         bridge?.send([
             "t": "submit",
             "workflow": promptText,
             "workflowName": workflowName,
             "workflowPath": workflowPath,
         ])
-        pushNotice("已提交 \(workflowName)")
-        showToast("已提交 \(workflowName.isEmpty ? "任务" : workflowName)")
+        if !quiet {
+            pushNotice("已提交 \(workflowName)")
+            showToast("已提交 \(workflowName.isEmpty ? "任务" : workflowName)")
+        }
     }
 
     private func requestJson(

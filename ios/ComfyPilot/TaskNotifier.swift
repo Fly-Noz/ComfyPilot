@@ -24,6 +24,7 @@ enum TaskNotifier {
     /// 任务进入终结态时调用（SessionStore 对比前后快照后触发）。
     static func notifyTaskFinished(_ task: TaskRow) {
         guard enabled else { return }
+        guard !WaterfallMark.isPath(task.workflowPath) else { return }
         let content = UNMutableNotificationContent()
         switch task.state {
         case "Completed":

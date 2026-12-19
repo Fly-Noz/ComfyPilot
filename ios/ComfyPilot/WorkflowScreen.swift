@@ -348,8 +348,9 @@ struct WorkflowDetailScreen: View {
             }
         }
     }
-    /// 0 = 输入，1 = 预览。照 WorkflowDetailScreen.kt 的 SpectrumTabs。
+    /// 0 = 输入，1 = 预览，2 = 瀑布流。照 WorkflowDetailScreen.kt 的 SpectrumTabs。
     @State private var tab = LaunchOptions.detailTab
+    @State private var waterfallAuto = false
 
     var body: some View {
         ScreenScaffold(palette: palette) {
@@ -379,7 +380,7 @@ struct WorkflowDetailScreen: View {
                                 problemsCard(view)
 
                                 SpectrumTabs(
-                                    labels: ["输入 \(fieldCount(view))", "预览"],
+                                    labels: ["输入 \(fieldCount(view))", "预览", "瀑布流"],
                                     selected: tab,
                                     palette: palette
                                 ) { tab = $0 }
@@ -387,8 +388,14 @@ struct WorkflowDetailScreen: View {
 
                                 if tab == 0 {
                                     inputList(view)
-                                } else {
+                                } else if tab == 1 {
                                     PreviewPane(palette: palette, workflowPath: path)
+                                } else {
+                                    WaterfallPane(
+                                        palette: palette,
+                                        workflowPath: path,
+                                        auto: $waterfallAuto
+                                    )
                                 }
                             } else if !store.snapshot.workflowError.isEmpty {
                                 errorCard(store.snapshot.workflowError)

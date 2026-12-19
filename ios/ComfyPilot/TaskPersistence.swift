@@ -83,6 +83,8 @@ final class TaskPersistence {
 
     func handlePersist(_ task: [String: Any]) {
         guard let id = task["id"] as? String else { return }
+        // 瀑布流任务只活在当前会话，不写 tasks.json，避免顶掉普通任务历史。
+        if WaterfallMark.isPath(task["workflowPath"] as? String) { return }
         lock.lock()
         defer { lock.unlock() }
         ensureLoaded()

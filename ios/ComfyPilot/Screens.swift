@@ -445,9 +445,13 @@ struct TasksScreen: View {
     /// 一个 sheet 两个用途：SwiftUI 在同一条视图上叠两个 .sheet 只有最后一个稳定生效。
     @State private var sheet: TaskSheet?
 
+    private var visibleTasks: [TaskRow] {
+        store.snapshot.tasks.filter { !WaterfallMark.isPath($0.workflowPath) }
+    }
+
     /// 已完成且有产物的任务数：onChange 用它感知「任务跑完了」。
     private var completedArtifactCount: Int {
-        store.snapshot.tasks.filter { $0.state == "Completed" && !$0.artifacts.isEmpty }.count
+        visibleTasks.filter { $0.state == "Completed" && !$0.artifacts.isEmpty }.count
     }
 
     private func maybeOpenArtifact() {
@@ -455,7 +459,7 @@ struct TasksScreen: View {
         // 指定了 -uiOpenWorkflow 就只认那条工作流的任务：CI 的同一个 mock 里留着
         // 前面几轮截图提交的任务，取「最新任意任务」会打开上一轮工作流的产物。
         let targetPath = LaunchOptions.workflowPath
-        guard let task = store.snapshot.tasks.first(where: {
+        guard let task = visibleTasks.first(where: {
             $0.state == "Completed" && !$0.artifacts.isEmpty
                 && (targetPath == nil || $0.workflowPath == targetPath)
         }) else { return }
@@ -510,7 +514,7 @@ struct TasksScreen: View {
 
                 Spacer().frame(height: 6)
 
-                if store.snapshot.tasks.isEmpty {
+                if visibleTasks.isEmpty {
                     emptyState
                     Spacer()
                 } else {
@@ -518,7 +522,7 @@ struct TasksScreen: View {
                         // 下拉对账：不重连，只让共享层重查 /history 与 /queue。
                         // 安卓是自动对账，这里补一个 iOS 用户习惯的手势，多一个出口不冲突。
                         LazyVStack(spacing: 9) {
-                            ForEach(store.snapshot.tasks) { task in
+                            ForEach(visibleTasks) { task in
                                 TaskCard(
                                     task: task,
                                     palette: palette,
@@ -541,7 +545,7 @@ struct TasksScreen: View {
         .sheet(item: $sheet) { item in
             switch item {
             case .artifacts(let task):
-                ArtifactViewer(task: task, baseUrl: store.snapshot.baseUrl, palette: palette, tasks: store.snapshot.tasks)
+                ArtifactViewer(task: task, baseUrl: store.snapshot.baseUrl, palette: palette, tasks: visibleTasks)
             case .diagnostics:
                 DiagnosticsSheet(palette: palette)
             }
