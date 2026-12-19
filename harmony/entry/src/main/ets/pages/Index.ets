@@ -6346,18 +6346,27 @@ struct Index {
   @Builder
   WaterfallPendingCard(task: BridgeTask, index: number) {
     Column({ space: 6 }) {
-      if (this.livePreview !== null && this.waterfallPreviewMatches(task)) {
-        Image(this.livePreview as image.PixelMap)
-          .width('100%')
-          .height(110)
-          .objectFit(ImageFit.Cover)
-          .borderRadius(10)
-          .backgroundColor(this.c().cardStrong)
-      } else if (this.livePreviewFailed && this.waterfallPreviewMatches(task)) {
-        Text('采样预览加载失败')
-          .fontSize(9.5)
-          .fontColor(this.c().warn)
+      Stack({ alignContent: Alignment.Center }) {
+        if (this.livePreview !== null && this.waterfallPreviewMatches(task)) {
+          Image(this.livePreview as image.PixelMap)
+            .width('100%')
+            .height('100%')
+            .objectFit(ImageFit.Cover)
+        } else if (this.livePreviewFailed && this.waterfallPreviewMatches(task)) {
+          Text('采样预览加载失败')
+            .fontSize(9.5)
+            .fontColor(this.c().warn)
+        } else {
+          Text(task.state === 'Queued' ? '等待执行' : '等待采样画面…')
+            .fontSize(9.5)
+            .fontColor(this.c().textDim)
+        }
       }
+      .width('100%')
+      .height(110)
+      .borderRadius(10)
+      .backgroundColor(this.c().cardStrong)
+      .clip(true)
       Row() {
         Text(`#${index + 1}`)
           .fontSize(10)
@@ -6546,7 +6555,7 @@ struct Index {
               }
             }
             .width('100%')
-          }, (task: BridgeTask, index: number) => `${task.id}:${task.state}:${task.percent}:${task.outputRefs.length}:${index}`)
+          }, (task: BridgeTask, index: number) => task.id)
         }
         .columnsTemplate('1fr 1fr')
         .columnsGap(8)

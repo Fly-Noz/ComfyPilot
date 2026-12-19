@@ -479,17 +479,24 @@ private fun PendingCard(task: PromptTask, index: Int, preview: PreviewFrame?) {
             .padding(11.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        if (frame != null) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(108.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(c.cardStrong),
-            ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(108.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(c.cardStrong),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (frame != null) {
                 LivePreviewImage(
                     bytes = frame.image,
                     modifier = Modifier.fillMaxSize(),
+                )
+            } else {
+                Text(
+                    text = if (task.state is TaskState.Queued) "等待执行" else "等待采样画面…",
+                    color = c.textDim,
+                    fontSize = 9.5.sp,
                 )
             }
         }
