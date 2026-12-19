@@ -6150,6 +6150,17 @@ struct Index {
     return this.waterfallTasks().filter((task: BridgeTask) => this.waterfallTaskActive(task)).length;
   }
 
+  private waterfallRunningCount(): number {
+    return this.waterfallActiveCount() > 0
+      ? this.waterfallTasks().filter((task: BridgeTask) =>
+        task.state === 'Running' || task.state === 'Submitting').length
+      : 0;
+  }
+
+  private waterfallQueuedCount(): number {
+    return this.waterfallTasks().filter((task: BridgeTask) => task.state === 'Queued').length;
+  }
+
   private waterfallDoneCount(): number {
     return this.waterfallShownTasks().filter((task: BridgeTask) =>
       !this.waterfallTaskActive(task) && this.waterfallImageUrl(task).length > 0).length;
@@ -6366,78 +6377,109 @@ struct Index {
   @Builder
   WaterfallPane() {
     Column({ space: 8 }) {
-      Row() {
-        Column({ space: 2 }) {
-          Text(`已出 ${this.waterfallDoneCount()} 张`)
-            .fontSize(13)
+      Column({ space: 10 }) {
+        Row({ space: 10 }) {
+          Column({ space: 4 }) {
+            Row({ space: 7 }) {
+              Text('本次产出')
+                .fontSize(15)
+                .fontWeight(FontWeight.Medium)
+                .fontColor(this.c().text)
+              Text(this.waterfallAuto ? '自动提交中' : '已停止')
+                .fontSize(9.5)
+                .fontColor(this.waterfallAuto ? this.c().ok : this.c().textDim)
+                .padding({ left: 8, right: 8, top: 3, bottom: 3 })
+                .backgroundColor(this.waterfallAuto ? this.c().okSoft : this.c().cardStrong)
+                .borderRadius(999)
+            }
+            .alignItems(VerticalAlign.Center)
+            Text(`已出 ${this.waterfallDoneCount()} 张 · 运行 ${this.waterfallRunningCount()} · 排队 ${this.waterfallQueuedCount()}`)
+              .fontSize(10)
+              .fontFamily('monospace')
+              .fontColor(this.c().textDim)
+          }
+          .alignItems(HorizontalAlign.Start)
+          .layoutWeight(1)
+          if (this.waterfallAuto) {
+            this.GhostAction('停止', true, () => this.stopWaterfallAuto(), 'waterfall-auto')
+          } else {
+            this.GradientAction('开始', true, () => this.startWaterfallAuto(), 'waterfall-auto')
+          }
+        }
+        .width('100%')
+        .alignItems(VerticalAlign.Center)
+
+        Row({ space: 6 }) {
+          this.GhostAction('清空图', this.waterfallShownTasks().some((task: BridgeTask) => !this.waterfallTaskActive(task)), () => {
+            this.waterfallClearedAt = Date.now();
+          }, 'waterfall-clear')
+          this.GhostAction('取消排队', this.waterfallActiveCount() > 0, () => this.cancelWaterfallQueue(), 'waterfall-cancel')
+        }
+        .width('100%')
+
+        if (this.waterfallError.length > 0) {
+          Text(this.waterfallError)
+            .fontSize(10.5)
+            .fontColor(this.c().err)
+            .width('100%')
+        }
+        if (this.waterfallDeterministicSeed()) {
+          Text('种子已设成「固定」，连跑可能出重复图；请把种子改回「每次随机」')
+            .fontSize(10)
+            .fontColor(this.c().warn)
+            .width('100%')
+        }
+      }
+      .width('100%')
+      .padding(14)
+      .backgroundColor(this.c().card)
+      .borderRadius(18)
+      .border({ width: 1, color: this.c().border })
+
+      if (this.waterfallShownTasks().length === 0) {
+        Column({ space: 6 }) {
+          Text(this.waterfallClearedAt > 0 ? '已清空本次结果' : '还没有提交')
+            .fontSize(14)
             .fontWeight(FontWeight.Medium)
             .fontColor(this.c().text)
-          Text(this.waterfallActiveCount() > 0
-            ? `队列 ${this.waterfallActiveCount()} 个未完成`
-            : (this.waterfallShownTasks().length === 0 ? '还没有提交' : '队列空闲'))
-            .fontSize(9.5)
-            .fontFamily('monospace')
+          Text('点「开始」后自动保持最多 3 个未完成的任务。\n滑到上方会暂停补提交，回到末尾继续。')
+            .fontSize(10.5)
+            .lineHeight(16)
             .fontColor(this.c().textDim)
+            .textAlign(TextAlign.Center)
         }
-        .alignItems(HorizontalAlign.Start)
-        .layoutWeight(1)
-        Blank()
-        this.GhostAction(this.waterfallAuto ? '停止' : '开始', true, () => {
-          if (this.waterfallAuto) {
-            this.stopWaterfallAuto();
-          } else {
-            this.startWaterfallAuto();
-          }
-        }, 'waterfall-auto')
-      }
-      .width('100%')
-      .alignItems(VerticalAlign.Center)
-
-      Row({ space: 8 }) {
-        this.GhostAction('清空图', this.waterfallShownTasks().some((task: BridgeTask) => !this.waterfallTaskActive(task)), () => {
-          this.waterfallClearedAt = Date.now();
-        }, 'waterfall-clear')
-        this.GhostAction('取消排队', this.waterfallActiveCount() > 0, () => this.cancelWaterfallQueue(), 'waterfall-cancel')
-      }
-      .width('100%')
-
-      if (this.waterfallError.length > 0) {
-        Text(this.waterfallError)
-          .fontSize(10.5)
-          .fontColor(this.c().err)
-          .width('100%')
-      }
-      if (this.waterfallDeterministicSeed()) {
-        Text('种子已设成「固定」，连跑可能出重复图；请把种子改回「每次随机」')
-          .fontSize(10)
-          .fontColor(this.c().warn)
-          .width('100%')
-      }
-
-      WaterFlow() {
-        ForEach(this.waterfallShownTasks(), (task: BridgeTask, index: number) => {
-          FlowItem() {
-            if (this.waterfallTaskActive(task)) {
-              this.WaterfallPendingCard(task, index)
-            } else {
-              this.WaterfallResultCard(task, index)
+        .width('100%')
+        .padding(20)
+        .backgroundColor(this.c().card)
+        .borderRadius(18)
+        .border({ width: 1, color: this.c().border })
+        .alignItems(HorizontalAlign.Center)
+      } else {
+        WaterFlow() {
+          ForEach(this.waterfallShownTasks(), (task: BridgeTask, index: number) => {
+            FlowItem() {
+              if (this.waterfallTaskActive(task)) {
+                this.WaterfallPendingCard(task, index)
+              } else {
+                this.WaterfallResultCard(task, index)
+              }
             }
-          }
-          .width('100%')
-        }, (task: BridgeTask, index: number) => `${task.id}:${task.state}:${task.percent}:${task.outputRefs.length}:${index}`)
+            .width('100%')
+          }, (task: BridgeTask, index: number) => `${task.id}:${task.state}:${task.percent}:${task.outputRefs.length}:${index}`)
+        }
+        .columnsTemplate('1fr 1fr')
+        .columnsGap(8)
+        .rowsGap(8)
+        .layoutWeight(1)
+        .width('100%')
+        .onScrollIndex((first: number, last: number) => {
+          this.waterfallLastVisible = last;
+        })
       }
-      .columnsTemplate('1fr 1fr')
-      .columnsGap(8)
-      .rowsGap(8)
-      .layoutWeight(1)
-      .width('100%')
-      .onScrollIndex((first: number, last: number) => {
-        this.waterfallLastVisible = last;
-      })
     }
     .width('100%')
     .layoutWeight(1)
-    .padding({ left: 4, right: 4, top: 6, bottom: 84 })
+    .padding({ left: 14, right: 14, top: 8, bottom: 84 })
     .alignItems(HorizontalAlign.Start)
   }
 

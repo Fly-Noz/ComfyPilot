@@ -12,9 +12,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.itemsIndexed
@@ -41,6 +43,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.comfypilot.app.task.waterfallPathOf
 import com.comfypilot.app.ui.theme.GhostButton
+import com.comfypilot.app.ui.theme.GlassCard
+import com.comfypilot.app.ui.theme.GradientButton
 import com.comfypilot.app.ui.theme.Spectrum
 import com.comfypilot.app.ui.theme.SpectrumMono
 import com.comfypilot.app.ui.theme.SpectrumPill
@@ -184,115 +188,175 @@ fun WaterfallPane(
         }
     }
 
+    val runningCount = active.count { it.state is TaskState.Running || it.state is TaskState.Submitting }
+    val queuedCount = active.count { it.state is TaskState.Queued }
+    val queueText = when {
+        active.isNotEmpty() -> "运行 $runningCount · 排队 $queuedCount"
+        shownTasks.isEmpty() -> if (clearedAtMs > 0L) "已清空，等下一张" else "还没有提交"
+        else -> "队列空闲"
+    }
+
     Column(modifier = Modifier.fillMaxSize()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 18.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        GlassCard(
+            modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp),
+            padding = PaddingValues(14.dp),
         ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "已出 $doneCount 张",
-                    color = c.text,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Medium,
-                )
-                Text(
-                    text = when {
-                        active.isNotEmpty() -> "队列 ${active.count { it.state is TaskState.Running || it.state is TaskState.Submitting }} 跑 · " +
-                            "${active.count { it.state is TaskState.Queued }} 待"
-                        shownTasks.isEmpty() -> if (clearedAtMs > 0L) "已清空，等下一张" else "还没有提交"
-                        else -> "队列空闲"
-                    },
-                    color = c.textDim,
-                    fontSize = 9.5.sp,
-                    fontFamily = SpectrumMono,
-                )
-            }
-            GhostButton(
-                text = if (auto) "停止" else "开始",
-                onClick = {
-                    error = null
-                    onAutoChange(!auto)
-                },
-                selected = auto,
-                height = 38.dp,
-            )
-        }
-
-        // 第二行：清空已经出过的图 / 撤掉在跑的。有内容时才显出意义，一直留着也不占多少地方。
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 18.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            GhostButton(
-                text = "清空图",
-                onClick = { clearedAtMs = System.currentTimeMillis() },
-                enabled = shownTasks.any { !it.isActive },
-                height = 34.dp,
-            )
-            GhostButton(
-                text = "取消排队",
-                onClick = { active.mapNotNull { it.promptId }.forEach(onCancel) },
-                enabled = active.isNotEmpty(),
-                height = 34.dp,
-            )
-            Spacer(Modifier.weight(1f))
-            if (droppedCount > 0) {
-                Text(
-                    text = "已跳过 $droppedCount 张失败",
-                    color = c.textDim,
-                    fontSize = 9.5.sp,
-                    fontFamily = SpectrumMono,
-                )
-            }
-        }
-
-        if (deterministicSeed) {
-            Text(
-                text = "种子已设成「固定」，连跑会出重复图；在输入页把种子改回「每次随机」",
-                color = c.warn,
-                fontSize = 10.sp,
-                lineHeight = 14.sp,
-                modifier = Modifier.padding(horizontal = 18.dp, vertical = 2.dp),
-            )
-        }
-        error?.let { message ->
-            Text(
-                text = message,
-                color = c.err,
-                fontSize = 10.sp,
-                lineHeight = 14.sp,
-                modifier = Modifier.padding(horizontal = 18.dp, vertical = 2.dp),
-            )
-        }
-        LazyVerticalStaggeredGrid(
-            columns = StaggeredGridCells.Fixed(2),
-            state = gridState,
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f),
-            contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 4.dp, bottom = 14.dp),
-            verticalItemSpacing = 8.dp,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            itemsIndexed(visibleTasks, key = { _, task -> task.id }) { localIndex, task ->
-                val index = offset + localIndex + 1
-                when {
-                    task.isActive -> PendingCard(task = task, index = index)
-                    else -> ResultCard(
-                        task = task,
-                        index = index,
-                        baseUrl = baseUrl,
-                        ratio = { url -> sizes[url] },
-                        onMeasured = { url, ratio -> sizes = sizes + (url to ratio) },
-                        onOpen = { viewing = task },
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(7.dp),
+                    ) {
+                        Text(
+                            text = "本次产出",
+                            color = c.text,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        SpectrumPill(
+                            text = if (auto) "自动提交中" else "已停止",
+                            tone = if (auto) PillTone.Ok else PillTone.Neutral,
+                        )
+                    }
+                    Text(
+                        text = "已出 $doneCount 张 · $queueText",
+                        color = c.textDim,
+                        fontSize = 10.sp,
+                        fontFamily = SpectrumMono,
+                        modifier = Modifier.padding(top = 4.dp),
                     )
+                }
+                if (auto) {
+                    GhostButton(
+                        text = "停止",
+                        onClick = {
+                            error = null
+                            onAutoChange(false)
+                        },
+                        selected = true,
+                        height = 40.dp,
+                    )
+                } else {
+                    GradientButton(
+                        text = "开始",
+                        onClick = {
+                            error = null
+                            onAutoChange(true)
+                        },
+                        height = 40.dp,
+                        modifier = Modifier.width(92.dp),
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                GhostButton(
+                    text = "清空图",
+                    onClick = { clearedAtMs = System.currentTimeMillis() },
+                    enabled = shownTasks.any { !it.isActive },
+                    height = 32.dp,
+                )
+                GhostButton(
+                    text = "取消排队",
+                    onClick = { active.mapNotNull { it.promptId }.forEach(onCancel) },
+                    enabled = active.isNotEmpty(),
+                    height = 32.dp,
+                )
+                Spacer(Modifier.weight(1f))
+                if (droppedCount > 0) {
+                    Text(
+                        text = "已跳过 $droppedCount",
+                        color = c.textDim,
+                        fontSize = 9.5.sp,
+                        fontFamily = SpectrumMono,
+                    )
+                }
+            }
+
+            if (deterministicSeed) {
+                Text(
+                    text = "种子已设成「固定」，连跑会出重复图；请把种子改回「每次随机」",
+                    color = c.warn,
+                    fontSize = 10.sp,
+                    lineHeight = 14.sp,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+            }
+            error?.let { message ->
+                Text(
+                    text = message,
+                    color = c.err,
+                    fontSize = 10.sp,
+                    lineHeight = 14.sp,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+            }
+        }
+
+        if (shownTasks.isEmpty()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .padding(horizontal = 18.dp, vertical = 10.dp),
+                contentAlignment = Alignment.TopCenter,
+            ) {
+                GlassCard(padding = PaddingValues(20.dp)) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Text(
+                            text = if (clearedAtMs > 0L) "已清空本次结果" else "还没有提交",
+                            color = c.text,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Medium,
+                        )
+                        Text(
+                            text = "点「开始」后自动保持最多 3 个未完成的任务。\n滑到上方会暂停补提交，回到末尾继续。",
+                            color = c.textDim,
+                            fontSize = 10.5.sp,
+                            lineHeight = 16.sp,
+                            modifier = Modifier.padding(top = 6.dp),
+                        )
+                        Spacer(Modifier.height(4.dp))
+                    }
+                }
+            }
+        } else {
+            LazyVerticalStaggeredGrid(
+                columns = StaggeredGridCells.Fixed(2),
+                state = gridState,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 4.dp, bottom = 14.dp),
+                verticalItemSpacing = 8.dp,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                itemsIndexed(visibleTasks, key = { _, task -> task.id }) { localIndex, task ->
+                    val index = offset + localIndex + 1
+                    when {
+                        task.isActive -> PendingCard(task = task, index = index)
+                        else -> ResultCard(
+                            task = task,
+                            index = index,
+                            baseUrl = baseUrl,
+                            ratio = { url -> sizes[url] },
+                            onMeasured = { url, ratio -> sizes = sizes + (url to ratio) },
+                            onOpen = { viewing = task },
+                        )
+                    }
                 }
             }
         }

@@ -53,59 +53,91 @@ struct WaterfallPane: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .center) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("已出 \(doneCount) 张")
-                        .font(.system(size: 13, weight: .medium))
-                        .foregroundStyle(palette.text)
-                    Text(statusLine)
-                        .font(.system(size: 9.5, design: .monospaced))
-                        .foregroundStyle(palette.textDim)
+            GlassCard(palette: palette, padding: 14) {
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(alignment: .center, spacing: 10) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            HStack(spacing: 7) {
+                                Text("本次产出")
+                                    .font(.system(size: 15, weight: .semibold))
+                                    .foregroundStyle(palette.text)
+                                SpectrumPill(
+                                    text: auto ? "自动提交中" : "已停止",
+                                    palette: palette,
+                                    tone: auto ? .ok : .neutral
+                                )
+                            }
+                            Text("已出 \(doneCount) 张 · \(statusLine)")
+                                .font(.system(size: 9.5, design: .monospaced))
+                                .foregroundStyle(palette.textDim)
+                        }
+                        Spacer(minLength: 0)
+                        if auto {
+                            GhostButton(
+                                title: "停止",
+                                palette: palette,
+                                height: 40,
+                                selected: true
+                            ) {
+                                error = ""
+                                auto = false
+                            }
+                        } else {
+                            GradientButton(
+                                title: "开始",
+                                palette: palette,
+                                height: 40,
+                                expand: false
+                            ) {
+                                error = ""
+                                auto = true
+                            }
+                            .frame(width: 92)
+                        }
+                    }
+                    HStack(spacing: 6) {
+                        GhostButton(
+                            title: "清空图",
+                            palette: palette,
+                            height: 32,
+                            enabled: shownTasks.contains { !$0.isActive }
+                        ) {
+                            clearedAtMs = Int64(Date().timeIntervalSince1970 * 1000)
+                        }
+                        GhostButton(
+                            title: "取消排队",
+                            palette: palette,
+                            height: 32,
+                            enabled: !activeTasks.isEmpty
+                        ) {
+                            activeTasks.forEach { store.cancel($0) }
+                        }
+                    }
+                    if !error.isEmpty {
+                        Text(error)
+                            .font(.system(size: 10.5))
+                            .foregroundStyle(palette.err)
+                    }
+                    if store.snapshot.isConnected && store.workflowView?.canSubmit != true {
+                        Text("工作流还没有就绪，暂时不能自动提交")
+                            .font(.system(size: 10.5))
+                            .foregroundStyle(palette.warn)
+                    }
                 }
-                Spacer(minLength: 0)
-                GhostButton(
-                    title: auto ? "停止" : "开始",
-                    palette: palette,
-                    height: 38,
-                    selected: auto
-                ) {
-                    error = ""
-                    auto.toggle()
-                }
-            }
-            HStack(spacing: 8) {
-                GhostButton(
-                    title: "清空图",
-                    palette: palette,
-                    height: 34,
-                    enabled: shownTasks.contains { !$0.isActive }
-                ) {
-                    clearedAtMs = Int64(Date().timeIntervalSince1970 * 1000)
-                }
-                GhostButton(
-                    title: "取消排队",
-                    palette: palette,
-                    height: 34,
-                    enabled: !activeTasks.isEmpty
-                ) {
-                    activeTasks.forEach { store.cancel($0) }
-                }
-            }
-            if !error.isEmpty {
-                Text(error)
-                    .font(.system(size: 10.5))
-                    .foregroundStyle(palette.err)
-            }
-            if store.snapshot.isConnected && store.workflowView?.canSubmit != true {
-                Text("工作流还没有就绪，暂时不能自动提交")
-                    .font(.system(size: 10.5))
-                    .foregroundStyle(palette.warn)
             }
             if shownTasks.isEmpty {
-                Text("还没有提交")
-                    .font(.system(size: 11))
-                    .foregroundStyle(palette.textDim)
-                    .frame(maxWidth: .infinity, minHeight: 110)
+                GlassCard(palette: palette, padding: 20) {
+                    VStack(spacing: 6) {
+                        Text(clearedAtMs > 0 ? "已清空本次结果" : "还没有提交")
+                            .font(.system(size: 14, weight: .medium))
+                            .foregroundStyle(palette.text)
+                        Text("点「开始」后自动保持最多 3 个未完成的任务。\n滑到上方会暂停补提交，回到末尾继续。")
+                            .font(.system(size: 10.5))
+                            .multilineTextAlignment(.center)
+                            .foregroundStyle(palette.textDim)
+                    }
+                    .frame(maxWidth: .infinity)
+                }
             } else {
                 HStack(alignment: .top, spacing: 8) {
                     column(indices: shownTasks.indices.filter { $0 % 2 == 0 })
@@ -142,7 +174,7 @@ struct WaterfallPane: View {
 
     private var statusLine: String {
         if activeTasks.isEmpty {
-            return shownTasks.isEmpty ? "还没有提交" : "队列空闲"
+            return "队列空闲"
         }
         let running = activeTasks.filter { $0.state == "Running" || $0.state == "Submitting" }.count
         let queued = activeTasks.filter { $0.state == "Queued" }.count
