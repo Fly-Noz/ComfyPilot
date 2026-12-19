@@ -351,6 +351,20 @@ struct WorkflowDetailScreen: View {
     /// 0 = 输入，1 = 预览，2 = 瀑布流。照 WorkflowDetailScreen.kt 的 SpectrumTabs。
     @State private var tab = LaunchOptions.detailTab
     @State private var waterfallAuto = false
+    /// 本次生成张数 / 剩余可提交张数；0 表示不限。放在详情页这层，切页签不丢。
+    @State private var waterfallTarget = 10
+    @State private var waterfallRemaining = 10
+
+    /// 有种子字段被设成「固定」：连跑会出重复图，瀑布流页给出提示。
+    private var waterfallDeterministicSeed: Bool {
+        guard let view = store.workflowView else { return false }
+        return view.nodes.contains { node in
+            guard node.reachable, node.enabled else { return false }
+            return node.fields.contains { field in
+                SeedModes.isSeedField(field) && !field.linked && !store.seedEveryRandom(nodeId: node.id)
+            }
+        }
+    }
 
     var body: some View {
         ScreenScaffold(palette: palette) {
@@ -394,7 +408,15 @@ struct WorkflowDetailScreen: View {
                                     WaterfallPane(
                                         palette: palette,
                                         workflowPath: path,
-                                        auto: $waterfallAuto
+                                        auto: $waterfallAuto,
+                                        target: $waterfallTarget,
+                                        remaining: $waterfallRemaining,
+                                        deterministicSeed: waterfallDeterministicSeed,
+                                        onScrollToTail: {
+                                            withAnimation(.easeInOut(duration: 0.25)) {
+                                                proxy.scrollTo("waterfall-tail", anchor: .bottom)
+                                            }
+                                        }
                                     )
                                 }
                             } else if !store.snapshot.workflowError.isEmpty {

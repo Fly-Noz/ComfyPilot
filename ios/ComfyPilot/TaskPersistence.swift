@@ -17,8 +17,8 @@ import Foundation
 final class TaskPersistence {
     static let shared = TaskPersistence()
 
-    /// 与 shared `DEFAULT_RESTORE_LIMIT` 对齐。
-    private let limit = 50
+    /// 与 shared `DEFAULT_RESTORE_LIMIT` 对齐：批量生图会积累较多历史，保留 200 条。
+    private let limit = 200
     /// 递归锁：`persist` 命令（主线程）与备份导出/恢复可能并发碰 `tasks`。
     /// 字典不是线程安全的，同时读写会崩；递归是为了让 handlePersist
     /// 内部调用 flushIfNeeded → flush 时不重复加锁死锁。
@@ -83,8 +83,6 @@ final class TaskPersistence {
 
     func handlePersist(_ task: [String: Any]) {
         guard let id = task["id"] as? String else { return }
-        // 瀑布流任务只活在当前会话，不写 tasks.json，避免顶掉普通任务历史。
-        if WaterfallMark.isPath(task["workflowPath"] as? String) { return }
         lock.lock()
         defer { lock.unlock() }
         ensureLoaded()

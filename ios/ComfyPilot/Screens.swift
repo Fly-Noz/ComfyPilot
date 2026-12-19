@@ -446,7 +446,7 @@ struct TasksScreen: View {
     @State private var sheet: TaskSheet?
 
     private var visibleTasks: [TaskRow] {
-        store.snapshot.tasks.filter { !WaterfallMark.isPath($0.workflowPath) }
+        store.snapshot.tasks
     }
 
     /// 已完成且有产物的任务数：onChange 用它感知「任务跑完了」。
