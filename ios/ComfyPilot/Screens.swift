@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import UniformTypeIdentifiers
 
 /// 导航模型照抄 ComfyPilotApp.kt：没有常驻底栏，全靠页面栈 + 顶栏返回。
@@ -369,6 +370,10 @@ struct ConnectScreen: View {
                     .font(.system(size: 11))
                     .foregroundStyle(palette.textDim)
             }
+            Text("首次连接局域网时，请允许 ComfyPilot 访问「本地网络」；如果之前拒绝过，可在 设置 → ComfyPilot 中重新开启。")
+                .font(.system(size: 11))
+                .lineSpacing(3)
+                .foregroundStyle(palette.textDim)
             Button {
                 withAnimation(.easeOut(duration: 0.24)) { tutorialOpen = true }
             } label: {
@@ -751,6 +756,32 @@ struct SettingsScreen: View {
                                 row("工作流", store.snapshot.workflowName.isEmpty ? "未加载" : store.snapshot.workflowName)
                                 row("服务端", store.snapshot.baseUrl.isEmpty ? "—" : store.snapshot.baseUrl)
                                 row("连接", store.snapshot.isConnected ? "已连接" : "未连接")
+
+                                Divider().overlay(palette.border)
+
+                                Button {
+                                    if let url = URL(string: UIApplication.openSettingsURLString) {
+                                        UIApplication.shared.open(url)
+                                    }
+                                } label: {
+                                    HStack(spacing: 10) {
+                                        VStack(alignment: .leading, spacing: 2) {
+                                            Text("本地网络权限")
+                                                .font(.system(size: 13))
+                                                .foregroundStyle(palette.text)
+                                            Text("局域网连不上时，检查系统设置中的本地网络开关")
+                                                .font(.system(size: 10.5))
+                                                .foregroundStyle(palette.textDim)
+                                        }
+                                        Spacer(minLength: 0)
+                                        Image(systemName: "chevron.right")
+                                            .font(.system(size: 11, weight: .semibold))
+                                            .foregroundStyle(palette.textDim)
+                                    }
+                                    .padding(.vertical, 8)
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityIdentifier("btnLocalNetworkSettings")
                             }
                         }
 

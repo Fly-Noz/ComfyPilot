@@ -26,7 +26,7 @@ struct ConnectTutorialView: View {
              body: "在控制台找到 http://IP:8188，填回本页并点连接。同一 Wi-Fi 选 192.168.x.x；不在同一网络时，电脑和手机都要安装 Tailscale（或 ZeroTier 等）并登录同一账号，再选 100.x 地址。只装一端连不上。",
              image: "TutorialConnectAddress"),
         Step(id: 5, title: "5. 看到工作流列表",
-             body: "手机显示「已连接」，并且能刷新服务器工作流，就成功了。连不上先检查：同一网络、防火墙、地址是否包含 http:// 和 :8188。",
+             body: "手机显示「已连接」，并且能刷新服务器工作流，就成功了。连不上先检查：同一网络、防火墙、地址是否包含 http:// 和 :8188；首次连接时还要允许 ComfyPilot 的「本地网络」权限。",
              image: "TutorialConnectSuccess"),
     ]
 
