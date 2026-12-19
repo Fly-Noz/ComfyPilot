@@ -30,6 +30,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -57,6 +58,7 @@ import com.comfypilot.core.net.PreviewFrame
 import com.comfypilot.core.task.PromptTask
 import com.comfypilot.core.task.TaskState
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /** 队列窗口：1 个在跑 + 2 个排队，等于最多 3 个未完成任务。 */
 private const val WINDOW_SIZE = 3
@@ -132,6 +134,9 @@ fun WaterfallPane(
     val doneCount = shownTasks.count { it.isTerminal && it.outputs.any { out -> isImageFile(out.filename) } }
 
     var sizes by remember { mutableStateOf<Map<String, Float>>(emptyMap()) }
+    // 每个运行中任务保留最后一帧：采样帧优先给当前命中 promptId 的任务，
+    // 其他任务继续显示自己上一帧，不退回“等待采样”。
+    var lastPreviews by remember { mutableStateOf<Map<String, PreviewFrame>>(emptyMap()) }
     var error by remember { mutableStateOf<String?>(null) }
     var viewing by remember { mutableStateOf<PromptTask?>(null) }
 
@@ -139,7 +144,22 @@ fun WaterfallPane(
     val autoChangeRef = rememberUpdatedState(onAutoChange)
     val stateRef = rememberUpdatedState(state)
 
+    LaunchedEffect(preview, sessionTasks.size, inFlight) {
+        val frame = preview ?: return@LaunchedEffect
+        val targetId = frame.promptId ?: active.firstOrNull {
+            it.promptId != null && (it.state is TaskState.Running || it.state is TaskState.Submitting)
+        }?.promptId
+        if (targetId != null && sessionTasks.any { it.promptId == targetId }) {
+            lastPreviews = lastPreviews + (targetId to frame)
+        }
+        val validIds = active.mapNotNull { it.promptId }.toSet()
+        if (lastPreviews.keys.any { it !in validIds }) {
+            lastPreviews = lastPreviews.filterKeys { it in validIds }
+        }
+    }
+
     val gridState = rememberLazyStaggeredGridState()
+    val scope = rememberCoroutineScope()
     val layout by remember { derivedStateOf { gridState.layoutInfo } }
     // 最新一张离视野有多少张：用户停在上面看旧图时，这个值会变大。
     val tailDistance = (layout.totalItemsCount - 1) - (layout.visibleItemsInfo.lastOrNull()?.index ?: -1)
@@ -156,7 +176,7 @@ fun WaterfallPane(
             submitGate = false
         }
     }
-    LaunchedEffect(auto, nearTail, inFlight, sessionTasks.size, target, remaining) {
+    LaunchedEffect(auto, nearTail, inFlight, sessionTasks.size, target, remaining, submitGate) {
         if (!auto || !nearTail || submitGate) return@LaunchedEffect
         if (inFlight >= WINDOW_SIZE) return@LaunchedEffect
         if (target > 0 && remaining <= 0) {
@@ -281,6 +301,9 @@ fun WaterfallPane(
                             error = null
                             if (!auto && target > 0 && remaining <= 0) {
                                 onRemainingChange(target)
+                            }
+                            if (!nearTail && visibleTasks.isNotEmpty()) {
+                                scope.launch { gridState.animateScrollToItem(visibleTasks.lastIndex) }
                             }
                             onAutoChange(true)
                         },
@@ -412,7 +435,12 @@ fun WaterfallPane(
                 itemsIndexed(visibleTasks, key = { _, task -> task.id }) { localIndex, task ->
                     val index = offset + localIndex + 1
                     when {
-                        task.isActive -> PendingCard(task = task, index = index, preview = preview)
+                        task.isActive -> PendingCard(
+                            task = task,
+                            index = index,
+                            preview = preview?.takeIf { it.promptId == null || it.promptId == task.promptId }
+                                ?: task.promptId?.let { lastPreviews[it] },
+                        )
                         else -> ResultCard(
                             task = task,
                             index = index,

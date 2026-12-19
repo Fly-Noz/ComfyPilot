@@ -387,6 +387,7 @@ struct Index {
   private waterfallTimer: number = -1;
   private waterfallLastSubmitAt: number = 0;
   private waterfallResumeOnShow: boolean = false;
+  private waterfallPreviewCache: Map<string, image.PixelMap> = new Map();
   @State catalog: BridgeCatalog = emptyCatalog();
   @State workflow: BridgeWorkflow = emptyWorkflow();
   @State selectedPath: string = '';
@@ -1308,6 +1309,7 @@ struct Index {
     this.wsLastFrameAtMs = state.wsLastFrameAtMs ?? 0;
     this.network = state.validated ? `${state.network}（已验证）` : state.network;
     this.tasks = state.tasks;
+    this.pruneWaterfallPreviewCache();
     // 冷启动/重启后 tasks 里会带回历史终态任务；不先标记的话，切后台会把它们
     // 当成"新完成"重新弹一遍通知。
     if (!this.notificationSeeded) {
@@ -1614,6 +1616,62 @@ struct Index {
     });
   }
 
+  private isWaterfallPreviewCached(pixel: image.PixelMap): boolean {
+    let found: boolean = false;
+    this.waterfallPreviewCache.forEach((cached: image.PixelMap) => {
+      if (cached === pixel) {
+        found = true;
+      }
+    });
+    return found;
+  }
+
+  private rememberWaterfallPreview(promptId: string, pixel: image.PixelMap, previousLive: image.PixelMap | null): void {
+    const oldCache = this.waterfallPreviewCache.get(promptId);
+    this.waterfallPreviewCache.set(promptId, pixel);
+    if (oldCache !== undefined && oldCache !== pixel && oldCache !== previousLive) {
+      oldCache.release().catch(() => {});
+    }
+  }
+
+  private pruneWaterfallPreviewCache(): void {
+    const activeIds: Set<string> = new Set();
+    for (let i = 0; i < this.tasks.length; i++) {
+      const task = this.tasks[i];
+      if (task.promptId !== null && isWaterfallPath(task.workflowPath) &&
+        (task.state === 'Submitting' || task.state === 'Running' || task.state === 'Queued')) {
+        activeIds.add(task.promptId);
+      }
+    }
+    const keys: string[] = Array.from(this.waterfallPreviewCache.keys());
+    for (let i = 0; i < keys.length; i++) {
+      if (activeIds.has(keys[i])) {
+        continue;
+      }
+      const pixel = this.waterfallPreviewCache.get(keys[i]);
+      this.waterfallPreviewCache.delete(keys[i]);
+      if (pixel !== undefined) {
+        if (this.livePreview === pixel) {
+          this.livePreview = null;
+        }
+        pixel.release().catch(() => {});
+      }
+    }
+  }
+
+  private waterfallPreviewFor(task: BridgeTask): image.PixelMap | null {
+    if (task.promptId !== null) {
+      const cached = this.waterfallPreviewCache.get(task.promptId);
+      if (cached !== undefined) {
+        return cached;
+      }
+    }
+    if (this.livePreview !== null && this.waterfallPreviewMatches(task)) {
+      return this.livePreview;
+    }
+    return null;
+  }
+
   private async loadLivePreview(seq: number): Promise<void> {
     try {
       const raw = this.bridge.preview();
@@ -1639,7 +1697,24 @@ struct Index {
         const old = this.livePreview;
         this.livePreview = pixel;
         this.livePreviewFailed = false;
-        if (old !== null) {
+        const meta = this.livePreviewMeta;
+        let waterfallPromptId: string = '';
+        for (let i = 0; i < this.tasks.length; i++) {
+          const task = this.tasks[i];
+          if (task.promptId === null || !isWaterfallPath(task.workflowPath) ||
+            (task.state !== 'Submitting' && task.state !== 'Running' && task.state !== 'Queued')) {
+            continue;
+          }
+          if ((meta !== null && meta.promptId === task.promptId) ||
+            (meta === null && task.state === 'Running')) {
+            waterfallPromptId = task.promptId;
+            break;
+          }
+        }
+        if (waterfallPromptId.length > 0) {
+          this.rememberWaterfallPreview(waterfallPromptId, pixel, old);
+        }
+        if (old !== null && old !== pixel && !this.isWaterfallPreviewCached(old)) {
           old.release().catch(() => {});
         }
       } finally {
@@ -1661,6 +1736,14 @@ struct Index {
     this.livePreviewFailed = false;
     const old = this.livePreview;
     this.livePreview = null;
+    const keys: string[] = Array.from(this.waterfallPreviewCache.keys());
+    for (let i = 0; i < keys.length; i++) {
+      const cached = this.waterfallPreviewCache.get(keys[i]);
+      this.waterfallPreviewCache.delete(keys[i]);
+      if (cached !== undefined && cached !== old) {
+        cached.release().catch(() => {});
+      }
+    }
     if (old !== null) {
       old.release().catch(() => {});
     }
@@ -6347,8 +6430,8 @@ struct Index {
   WaterfallPendingCard(task: BridgeTask, index: number) {
     Column({ space: 6 }) {
       Stack({ alignContent: Alignment.Center }) {
-        if (this.livePreview !== null && this.waterfallPreviewMatches(task)) {
-          Image(this.livePreview as image.PixelMap)
+        if (this.waterfallPreviewFor(task) !== null) {
+          Image(this.waterfallPreviewFor(task) as image.PixelMap)
             .width('100%')
             .height('100%')
             .objectFit(ImageFit.Cover)
