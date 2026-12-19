@@ -99,15 +99,41 @@ class ReconcileFlowTest {
     }
 
     @Test
-    fun missingFromQueueAndHistoryBecomesUnknownNotFailed() {
+    fun missingFromQueueAndHistoryBecomesUnknownAfterGrace() {
         val harness = recovering()
 
         harness.httpOk(RequestTag.Queue, """{"queue_running":[],"queue_pending":[]}""")
         harness.httpOk(RequestTag.History("p1"), "{}")
 
+        repeat(2) {
+            advanceToNextRetry(harness)
+            harness.httpOk(RequestTag.History("p1"), "{}")
+        }
+
         val task = harness.state.tasks.getValue("p1")
         assertIs<TaskState.Unknown>(task.state)
         assertTrue(harness.notices.any { it is UserNotice.TaskLost })
+    }
+
+    @Test
+    fun historyAppearingDuringGraceCompletesTask() {
+        val harness = recovering()
+
+        harness.httpOk(RequestTag.Queue, """{"queue_running":[],"queue_pending":[]}""")
+        harness.httpOk(RequestTag.History("p1"), "{}")
+        assertIs<SessionPhase.Recovering>(harness.state.phase)
+
+        advanceToNextRetry(harness)
+        harness.httpOk(
+            RequestTag.History("p1"),
+            """{"p1":{"status":{"status_str":"success","completed":true,"messages":[]},
+            "outputs":{"9":{"images":[{"filename":"ComfyUI_0001.png","subfolder":"","type":"output"}]}}}}""",
+        )
+
+        val task = harness.state.tasks.getValue("p1")
+        assertIs<TaskState.Completed>(task.state)
+        assertEquals("ComfyUI_0001.png", task.outputs.single().filename)
+        assertIs<SessionPhase.Connected>(harness.state.phase)
     }
 
     @Test

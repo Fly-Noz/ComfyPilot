@@ -100,11 +100,36 @@ class ReconcilePolicyTest {
     }
 
     @Test
-    fun missingFromBothMeansLost() {
-        val outcome = ReconcilePolicy.decide(
+    fun missingFromBothWaitsForHistoryLandingBeforeLost() {
+        val retry = ReconcilePolicy.decide(
             HistoryProbe.Readable(null), queue = QueueSnapshot(), promptId = "p1",
             attempts = 1, elapsedMs = 100, budget = budget,
         )
-        assertIs<ReconcileOutcome.Lost>(outcome)
+        assertEquals(600L, assertIs<ReconcileOutcome.Retry>(retry).delayMs)
+
+        val lost = ReconcilePolicy.decide(
+            HistoryProbe.Readable(null), queue = QueueSnapshot(), promptId = "p1",
+            attempts = 3, elapsedMs = 2_000, budget = budget,
+        )
+        assertIs<ReconcileOutcome.Lost>(lost)
+    }
+
+    @Test
+    fun completedWithoutOutputsWaitsForOutputsToLand() {
+        val entry = HistoryEntry(
+            outputs = emptyMap(),
+            status = com.comfypilot.core.api.HistoryStatus(completed = true),
+        )
+        val retry = ReconcilePolicy.decide(
+            HistoryProbe.Readable(entry), queue = null, promptId = "p1",
+            attempts = 1, elapsedMs = 100, budget = budget,
+        )
+        assertEquals(600L, assertIs<ReconcileOutcome.Retry>(retry).delayMs)
+
+        val completed = ReconcilePolicy.decide(
+            HistoryProbe.Readable(entry), queue = null, promptId = "p1",
+            attempts = 3, elapsedMs = 2_000, budget = budget,
+        )
+        assertEquals(emptyList(), assertIs<ReconcileOutcome.Completed>(completed).outputs)
     }
 }

@@ -96,7 +96,7 @@ class CompletionVerifyTest {
     }
 
     @Test
-    fun emptyHistoryAndAbsentQueueMarksUnknownOnlyAfterQueueSnapshot() {
+    fun emptyHistoryAndAbsentQueueMarksUnknownAfterGraceRetries() {
         val h = Harness()
         val lease = h.runningTask()
         h.ws(lease, """{"type":"executing","data":{"prompt_id":"p1","node":null}}""")
@@ -106,9 +106,55 @@ class CompletionVerifyTest {
         assertIs<TaskState.Running>(h.state.tasks.getValue("p1").state)
 
         h.httpOk(RequestTag.Queue, """{"queue_running":[],"queue_pending":[]}""")
+        assertIs<TaskState.Running>(h.state.tasks.getValue("p1").state)
 
+        // 刚出队、history 还没落盘：允许两次短补查
+        repeat(2) {
+            h.advance(600)
+            h.send(SessionInput.Tick(h.now))
+            h.httpOk(RequestTag.History("p1"), "{}")
+        }
         assertIs<TaskState.Unknown>(h.state.tasks.getValue("p1").state)
         assertTrue(h.notices.any { it is UserNotice.TaskLost })
+    }
+
+    @Test
+    fun historyLandingDuringGraceCompletesTask() {
+        val h = Harness()
+        val lease = h.runningTask()
+        h.ws(lease, """{"type":"executing","data":{"prompt_id":"p1","node":null}}""")
+
+        h.httpOk(RequestTag.History("p1"), "{}")
+        h.httpOk(RequestTag.Queue, """{"queue_running":[],"queue_pending":[]}""")
+        h.advance(600)
+        h.send(SessionInput.Tick(h.now))
+        h.httpOk(RequestTag.History("p1"), successHistory)
+
+        val task = h.state.tasks.getValue("p1")
+        assertEquals(TaskState.Completed, task.state)
+        assertEquals("ComfyPilot_mock_p1.png", task.outputs.single().filename)
+        assertIs<SessionPhase.Connected>(h.state.phase)
+    }
+
+    @Test
+    fun completedWithoutOutputsRetriesUntilOutputsAppear() {
+        val h = Harness()
+        val lease = h.runningTask()
+        h.ws(lease, """{"type":"executing","data":{"prompt_id":"p1","node":null}}""")
+        h.httpOk(
+            RequestTag.History("p1"),
+            """{"p1":{"outputs":{},"status":{"status_str":"success","completed":true,"messages":[]}}}""",
+        )
+        assertEquals(TaskState.Running, h.state.tasks.getValue("p1").state)
+        assertIs<SessionPhase.Recovering>(h.state.phase)
+
+        h.advance(600)
+        h.send(SessionInput.Tick(h.now))
+        h.httpOk(RequestTag.History("p1"), successHistory)
+
+        assertEquals(TaskState.Completed, h.state.tasks.getValue("p1").state)
+        assertEquals("ComfyPilot_mock_p1.png", h.state.tasks.getValue("p1").outputs.single().filename)
+        assertIs<SessionPhase.Connected>(h.state.phase)
     }
 
     @Test

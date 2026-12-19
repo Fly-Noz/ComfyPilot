@@ -39,6 +39,14 @@ sealed interface ReconcileOutcome {
 
 object ReconcilePolicy {
     /**
+     * ComfyUI 完成时会先把 prompt 从 /queue 移出，再写入 /history；这中间两边都查不到。
+     * 同理，status.completed 先置位、outputs 后写入也会有一个短暂窗口。
+     * 给这两类“即将落盘”的状态两个短重试，避免刚成功就被判丢失或空输出。
+     */
+    private const val HISTORY_LANDING_GRACE_ATTEMPTS = 2
+    private const val HISTORY_LANDING_RETRY_MS = 600L
+
+    /**
      * 三分类 + 一个必须补的第四类：
      *  1. 不可读               -> 预算内退避重试
      *  2. 可读且含输出         -> 完成
@@ -62,24 +70,50 @@ object ReconcilePolicy {
             }
         }
 
-        is HistoryProbe.Readable -> classify(probe.entry, queue, promptId)
+        is HistoryProbe.Readable -> classify(probe.entry, queue, promptId, attempts)
     }
 
-    private fun classify(entry: HistoryEntry?, queue: QueueSnapshot?, promptId: String): ReconcileOutcome {
-        if (entry == null) return queueOutcome(queue, promptId)
+    private fun classify(
+        entry: HistoryEntry?,
+        queue: QueueSnapshot?,
+        promptId: String,
+        attempts: Int,
+    ): ReconcileOutcome {
+        if (entry == null) return queueOutcome(queue, promptId, attempts)
         if (entry.isError) {
             return ReconcileOutcome.Failed(entry.errorMessages.joinToString("；").ifBlank { "执行失败" })
         }
         if (entry.isInterrupted) return ReconcileOutcome.Interrupted
-        if (entry.isSuccess) return ReconcileOutcome.Completed(entry.extractOutputs())
+        if (entry.isSuccess) {
+            val outputs = entry.extractOutputs()
+            // completed 先到、outputs 后写：短暂补查；仍为空才接受“本次没有输出”。
+            if (outputs.isEmpty() && attempts <= HISTORY_LANDING_GRACE_ATTEMPTS) {
+                return ReconcileOutcome.Retry(
+                    delayMs = HISTORY_LANDING_RETRY_MS,
+                    reason = "等待 outputs 写入 /history",
+                )
+            }
+            return ReconcileOutcome.Completed(outputs)
+        }
         // 可读、无输出、无 error：必须借助 /queue 才能区分"还在跑"与"丢了"
-        return queueOutcome(queue, promptId)
+        return queueOutcome(queue, promptId, attempts)
     }
 
-    private fun queueOutcome(queue: QueueSnapshot?, promptId: String): ReconcileOutcome {
+    private fun queueOutcome(
+        queue: QueueSnapshot?,
+        promptId: String,
+        attempts: Int,
+    ): ReconcileOutcome {
         if (queue == null) return ReconcileOutcome.Retry(delayMs = 0, reason = "等待 /queue 快照")
         if (queue.contains(promptId)) {
             return ReconcileOutcome.StillActive(running = queue.running.any { it.promptId == promptId })
+        }
+        // ComfyUI 刚出队但 /history 还没落盘：先补查两次，再判丢失。
+        if (attempts <= HISTORY_LANDING_GRACE_ATTEMPTS) {
+            return ReconcileOutcome.Retry(
+                delayMs = HISTORY_LANDING_RETRY_MS,
+                reason = "等待 /history 落盘",
+            )
         }
         return ReconcileOutcome.Lost
     }

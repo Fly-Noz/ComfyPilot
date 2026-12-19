@@ -60,6 +60,11 @@ class SessionHostRestoreTest {
         val queue = assertNotNull(driver.httpCommand("/queue"))
         driver.deliver("""{"t":"http.result","id":${(queue["id"] as JsonPrimitive).content},"status":200,"body":"{\"queue_running\":[],\"queue_pending\":[]}"}""")
         driver.deliver("""{"t":"http.result","id":${(history["id"] as JsonPrimitive).content},"status":200,"body":"{}"}""")
+        repeat(2) {
+            driver.pump(600)
+            val retry = assertNotNull(driver.httpCommand("/history/p1"))
+            driver.deliver("""{"t":"http.result","id":${(retry["id"] as JsonPrimitive).content},"status":200,"body":"{}"}""")
+        }
 
         assertEquals("Unknown", driver.taskState("p1"))
         assertTrue("task_lost" in driver.notices(), "任务丢了要说出来，实际通知：${driver.notices()}")

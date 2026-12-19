@@ -1178,14 +1178,21 @@ class SessionReducer(
         val entry = probe.entry ?: return ReduceResult(state)
         val effects = mutableListOf<SessionEffect>()
         return when {
-            entry.isSuccess -> finishSlot(
-                state,
-                promptId,
-                TaskState.Completed,
-                entry.extractOutputs(),
-                now,
-                effects,
-            )
+            entry.isSuccess -> {
+                val outputs = entry.extractOutputs()
+                if (outputs.isEmpty()) {
+                    // completed 已置位但 outputs 还没写进来：走和 WebSocket 完成提示相同的补查。
+                    return beginVerification(state, promptId, now)
+                }
+                finishSlot(
+                    state,
+                    promptId,
+                    TaskState.Completed,
+                    outputs,
+                    now,
+                    effects,
+                )
+            }
 
             entry.isError -> finishSlot(
                 state,

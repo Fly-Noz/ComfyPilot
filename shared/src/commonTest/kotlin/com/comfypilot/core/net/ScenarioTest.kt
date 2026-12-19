@@ -68,6 +68,13 @@ class ScenarioTest {
 
         harness.httpOk(RequestTag.Queue, """{"queue_running":[],"queue_pending":[]}""")
         harness.httpOk(RequestTag.History("p1"), "{}")
+        repeat(2) {
+            val slot = (harness.state.phase as SessionPhase.Recovering).pending.getValue("p1")
+            val at = requireNotNull(slot.nextAttemptAtMs)
+            harness.advance(at - harness.now)
+            harness.send(SessionInput.Tick(harness.now))
+            harness.httpOk(RequestTag.History("p1"), "{}")
+        }
 
         assertIs<TaskState.Unknown>(harness.state.tasks.getValue("p1").state)
         assertTrue(harness.notices.any { it is UserNotice.TaskLost })
