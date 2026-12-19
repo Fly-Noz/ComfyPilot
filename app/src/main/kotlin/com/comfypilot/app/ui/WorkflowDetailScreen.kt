@@ -145,6 +145,7 @@ import com.comfypilot.app.ui.theme.SpectrumProgress
 import com.comfypilot.app.ui.theme.pressFeedback
 import com.comfypilot.app.ui.theme.SpectrumScaffold
 import com.comfypilot.app.ui.theme.pressFeedback
+import com.comfypilot.app.task.waterfallPathOf
 import com.comfypilot.app.ui.theme.SpectrumTabs
 import com.comfypilot.app.ui.theme.pressFeedback
 import com.comfypilot.app.ui.theme.SpectrumTextField
@@ -504,6 +505,8 @@ private fun DetailBody(
         orderedNodes.filter { it.id !in claimed }
     }
     var tab by remember(document.path) { mutableStateOf(0) }
+    // 瀑布流：自动补提交开关放在详情页这一层，切 tab 再回来还保持；任务本身只活在内存里。
+    var waterfallAuto by remember(document.path) { mutableStateOf(false) }
     var expandedChildGraphs by remember(document.path) { mutableStateOf<Set<String>>(emptySet()) }
     var restExpanded by remember(document.path) { mutableStateOf(false) }
     var hiddenExpanded by remember(document.path) { mutableStateOf(false) }
@@ -914,6 +917,42 @@ private fun DetailBody(
         }
     }
 
+    /**
+     * 瀑布流提交：跟手动提交走同一套构建，只是把任务打上 `waterfall::` 标记。
+     *
+     * 标记让这些任务不进 tasks.json（不顶掉历史）、不串到预览页、不弹完成通知；
+     * 校验提示不弹窗（连跑时没人会去点确认），构建失败直接返回原因给页面显示。
+     */
+    fun submitWaterfall(): String? {
+        val seeded = SeedModeStore.prepareForSubmit(context, overrides, analysis.fields.nodes)
+        if (seeded != overrides) overrides = seeded
+        val decision = WorkflowDecisions.decide(
+            analysis = analysis,
+            overrides = seeded,
+            runToken = UUID.randomUUID().toString().replace("-", "").take(10),
+            forceSubmit = ForceSubmitPrefs.isEnabled(context),
+        )
+        return when (val build = decision.build) {
+            is PromptBuild.Ready -> {
+                onSubmit(build.prompt.toString(), decision.name, waterfallPathOf(document.path))
+                null
+            }
+
+            is PromptBuild.Blocked ->
+                decision.problems.firstOrNull()?.format() ?: (decision.blockReason ?: "工作流还没有就绪")
+        }
+    }
+
+    // 种子字段被设成「固定」时连跑只会出同一张图，页面上提前提醒一句。
+    val waterfallDeterministicSeed = remember(analysis) {
+        analysis.fields.nodes.any { node ->
+            node.reachable && node.enabled && node.fields.any { field ->
+                SeedModeStore.isSeedField(field) && !field.linked &&
+                    !SeedModeStore.isEveryRandom(context, node.id)
+            }
+        }
+    }
+
     val sessionBypassed = state.bypassedNodeIds
     val sessionEnabled = state.enabledNodeIds
     LaunchedEffect(analysis, overrides, enabledGraphOverride, sessionBypassed) {
@@ -1128,7 +1167,7 @@ private fun DetailBody(
 
         Box(modifier = Modifier.padding(horizontal = 18.dp, vertical = 6.dp)) {
             SpectrumTabs(
-                labels = listOf("输入 (${fields.nodes.sumOf { it.fields.size }})", "预览"),
+                labels = listOf("输入 (${fields.nodes.sumOf { it.fields.size }})", "预览", "瀑布流"),
                 selectedIndex = tab,
                 onSelect = { tab = it },
             )
@@ -1225,12 +1264,22 @@ private fun DetailBody(
                     uploadNoticeKey = uploadNoticeKey,
                     uploadNotice = uploadNotice,
                 )
-            } else {
+            } else if (current == 1) {
                 PreviewPane(
                     state = state,
                     workflowPath = document.path,
                     onCancel = onCancel,
                     onTasks = onTasks,
+                )
+            } else {
+                WaterfallPane(
+                    state = state,
+                    workflowPath = document.path,
+                    auto = waterfallAuto,
+                    onAutoChange = { waterfallAuto = it },
+                    deterministicSeed = waterfallDeterministicSeed,
+                    onSubmit = ::submitWaterfall,
+                    onCancel = onCancel,
                 )
             }
         }

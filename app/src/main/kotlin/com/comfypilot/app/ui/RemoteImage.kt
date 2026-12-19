@@ -41,6 +41,8 @@ fun RemoteOutputImage(
     contentScale: ContentScale = ContentScale.Fit,
     /** 传了才可点：预览区用它打开产物弹窗，列表里不传就保持纯展示。 */
     onClick: (() -> Unit)? = null,
+    /** 解码成功后回传原始像素尺寸；瀑布流靠它按真实宽高比排版，避免图到齐后跳一下。 */
+    onLoadedSize: ((width: Int, height: Int) -> Unit)? = null,
 ) {
     var bitmap by remember(url) { mutableStateOf<Bitmap?>(null) }
     var failed by remember(url) { mutableStateOf(false) }
@@ -57,6 +59,9 @@ fun RemoteOutputImage(
         }
         bitmap = decoded
         failed = decoded == null
+        if (decoded != null && onLoadedSize != null) {
+            onLoadedSize(decoded.width, decoded.height)
+        }
     }
 
     Box(

@@ -2,6 +2,7 @@ package com.comfypilot.app.notify
 
 import android.content.Context
 import com.comfypilot.app.SessionHost
+import com.comfypilot.app.task.isWaterfallTask
 import com.comfypilot.core.net.SessionState
 import com.comfypilot.core.task.PromptTask
 import com.comfypilot.core.task.TaskState
@@ -64,7 +65,8 @@ object TaskNotificationBridge {
 
     private fun onState(state: SessionState) {
         val context = appContext ?: return
-        val tasks = state.tasks.values
+        // 瀑布流会话连发几十次，进度/完成通知会刷屏；这类任务从通知链路里整体排除。
+        val tasks = state.tasks.values.filterNot { isWaterfallTask(it) }
 
         // 首次观察到的历史终态不补发横幅，否则每次冷启动都会被旧任务刷屏
         if (finishedSeen.isEmpty()) {
