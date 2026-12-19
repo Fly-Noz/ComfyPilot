@@ -40,6 +40,20 @@ class PreviewFlowTest {
     }
 
     @Test
+    fun `submitting the next task keeps the running preview frame`() {
+        val state = connected(taskState = TaskState.Running).copy(
+            preview = PreviewFrame("p1", "3", byteArrayOf(1, 2), 100),
+        )
+        val result = reducer.reduce(
+            state,
+            SessionInput.SubmitRequested("""{"1":{"class_type":"KSampler","inputs":{}}}""", nowMs = 200),
+        )
+
+        assertEquals("p1", result.state.preview?.promptId)
+        assertEquals(listOf(1.toByte(), 2.toByte()), result.state.preview?.image?.toList())
+    }
+
+    @Test
     fun `preview without metadata uses the only active task`() {
         val state = connected(taskState = TaskState.Running)
         val result = reducer.reduce(

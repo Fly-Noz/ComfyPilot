@@ -947,7 +947,6 @@ class SessionReducer(
             state.copy(
                 tasks = state.tasks + (draftId to draft),
                 nextDraftId = state.nextDraftId + 1,
-                preview = null,
             ),
             listOf(
                 SessionEffect.Persist(draft),
