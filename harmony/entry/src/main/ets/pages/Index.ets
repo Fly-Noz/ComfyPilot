@@ -6329,6 +6329,8 @@ struct Index {
       // onScrollIndex 可能还没来得及把 lastVisible 更新到尾部。
       this.waterfallScroller.scrollToIndex(shown.length - 1, true, ScrollAlign.END);
       this.waterfallLastVisible = shown.length - 1;
+    } else {
+      this.waterfallLastVisible = 0;
     }
     this.waterfallAuto = true;
     if (this.waterfallTimer !== -1) {
@@ -6357,7 +6359,9 @@ struct Index {
       this.stopWaterfallAuto();
       return;
     }
-    const total: number = this.waterfallTasks().length;
+    // onScrollIndex 返回的是当前 WaterFlow 里可见任务的索引；清空图后
+    // 历史任务仍留在 waterfallTasks() 中，不能拿全部历史数量来算尾部距离。
+    const total: number = this.waterfallShownTasks().length;
     if (total - 1 - this.waterfallLastVisible > 10) {
       return;
     }
@@ -6378,6 +6382,9 @@ struct Index {
         this.stopWaterfallAuto();
       }
     }
+    // 这次是在尾部提交的，新卡片会追加到末尾；同步推进尾部索引，
+    // 避免长批次在滚动事件迟到时误判为“离开尾部”。
+    this.waterfallLastVisible = Math.max(this.waterfallLastVisible, total);
   }
 
   private submitWaterfall(): string {
@@ -6593,6 +6600,7 @@ struct Index {
         Row({ space: 6 }) {
           this.GhostAction('清空图', this.waterfallShownTasks().some((task: BridgeTask) => !this.waterfallTaskActive(task)), () => {
             this.waterfallClearedAt = Date.now();
+            this.waterfallLastVisible = 0;
           }, 'waterfall-clear')
           this.GhostAction('取消排队', this.waterfallActiveCount() > 0, () => this.cancelWaterfallQueue(), 'waterfall-cancel')
         }
