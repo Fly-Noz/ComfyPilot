@@ -6645,6 +6645,9 @@ struct Index {
         .alignItems(HorizontalAlign.Center)
       } else {
         WaterFlow({ scroller: this.waterfallScroller }) {
+          // ArkUI ForEach 只有在 key 变化时才用新数据重建条目；任务快照里的
+          // state / percent / outputRefs 都是渲染输入，必须进入 key，否则
+          // 排队→运行→完成的卡片会停留在首次创建时的旧状态。
           ForEach(this.waterfallShownTasks(), (task: BridgeTask, index: number) => {
             FlowItem() {
               if (this.waterfallTaskActive(task)) {
@@ -6654,7 +6657,8 @@ struct Index {
               }
             }
             .width('100%')
-          }, (task: BridgeTask, index: number) => task.id)
+          }, (task: BridgeTask, index: number) =>
+            `${task.id}:${task.state}:${task.percent}:${task.outputRefs.length}:${index}`)
         }
         .columnsTemplate('1fr 1fr')
         .columnsGap(8)
