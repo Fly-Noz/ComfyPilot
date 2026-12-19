@@ -3,6 +3,8 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Android 17 对 targetSdk 37 强制本地网络保护；连接局域网 ComfyUI 需要此权限。 -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
     <!-- Android 9 及以下写公共 Downloads 需要；Android 10+ 走 MediaStore。 -->
     <uses-permission
         android:name="android.permission.WRITE_EXTERNAL_STORAGE"

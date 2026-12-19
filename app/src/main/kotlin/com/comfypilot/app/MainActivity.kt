@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -40,6 +41,26 @@ class MainActivity : ComponentActivity() {
         ActivityResultContracts.RequestPermission(),
     ) { /* 结果在回到前台时统一检查，拒绝也不影响连接 */ }
 
+    private val localNetworkPermission = registerForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        val pending = pendingConnectUrl
+        pendingConnectUrl = null
+        if (granted && pending != null) {
+            startKeepAliveService()
+            viewModel.connect(pending, pendingSilenceMs)
+        } else if (!granted) {
+            Toast.makeText(
+                this,
+                "需要允许 ComfyPilot 访问本地网络，才能连接局域网里的 ComfyUI",
+                Toast.LENGTH_LONG,
+            ).show()
+        }
+    }
+
+    private var pendingConnectUrl: String? = null
+    private var pendingSilenceMs: Long = 0L
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // 全屏铺满，状态栏/导航栏由 ComfyPilotTheme 按深浅色切换图标明暗。
@@ -50,8 +71,7 @@ class MainActivity : ComponentActivity() {
         val initialUrl = intent.getStringExtra(EXTRA_BASE_URL) ?: SessionHost.DEFAULT_BASE_URL
         val silenceMs = intent.getLongExtra(EXTRA_SILENCE_MS, 0L)
         if (savedInstanceState == null && intent.getBooleanExtra(EXTRA_AUTO_CONNECT, false)) {
-            startKeepAliveService()
-            viewModel.connect(initialUrl, silenceMs)
+            connectWithLocalNetworkPermission(initialUrl, silenceMs)
         }
 
         setContent {
@@ -80,8 +100,7 @@ class MainActivity : ComponentActivity() {
                 initialUrl = initialUrl,
                 notice = notice,
                 onConnect = { url ->
-                    startKeepAliveService()
-                    viewModel.connect(url, silenceMs)
+                    connectWithLocalNetworkPermission(url, silenceMs)
                 },
                 onDisconnect = {
                     viewModel.disconnect()
@@ -138,6 +157,23 @@ class MainActivity : ComponentActivity() {
         // 文案交给服务里的 DEFAULT_TEXT：那里会提醒"运行期间不要删除此通知"
         val intent = Intent(this, ComfyForegroundService::class.java)
         ContextCompat.startForegroundService(this, intent)
+    }
+
+    private fun connectWithLocalNetworkPermission(url: String, silenceMs: Long) {
+        // Android 17（API 37）对 targetSdk 37 的应用强制本地网络保护。
+        // 没有这项运行时权限时，HTTP/WebSocket 连接局域网会直接被系统拦截；
+        // 浏览器不受同一规则限制，所以会出现“网页能开、App 连不上”。
+        if (Build.VERSION.SDK_INT < 37 ||
+            ContextCompat.checkSelfPermission(this, "android.permission.ACCESS_LOCAL_NETWORK") ==
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            startKeepAliveService()
+            viewModel.connect(url, silenceMs)
+            return
+        }
+        pendingConnectUrl = url
+        pendingSilenceMs = silenceMs
+        localNetworkPermission.launch("android.permission.ACCESS_LOCAL_NETWORK")
     }
 
     private fun requestNotificationPermissionIfNeeded() {
