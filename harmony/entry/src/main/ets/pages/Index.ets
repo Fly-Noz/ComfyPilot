@@ -686,6 +686,7 @@ struct Index {
   private reopenRequested: boolean = false;
   private scroller: Scroller = new Scroller();
   private catalogScroller: Scroller = new Scroller();
+  private waterfallScroller: Scroller = new Scroller();
   private previewRequestSeq: number = 0;
   /** 已经应用的最新帧序号：只拒绝比已显示的更旧的结果。 */
   private previewAppliedSeq: number = 0;
@@ -6322,6 +6323,13 @@ struct Index {
       this.waterfallRemaining = this.waterfallTarget;
     }
     this.waterfallError = '';
+    const shown = this.waterfallShownTasks();
+    if (shown.length > 0) {
+      // 明确点「开始」时回到最新卡片：历史任务较多或当前停在顶部时，
+      // onScrollIndex 可能还没来得及把 lastVisible 更新到尾部。
+      this.waterfallScroller.scrollToIndex(shown.length - 1, true, ScrollAlign.END);
+      this.waterfallLastVisible = shown.length - 1;
+    }
     this.waterfallAuto = true;
     if (this.waterfallTimer !== -1) {
       return;
@@ -6628,7 +6636,7 @@ struct Index {
         .border({ width: 1, color: this.c().border })
         .alignItems(HorizontalAlign.Center)
       } else {
-        WaterFlow() {
+        WaterFlow({ scroller: this.waterfallScroller }) {
           ForEach(this.waterfallShownTasks(), (task: BridgeTask, index: number) => {
             FlowItem() {
               if (this.waterfallTaskActive(task)) {
