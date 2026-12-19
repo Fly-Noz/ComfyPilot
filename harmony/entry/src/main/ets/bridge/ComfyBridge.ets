@@ -16,6 +16,7 @@ import { common } from '@kit.AbilityKit';
 import { util } from '@kit.ArkTS';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { StoredTask, TaskStorage } from './TaskStorage';
+import { isWaterfallPath } from './WaterfallMark';
 
 /**
  * 鸿蒙侧的宿主循环。
@@ -154,6 +155,7 @@ export interface BridgeState {
 interface PersistPayload {
   id: string;
   state?: string;
+  workflowPath?: string | null;
 }
 
 /** 本地历史任务的恢复结果，用于页面显示"到底有没有落盘"。 */
@@ -605,6 +607,10 @@ export class ComfyBridge {
    */
   private persistTask(task?: PersistPayload): void {
     if (task === undefined || task.id.length === 0) {
+      return;
+    }
+    // 瀑布流任务只活在当前会话，不写入 tasks.json/RDB，避免顶掉普通任务历史。
+    if (isWaterfallPath(task.workflowPath ?? null)) {
       return;
     }
     const payload: string = JSON.stringify(task);

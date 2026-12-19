@@ -38,6 +38,7 @@ import { WeakNetworkPrefs } from '../bridge/WeakNetworkPrefs';
 import { LocalWorkflowItem, LocalWorkflowStore } from '../bridge/LocalWorkflowStore';
 import { BackupManager, BackupRestoreSummary } from '../backup/BackupManager';
 import { SeedPrefs } from '../bridge/SeedPrefs';
+import { isWaterfallPath, waterfallPathOf } from '../bridge/WaterfallMark';
 import { ClientIdStore } from '../bridge/ClientIdStore';
 import { TaskNotifier } from '../notify/TaskNotifier';
 import { emptyServerStats, fetchServerStats, sameServerStats, ServerStats } from '../bridge/ServerStats';
@@ -376,6 +377,13 @@ struct Index {
 
   @State tab: number = 0;
   @State detailTab: number = 0;
+  @State waterfallAuto: boolean = false;
+  @State waterfallError: string = '';
+  @State waterfallClearedAt: number = 0;
+  @State waterfallLastVisible: number = 0;
+  @State waterfallRatios: Record<string, number> = {};
+  private waterfallTimer: number = -1;
+  private waterfallLastSubmitAt: number = 0;
   @State catalog: BridgeCatalog = emptyCatalog();
   @State workflow: BridgeWorkflow = emptyWorkflow();
   @State selectedPath: string = '';
@@ -904,7 +912,7 @@ struct Index {
 
   /** 分段页签的单格宽度：两格 + 中间 3vp 间隔。 */
   private tabItemWidth(): number {
-    return this.tabTrackWidth > 0 ? Math.max(0, (this.tabTrackWidth - 3) / 2) : 0;
+    return this.tabTrackWidth > 0 ? Math.max(0, (this.tabTrackWidth - 6) / 3) : 0;
   }
 
   private tabIndicatorOffset(): number {
@@ -1347,6 +1355,9 @@ struct Index {
     let active: BridgeTask | null = null;
     for (let i = 0; i < this.tasks.length; i++) {
       const task = this.tasks[i];
+      if (isWaterfallPath(task.workflowPath)) {
+        continue;
+      }
       if (task.state === 'Submitting' || task.state === 'Queued' || task.state === 'Running') {
         if (active === null || task.updatedAtMs > active.updatedAtMs) {
           active = task;
@@ -1359,7 +1370,8 @@ struct Index {
   private previewTask(): BridgeTask | null {
     const meta = this.livePreviewMeta;
     if (meta !== null && meta.promptId !== null) {
-      const match = this.tasks.find((task: BridgeTask) => task.promptId === meta.promptId);
+      const match = this.tasks.find((task: BridgeTask) =>
+        task.promptId === meta.promptId && !isWaterfallPath(task.workflowPath));
       if (match !== undefined &&
         (match.state === 'Submitting' || match.state === 'Queued' || match.state === 'Running')) {
         return match;
@@ -2109,6 +2121,8 @@ struct Index {
 
   private disconnect(): void {
     this.cancelEditRefresh();
+    this.stopWaterfallAuto();
+    this.waterfallError = '';
     this.clearLivePreview();
     this.stopStatsPolling();
     this.bridge.stop();
@@ -2202,6 +2216,10 @@ struct Index {
   }
 
   private openWorkflow(path: string, name: string, raw: string = ''): void {
+    this.stopWaterfallAuto();
+    this.waterfallError = '';
+    this.waterfallClearedAt = 0;
+    this.waterfallLastVisible = 0;
     if (!this.running) {
       this.notice = '请先连接 ComfyUI';
       return;
@@ -2277,6 +2295,8 @@ struct Index {
   }
 
   private closeWorkflow(): void {
+    this.stopWaterfallAuto();
+    this.waterfallError = '';
     // 宿主不置空：没有工作流时 AI 仍要能对话、能 open_workflow，只是拿不到节点摘要。
     this.ai.closeWorkflow();
     this.aiOpen = false;
@@ -3383,7 +3403,8 @@ struct Index {
    */
   private updateTaskNotification(): void {
     const active = this.tasks
-      .filter((task: BridgeTask) => !this.isTerminalState(task.state))
+      .filter((task: BridgeTask) =>
+        !isWaterfallPath(task.workflowPath) && !this.isTerminalState(task.state))
       .sort((a: BridgeTask, b: BridgeTask) => b.updatedAtMs - a.updatedAtMs)[0];
     if (active !== undefined) {
       const name = active.name !== null && active.name.length > 0 ? active.name : `任务 ${active.id.substring(0, 8)}`;
@@ -3392,7 +3413,8 @@ struct Index {
       this.notifier.cancelProgress();
     }
     this.tasks.forEach((task: BridgeTask) => {
-      if (!this.isTerminalState(task.state) || this.doneNotified.has(task.id)) {
+      if (isWaterfallPath(task.workflowPath) ||
+        !this.isTerminalState(task.state) || this.doneNotified.has(task.id)) {
         return;
       }
       this.doneNotified.add(task.id);
@@ -3838,18 +3860,27 @@ struct Index {
   /** 进行中：提交中 + 执行中，对应 Android TaskState.Submitting / Running。 */
   private inProgressTasks(): BridgeTask[] {
     return this.tasksNewestFirst(this.tasks.filter((task: BridgeTask) =>
-      task.state === 'Submitting' || task.state === 'Running'));
+      !isWaterfallPath(task.workflowPath) &&
+      (task.state === 'Submitting' || task.state === 'Running')));
   }
 
   /** 排队中：对应 Android TaskState.Queued。 */
   private queuedTasks(): BridgeTask[] {
-    return this.tasksNewestFirst(this.tasks.filter((task: BridgeTask) => task.state === 'Queued'));
+    return this.tasksNewestFirst(this.tasks.filter((task: BridgeTask) =>
+      !isWaterfallPath(task.workflowPath) && task.state === 'Queued'));
   }
 
   /** 已结束：完成 / 失败 / 取消 / 未知；状态胶囊仍分别显示具体状态。 */
   private finishedTasks(): BridgeTask[] {
     return this.tasksNewestFirst(this.tasks.filter((task: BridgeTask) =>
+      !isWaterfallPath(task.workflowPath) &&
       task.state !== 'Submitting' && task.state !== 'Running' && task.state !== 'Queued'));
+  }
+
+  private hasVisibleTasks(): boolean {
+    return this.inProgressTasks().length > 0 ||
+      this.queuedTasks().length > 0 ||
+      this.finishedTasks().length > 0;
   }
 
   /** 状态色：Android PillTone（Ok / Warn / Err / Neutral）到调色板的映射。 */
@@ -5935,7 +5966,7 @@ struct Index {
         .width('100%')
         .scrollBar(BarState.Off)
         .align(Alignment.Top)
-      } else {
+      } else if (this.detailTab === 1) {
         Scroll() {
           Column({ space: 10 }) {
             this.DetailPreview()
@@ -5947,6 +5978,8 @@ struct Index {
         .width('100%')
         .scrollBar(BarState.Off)
         .align(Alignment.Top)
+      } else {
+        this.WaterfallPane()
       }
 
         }
@@ -6078,7 +6111,337 @@ struct Index {
     });
   }
 
-  /** 输入 / 预览 分段控件，对应 Android SpectrumTabs。 */
+  // ---- 瀑布流：会话内连续出图，不写任务历史 ----
+
+  private waterfallTasks(): BridgeTask[] {
+    const marker: string = waterfallPathOf(this.selectedPath);
+    return this.tasks
+      .filter((task: BridgeTask) => task.workflowPath === marker)
+      .sort((left: BridgeTask, right: BridgeTask) => left.createdAtMs - right.createdAtMs);
+  }
+
+  private waterfallTaskActive(task: BridgeTask): boolean {
+    return task.state === 'Submitting' || task.state === 'Queued' || task.state === 'Running';
+  }
+
+  private waterfallShownTasks(): BridgeTask[] {
+    return this.waterfallTasks().filter((task: BridgeTask) => {
+      if (task.state === 'Failed' || task.state === 'Cancelled' || task.state === 'Unknown') {
+        return false;
+      }
+      if (task.state === 'Completed' && task.updatedAtMs <= this.waterfallClearedAt) {
+        return false;
+      }
+      return true;
+    });
+  }
+
+  private waterfallImageUrl(task: BridgeTask): string {
+    for (let i = 0; i < task.outputRefs.length; i++) {
+      const output: BridgeOutput = task.outputRefs[i];
+      if (output.image && this.artifactUrl(output).length > 0) {
+        return this.artifactUrl(output);
+      }
+    }
+    return '';
+  }
+
+  private waterfallActiveCount(): number {
+    return this.waterfallTasks().filter((task: BridgeTask) => this.waterfallTaskActive(task)).length;
+  }
+
+  private waterfallDoneCount(): number {
+    return this.waterfallShownTasks().filter((task: BridgeTask) =>
+      !this.waterfallTaskActive(task) && this.waterfallImageUrl(task).length > 0).length;
+  }
+
+  private waterfallElapsed(task: BridgeTask): string {
+    const end: number = this.waterfallTaskActive(task) ? Date.now() : task.updatedAtMs;
+    const seconds: number = Math.max(0, Math.floor((end - task.createdAtMs) / 1000));
+    const minutes: number = Math.floor(seconds / 60);
+    return minutes > 0 ? `${minutes}:${seconds % 60 < 10 ? '0' : ''}${seconds % 60}` : `${seconds}s`;
+  }
+
+  private waterfallStateLabel(task: BridgeTask): string {
+    if (task.state === 'Submitting') {
+      return '提交中';
+    }
+    if (task.state === 'Queued') {
+      return '排队';
+    }
+    if (task.state === 'Running') {
+      return '采样中';
+    }
+    return '进行中';
+  }
+
+  private waterfallDeterministicSeed(): boolean {
+    for (let i = 0; i < this.view.nodes.length; i++) {
+      const node = this.view.nodes[i];
+      if (!node.reachable || !node.enabled) {
+        continue;
+      }
+      for (let j = 0; j < node.fields.length; j++) {
+        const field = node.fields[j];
+        if (this.isSeedField(field) && !field.linked &&
+          !this.seedPrefs.isEvery(this.selectedPath, node.id)) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  private startWaterfallAuto(): void {
+    if (!this.running) {
+      this.waterfallError = '请先连接 ComfyUI';
+      return;
+    }
+    this.waterfallError = '';
+    this.waterfallAuto = true;
+    if (this.waterfallTimer !== -1) {
+      return;
+    }
+    this.waterfallTimer = setInterval(() => this.tickWaterfallAuto(), 1200);
+    this.tickWaterfallAuto();
+  }
+
+  private stopWaterfallAuto(): void {
+    this.waterfallAuto = false;
+    if (this.waterfallTimer !== -1) {
+      clearInterval(this.waterfallTimer);
+      this.waterfallTimer = -1;
+    }
+  }
+
+  private tickWaterfallAuto(): void {
+    if (!this.waterfallAuto || !this.running || this.detailTab !== 2 || this.selectedPath.length === 0) {
+      return;
+    }
+    if (this.waterfallActiveCount() >= 3) {
+      return;
+    }
+    const total: number = this.waterfallTasks().length;
+    if (total - 1 - this.waterfallLastVisible > 10) {
+      return;
+    }
+    const now: number = Date.now();
+    if (now - this.waterfallLastSubmitAt < 1400) {
+      return;
+    }
+    this.waterfallLastSubmitAt = now;
+    const message: string = this.submitWaterfall();
+    if (message.length > 0) {
+      this.waterfallError = message;
+      this.stopWaterfallAuto();
+    }
+  }
+
+  private submitWaterfall(): string {
+    if (!this.running) {
+      return '请先连接 ComfyUI';
+    }
+    this.prepareSeeds();
+    try {
+      const runToken = `${Date.now().toString(36)}${(this.submitNonce++).toString(36)}`;
+      const response = JSON.parse(this.bridge.workflow(this.requestJson('prompt', runToken))) as PromptResponse;
+      if (!response.ok || response.prompt === null) {
+        const problems = response.problems !== undefined ? response.problems : [];
+        const lines = problems.map((problem: BuildProblemView) => problem.display);
+        return lines.length > 0 ? lines.join('\n') : (response.message ?? '不能提交');
+      }
+      this.bridge.submit(
+        JSON.stringify(response.prompt),
+        this.view.name,
+        waterfallPathOf(this.selectedPath),
+      );
+      return '';
+    } catch (err) {
+      return `提交失败：${(err as Error).message}`;
+    }
+  }
+
+  private cancelWaterfallQueue(): void {
+    this.waterfallTasks()
+      .filter((task: BridgeTask) => this.waterfallTaskActive(task) &&
+        task.promptId !== null && task.promptId.length > 0)
+      .forEach((task: BridgeTask) => {
+        if (task.promptId !== null) {
+          this.bridge.cancelTask(task.promptId);
+        }
+      });
+  }
+
+  @Builder
+  WaterfallImage(url: string) {
+    Image(url)
+      .width('100%')
+      .aspectRatio(this.waterfallRatios[url] !== undefined ? this.waterfallRatios[url] : 0.75)
+      .objectFit(ImageFit.Cover)
+      .backgroundColor(this.c().cardStrong)
+      .onComplete((event?: ImageLoadResult) => {
+        if (event !== undefined && event.width > 0 && event.height > 0) {
+          const next: Record<string, number> = {};
+          Object.keys(this.waterfallRatios).forEach((key: string) => {
+            next[key] = this.waterfallRatios[key];
+          });
+          next[url] = event.width / event.height;
+          this.waterfallRatios = next;
+        }
+      })
+  }
+
+  @Builder
+  WaterfallPendingCard(task: BridgeTask, index: number) {
+    Column({ space: 6 }) {
+      Row() {
+        Text(`#${index + 1}`)
+          .fontSize(10)
+          .fontFamily('monospace')
+          .fontColor(this.c().textDim)
+        Blank()
+        Text(this.waterfallStateLabel(task))
+          .fontSize(9.5)
+          .fontColor(this.c().accent)
+      }
+      .width('100%')
+      Text(task.progressMax > 0 ? `${task.percent}%` : (task.nodeDone > 0 ? `已完成 ${task.nodeDone} 个节点` : '等待首步'))
+        .fontSize(11)
+        .fontFamily('monospace')
+        .fontColor(this.c().textMuted)
+      Row()
+        .width('100%')
+        .height(3)
+        .borderRadius(2)
+        .backgroundColor(this.c().cardStrong)
+        .opacity(0.8)
+      Text(this.waterfallElapsed(task))
+        .fontSize(9.5)
+        .fontFamily('monospace')
+        .fontColor(this.c().textDim)
+    }
+    .width('100%')
+    .constraintSize({ minHeight: 132 })
+    .padding(10)
+    .backgroundColor(this.c().card)
+    .borderRadius(14)
+    .border({ width: 1, color: this.c().border })
+    .opacity(0.72)
+  }
+
+  @Builder
+  WaterfallResultCard(task: BridgeTask, index: number) {
+    Column() {
+      if (this.waterfallImageUrl(task).length > 0) {
+        this.WaterfallImage(this.waterfallImageUrl(task))
+      } else {
+        Text('这次没有图像输出')
+          .fontSize(10.5)
+          .fontColor(this.c().textDim)
+          .padding(16)
+          .height(96)
+      }
+      Row() {
+        Text(`#${index + 1}`)
+          .fontSize(9.5)
+          .fontFamily('monospace')
+          .fontColor(this.c().textDim)
+        Blank()
+        Text(this.waterfallElapsed(task))
+          .fontSize(9.5)
+          .fontFamily('monospace')
+          .fontColor(this.c().textDim)
+      }
+      .width('100%')
+      .padding({ left: 9, right: 9, top: 6, bottom: 6 })
+    }
+    .width('100%')
+    .backgroundColor(this.c().card)
+    .borderRadius(14)
+    .border({ width: 1, color: this.c().border })
+    .clip(true)
+    .onClick(() => this.openArtifacts(task))
+  }
+
+  @Builder
+  WaterfallPane() {
+    Column({ space: 8 }) {
+      Row() {
+        Column({ space: 2 }) {
+          Text(`已出 ${this.waterfallDoneCount()} 张`)
+            .fontSize(13)
+            .fontWeight(FontWeight.Medium)
+            .fontColor(this.c().text)
+          Text(this.waterfallActiveCount() > 0
+            ? `队列 ${this.waterfallActiveCount()} 个未完成`
+            : (this.waterfallShownTasks().length === 0 ? '还没有提交' : '队列空闲'))
+            .fontSize(9.5)
+            .fontFamily('monospace')
+            .fontColor(this.c().textDim)
+        }
+        .alignItems(HorizontalAlign.Start)
+        .layoutWeight(1)
+        Blank()
+        this.GhostAction(this.waterfallAuto ? '停止' : '开始', true, () => {
+          if (this.waterfallAuto) {
+            this.stopWaterfallAuto();
+          } else {
+            this.startWaterfallAuto();
+          }
+        }, 'waterfall-auto')
+      }
+      .width('100%')
+      .alignItems(VerticalAlign.Center)
+
+      Row({ space: 8 }) {
+        this.GhostAction('清空图', this.waterfallShownTasks().some((task: BridgeTask) => !this.waterfallTaskActive(task)), () => {
+          this.waterfallClearedAt = Date.now();
+        }, 'waterfall-clear')
+        this.GhostAction('取消排队', this.waterfallActiveCount() > 0, () => this.cancelWaterfallQueue(), 'waterfall-cancel')
+      }
+      .width('100%')
+
+      if (this.waterfallError.length > 0) {
+        Text(this.waterfallError)
+          .fontSize(10.5)
+          .fontColor(this.c().err)
+          .width('100%')
+      }
+      if (this.waterfallDeterministicSeed()) {
+        Text('种子已设成「固定」，连跑可能出重复图；请把种子改回「每次随机」')
+          .fontSize(10)
+          .fontColor(this.c().warn)
+          .width('100%')
+      }
+
+      WaterFlow() {
+        ForEach(this.waterfallShownTasks(), (task: BridgeTask, index: number) => {
+          FlowItem() {
+            if (this.waterfallTaskActive(task)) {
+              this.WaterfallPendingCard(task, index)
+            } else {
+              this.WaterfallResultCard(task, index)
+            }
+          }
+          .width('100%')
+        }, (task: BridgeTask, index: number) => `${task.id}:${task.state}:${task.percent}:${task.outputRefs.length}:${index}`)
+      }
+      .columnsTemplate('1fr 1fr')
+      .columnsGap(8)
+      .rowsGap(8)
+      .layoutWeight(1)
+      .width('100%')
+      .onScrollIndex((first: number, last: number) => {
+        this.waterfallLastVisible = last;
+      })
+    }
+    .width('100%')
+    .layoutWeight(1)
+    .padding({ left: 4, right: 4, top: 6, bottom: 84 })
+    .alignItems(HorizontalAlign.Start)
+  }
+
+  /** 输入 / 预览 / 瀑布流 分段控件，对应 Android SpectrumTabs。 */
   @Builder
   SegmentedTabs() {
     Column() {
@@ -6126,6 +6489,23 @@ struct Index {
                 this.detailTab = 1;
               });
             })
+            Row() {
+              Text('瀑布流')
+                .fontSize(12.5)
+                .fontWeight(this.detailTab === 2 ? FontWeight.Bold : FontWeight.Normal)
+                .fontColor(this.detailTab === 2 ? this.c().text : this.c().textMuted)
+                .maxLines(1)
+            }
+            .layoutWeight(1)
+            .height(36)
+            .justifyContent(FlexAlign.Center)
+            .scale(this.pressScaleOptions('tab-waterfall', 0.94))
+            .onTouch((event: TouchEvent) => this.onPressTouch(event, 'tab-waterfall'))
+            .onClick(() => {
+              animateTo({ duration: 220, curve: Curve.Friction }, () => {
+                this.detailTab = 2;
+              });
+            })
           }
           .width('100%')
         }
@@ -6138,11 +6518,11 @@ struct Index {
           }
           if (this.tabTrackWidth <= 0) {
             this.tabTrackWidth = width;
-            this.tabIndicatorWidth = Math.max(0, (width - 3) / 2);
+            this.tabIndicatorWidth = Math.max(0, (width - 6) / 3);
           } else {
             animateTo({ duration: 220, curve: Curve.Friction }, () => {
               this.tabTrackWidth = width;
-              this.tabIndicatorWidth = Math.max(0, (width - 3) / 2);
+              this.tabIndicatorWidth = Math.max(0, (width - 6) / 3);
             });
           }
         })
@@ -7797,7 +8177,7 @@ struct Index {
         this.LivePreviewCard()
       }
 
-      if (this.tasks.length === 0) {
+      if (!this.hasVisibleTasks()) {
         this.TasksEmptyState()
       } else {
         Scroll() {
@@ -7925,8 +8305,10 @@ struct Index {
 
   /** 有产物的任务，按任务页的新旧顺序；当前任务不在列表时补到最前。 */
   private artifactGroups(): BridgeTask[] {
+    const waterfall: boolean = isWaterfallPath(this.artifactTask.workflowPath);
     const groups: BridgeTask[] = this.tasksNewestFirst(
-      this.tasks.filter((task: BridgeTask) => task.outputRefs.length > 0),
+      this.tasks.filter((task: BridgeTask) =>
+        task.outputRefs.length > 0 && isWaterfallPath(task.workflowPath) === waterfall),
     );
     if (!groups.some((task: BridgeTask) => task.id === this.artifactTask.id) &&
       this.artifactTask.outputRefs.length > 0) {
