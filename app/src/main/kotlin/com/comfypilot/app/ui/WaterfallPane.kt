@@ -53,6 +53,7 @@ import com.comfypilot.app.ui.theme.PillTone
 import com.comfypilot.core.api.ApiPaths
 import com.comfypilot.core.api.ViewRequest
 import com.comfypilot.core.net.SessionState
+import com.comfypilot.core.net.PreviewFrame
 import com.comfypilot.core.task.PromptTask
 import com.comfypilot.core.task.TaskState
 import kotlinx.coroutines.delay
@@ -88,9 +89,16 @@ fun WaterfallPane(
     onAutoChange: (Boolean) -> Unit,
     /** 有种子字段被设成「固定」时为 true：连续出图会重复，界面给出提示。 */
     deterministicSeed: Boolean,
+    /** 本次生成张数；0 表示不限。 */
+    target: Int,
+    /** 本次剩余可提交张数；0 表示不限或已满。 */
+    remaining: Int,
+    onTargetChange: (Int) -> Unit,
+    onRemainingChange: (Int) -> Unit,
     /** 提交一次；成功返回 null，失败返回可直接展示的原因。 */
     onSubmit: () -> String?,
     onCancel: (String) -> Unit,
+    preview: PreviewFrame?,
 ) {
     val c = Spectrum.colors
     val marker = waterfallPathOf(workflowPath)
@@ -148,9 +156,13 @@ fun WaterfallPane(
             submitGate = false
         }
     }
-    LaunchedEffect(auto, nearTail, inFlight, sessionTasks.size) {
+    LaunchedEffect(auto, nearTail, inFlight, sessionTasks.size, target, remaining) {
         if (!auto || !nearTail || submitGate) return@LaunchedEffect
         if (inFlight >= WINDOW_SIZE) return@LaunchedEffect
+        if (target > 0 && remaining <= 0) {
+            autoChangeRef.value(false)
+            return@LaunchedEffect
+        }
         // 任务从 draft 转成正式 promptId、active 与总数同时变化时，这个协程会连着被重启几次，
         // 冷却一下，免得一次完成补出两张。
         val since = System.currentTimeMillis() - lastSubmitAtMs
@@ -167,6 +179,15 @@ fun WaterfallPane(
             error = message
             autoChangeRef.value(false)
             return@LaunchedEffect
+        }
+        if (target > 0) {
+            val nextRemaining = (remaining - 1).coerceAtLeast(0)
+            onRemainingChange(nextRemaining)
+            if (nextRemaining <= 0) {
+                submitGate = false
+                autoChangeRef.value(false)
+                return@LaunchedEffect
+            }
         }
         // 提交之后任务数没涨，说明这次没生效（被服务端拒掉或状态机丢了）；别一直空转。
         // 正常路径下新增任务会让上面的 key 变化、重启这个协程，这段检查自然不会跑完。
@@ -192,8 +213,12 @@ fun WaterfallPane(
     val queuedCount = active.count { it.state is TaskState.Queued }
     val queueText = when {
         active.isNotEmpty() -> "运行 $runningCount · 排队 $queuedCount"
-        shownTasks.isEmpty() -> if (clearedAtMs > 0L) "已清空，等下一张" else "还没有提交"
-        else -> "队列空闲"
+        else -> ""
+    }
+    val batchText = if (target > 0) {
+        "本次 ${(target - remaining).coerceAtLeast(0)}/$target"
+    } else {
+        "不限张数"
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
@@ -223,12 +248,21 @@ fun WaterfallPane(
                         )
                     }
                     Text(
-                        text = "已出 $doneCount 张 · $queueText",
+                        text = "已出 $doneCount 张 · $batchText",
                         color = c.textDim,
                         fontSize = 10.sp,
                         fontFamily = SpectrumMono,
                         modifier = Modifier.padding(top = 4.dp),
                     )
+                    if (queueText.isNotEmpty()) {
+                        Text(
+                            text = queueText,
+                            color = c.textDim,
+                            fontSize = 10.sp,
+                            fontFamily = SpectrumMono,
+                            modifier = Modifier.padding(top = 2.dp),
+                        )
+                    }
                 }
                 if (auto) {
                     GhostButton(
@@ -245,10 +279,41 @@ fun WaterfallPane(
                         text = "开始",
                         onClick = {
                             error = null
+                            if (!auto && target > 0 && remaining <= 0) {
+                                onRemainingChange(target)
+                            }
                             onAutoChange(true)
                         },
                         height = 40.dp,
                         modifier = Modifier.width(92.dp),
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Text(
+                    text = "生成张数",
+                    color = c.textMuted,
+                    fontSize = 10.5.sp,
+                )
+                Spacer(Modifier.weight(1f))
+                listOf(10, 20, 50, 100, 0).forEach { value ->
+                    WaterfallCountChip(
+                        text = if (value == 0) "不限" else value.toString(),
+                        selected = target == value,
+                        onClick = {
+                            if (!auto) {
+                                onTargetChange(value)
+                                onRemainingChange(value)
+                                error = null
+                            }
+                        },
                     )
                 }
             }
@@ -347,7 +412,7 @@ fun WaterfallPane(
                 itemsIndexed(visibleTasks, key = { _, task -> task.id }) { localIndex, task ->
                     val index = offset + localIndex + 1
                     when {
-                        task.isActive -> PendingCard(task = task, index = index)
+                        task.isActive -> PendingCard(task = task, index = index, preview = preview)
                         else -> ResultCard(
                             task = task,
                             index = index,
@@ -373,11 +438,37 @@ fun WaterfallPane(
     }
 }
 
+@Composable
+private fun WaterfallCountChip(
+    text: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val c = Spectrum.colors
+    val shape = RoundedCornerShape(999.dp)
+    Box(
+        modifier = Modifier
+            .clip(shape)
+            .background(if (selected) c.accentSoft else c.card)
+            .border(1.dp, if (selected) c.accentBorder else c.border, shape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 9.dp, vertical = 5.dp),
+    ) {
+        Text(
+            text = text,
+            color = if (selected) c.accent else c.textMuted,
+            fontSize = 10.sp,
+            fontFamily = SpectrumMono,
+        )
+    }
+}
+
 /** 正在跑 / 还在排队的灰色占位卡。 */
 @Composable
-private fun PendingCard(task: PromptTask, index: Int) {
+private fun PendingCard(task: PromptTask, index: Int, preview: PreviewFrame?) {
     val c = Spectrum.colors
     val progress = task.progress
+    val frame = preview?.takeIf { it.promptId == null || it.promptId == task.promptId }
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -388,6 +479,20 @@ private fun PendingCard(task: PromptTask, index: Int) {
             .padding(11.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
+        if (frame != null) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(108.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(c.cardStrong),
+            ) {
+                LivePreviewImage(
+                    bytes = frame.image,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,

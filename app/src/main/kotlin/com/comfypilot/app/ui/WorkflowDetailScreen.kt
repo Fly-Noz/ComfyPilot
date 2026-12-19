@@ -507,6 +507,8 @@ private fun DetailBody(
     var tab by remember(document.path) { mutableStateOf(0) }
     // 瀑布流：自动补提交开关放在详情页这一层，切 tab 再回来还保持；任务本身只活在内存里。
     var waterfallAuto by remember(document.path) { mutableStateOf(false) }
+    var waterfallTarget by remember(document.path) { mutableStateOf(10) }
+    var waterfallRemaining by remember(document.path) { mutableStateOf(10) }
     var expandedChildGraphs by remember(document.path) { mutableStateOf<Set<String>>(emptySet()) }
     var restExpanded by remember(document.path) { mutableStateOf(false) }
     var hiddenExpanded by remember(document.path) { mutableStateOf(false) }
@@ -1278,8 +1280,13 @@ private fun DetailBody(
                     auto = waterfallAuto,
                     onAutoChange = { waterfallAuto = it },
                     deterministicSeed = waterfallDeterministicSeed,
+                    target = waterfallTarget,
+                    remaining = waterfallRemaining,
+                    onTargetChange = { waterfallTarget = it },
+                    onRemainingChange = { waterfallRemaining = it },
                     onSubmit = ::submitWaterfall,
                     onCancel = onCancel,
+                    preview = state.preview,
                 )
             }
         }

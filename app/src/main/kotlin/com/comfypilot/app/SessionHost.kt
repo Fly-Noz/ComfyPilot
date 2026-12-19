@@ -6,7 +6,6 @@ import com.comfypilot.android.service.SystemTimeSource
 import com.comfypilot.android.transport.OkHttpHttpTransport
 import com.comfypilot.android.transport.OkHttpWebSocketTransport
 import com.comfypilot.app.task.JsonFileTaskStore
-import com.comfypilot.app.task.WaterfallFilteringTaskStore
 import com.comfypilot.core.net.NetworkInfo
 import com.comfypilot.core.net.SessionPhase
 import com.comfypilot.core.net.SessionConfig
@@ -92,8 +91,6 @@ object SessionHost {
         val store = taskStore ?: JsonFileTaskStore(
             File(context.applicationContext.filesDir, "tasks.json"),
         ).also { taskStore = it }
-        // 瀑布流任务只是内存态：不让它们写进 tasks.json，也就不会顶掉任务历史。
-        val persistedStore = WaterfallFilteringTaskStore(store)
         val restored = restoreTasks(runBlocking { store.load() })
 
         val created = SessionRuntime(
@@ -107,7 +104,7 @@ object SessionHost {
             ),
             http = OkHttpHttpTransport(),
             sockets = OkHttpWebSocketTransport(),
-            store = persistedStore,
+            store = store,
             clock = SystemTimeSource,
             jitter = RandomJitter(),
             scope = scope,

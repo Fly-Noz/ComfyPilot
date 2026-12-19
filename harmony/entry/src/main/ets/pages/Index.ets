@@ -382,8 +382,11 @@ struct Index {
   @State waterfallClearedAt: number = 0;
   @State waterfallLastVisible: number = 0;
   @State waterfallRatios: Record<string, number> = {};
+  @State waterfallTarget: number = 10;
+  @State waterfallRemaining: number = 10;
   private waterfallTimer: number = -1;
   private waterfallLastSubmitAt: number = 0;
+  private waterfallResumeOnShow: boolean = false;
   @State catalog: BridgeCatalog = emptyCatalog();
   @State workflow: BridgeWorkflow = emptyWorkflow();
   @State selectedPath: string = '';
@@ -752,6 +755,12 @@ struct Index {
     if (this.running) {
       this.startStatsPolling();
     }
+    if (this.waterfallResumeOnShow) {
+      this.waterfallResumeOnShow = false;
+      if (this.running) {
+        this.startWaterfallAuto();
+      }
+    }
     // 回到应用：任务通知全部撤掉。
     this.notifier.cancelTaskNotifications();
   }
@@ -761,6 +770,12 @@ struct Index {
     this.pageVisible = false;
     this.statsPaused = true;
     this.stopStatsPolling();
+    // 安卓端瀑布流在后台暂停补提交、回前台继续；鸿蒙保持同一行为，
+    // 已提交到 ComfyUI 的任务继续在服务端执行。
+    if (this.waterfallAuto) {
+      this.waterfallResumeOnShow = true;
+      this.stopWaterfallAuto();
+    }
     // 切后台：有任务在跑就更新进度通知（不申请连续任务）。
     this.updateTaskNotification();
   }
@@ -1427,6 +1442,14 @@ struct Index {
     }
     const active = this.previewTask();
     return active !== null && active.id === task.id;
+  }
+
+  private waterfallPreviewMatches(task: BridgeTask): boolean {
+    const meta = this.livePreviewMeta;
+    if (meta === null) {
+      return false;
+    }
+    return meta.promptId === null || meta.promptId === task.promptId;
   }
 
   private firstImageUrl(task: BridgeTask): string {
@@ -3860,20 +3883,17 @@ struct Index {
   /** 进行中：提交中 + 执行中，对应 Android TaskState.Submitting / Running。 */
   private inProgressTasks(): BridgeTask[] {
     return this.tasksNewestFirst(this.tasks.filter((task: BridgeTask) =>
-      !isWaterfallPath(task.workflowPath) &&
-      (task.state === 'Submitting' || task.state === 'Running')));
+      task.state === 'Submitting' || task.state === 'Running'));
   }
 
   /** 排队中：对应 Android TaskState.Queued。 */
   private queuedTasks(): BridgeTask[] {
-    return this.tasksNewestFirst(this.tasks.filter((task: BridgeTask) =>
-      !isWaterfallPath(task.workflowPath) && task.state === 'Queued'));
+    return this.tasksNewestFirst(this.tasks.filter((task: BridgeTask) => task.state === 'Queued'));
   }
 
   /** 已结束：完成 / 失败 / 取消 / 未知；状态胶囊仍分别显示具体状态。 */
   private finishedTasks(): BridgeTask[] {
     return this.tasksNewestFirst(this.tasks.filter((task: BridgeTask) =>
-      !isWaterfallPath(task.workflowPath) &&
       task.state !== 'Submitting' && task.state !== 'Running' && task.state !== 'Queued'));
   }
 
@@ -6161,6 +6181,13 @@ struct Index {
     return this.waterfallTasks().filter((task: BridgeTask) => task.state === 'Queued').length;
   }
 
+  private waterfallBatchLabel(): string {
+    if (this.waterfallTarget > 0) {
+      return `本次 ${Math.max(0, this.waterfallTarget - this.waterfallRemaining)}/${this.waterfallTarget}`;
+    }
+    return '不限张数';
+  }
+
   private waterfallDoneCount(): number {
     return this.waterfallShownTasks().filter((task: BridgeTask) =>
       !this.waterfallTaskActive(task) && this.waterfallImageUrl(task).length > 0).length;
@@ -6208,6 +6235,9 @@ struct Index {
       this.waterfallError = '请先连接 ComfyUI';
       return;
     }
+    if (this.waterfallTarget > 0 && this.waterfallRemaining <= 0) {
+      this.waterfallRemaining = this.waterfallTarget;
+    }
     this.waterfallError = '';
     this.waterfallAuto = true;
     if (this.waterfallTimer !== -1) {
@@ -6232,6 +6262,10 @@ struct Index {
     if (this.waterfallActiveCount() >= 3) {
       return;
     }
+    if (this.waterfallTarget > 0 && this.waterfallRemaining <= 0) {
+      this.stopWaterfallAuto();
+      return;
+    }
     const total: number = this.waterfallTasks().length;
     if (total - 1 - this.waterfallLastVisible > 10) {
       return;
@@ -6245,6 +6279,13 @@ struct Index {
     if (message.length > 0) {
       this.waterfallError = message;
       this.stopWaterfallAuto();
+      return;
+    }
+    if (this.waterfallTarget > 0) {
+      this.waterfallRemaining = Math.max(0, this.waterfallRemaining - 1);
+      if (this.waterfallRemaining <= 0) {
+        this.stopWaterfallAuto();
+      }
     }
   }
 
@@ -6305,6 +6346,18 @@ struct Index {
   @Builder
   WaterfallPendingCard(task: BridgeTask, index: number) {
     Column({ space: 6 }) {
+      if (this.livePreview !== null && this.waterfallPreviewMatches(task)) {
+        Image(this.livePreview as image.PixelMap)
+          .width('100%')
+          .height(110)
+          .objectFit(ImageFit.Cover)
+          .borderRadius(10)
+          .backgroundColor(this.c().cardStrong)
+      } else if (this.livePreviewFailed && this.waterfallPreviewMatches(task)) {
+        Text('采样预览加载失败')
+          .fontSize(9.5)
+          .fontColor(this.c().warn)
+      }
       Row() {
         Text(`#${index + 1}`)
           .fontSize(10)
@@ -6393,7 +6446,7 @@ struct Index {
                 .borderRadius(999)
             }
             .alignItems(VerticalAlign.Center)
-            Text(`已出 ${this.waterfallDoneCount()} 张 · 运行 ${this.waterfallRunningCount()} · 排队 ${this.waterfallQueuedCount()}`)
+            Text(`已出 ${this.waterfallDoneCount()} 张 · ${this.waterfallBatchLabel()} · 运行 ${this.waterfallRunningCount()} · 排队 ${this.waterfallQueuedCount()}`)
               .fontSize(10)
               .fontFamily('monospace')
               .fontColor(this.c().textDim)
@@ -6405,6 +6458,34 @@ struct Index {
           } else {
             this.GradientAction('开始', true, () => this.startWaterfallAuto(), 'waterfall-auto')
           }
+        }
+        .width('100%')
+        .alignItems(VerticalAlign.Center)
+
+        Row({ space: 6 }) {
+          Text('生成张数')
+            .fontSize(10.5)
+            .fontColor(this.c().textMuted)
+          Blank()
+          ForEach([10, 20, 50, 100, 0], (value: number) => {
+            Text(value === 0 ? '不限' : `${value}`)
+              .fontSize(10)
+              .fontColor(this.waterfallTarget === value ? this.c().accentInk : this.c().textMuted)
+              .padding({ left: 8, right: 8, top: 4, bottom: 4 })
+              .backgroundColor(this.waterfallTarget === value ? this.c().accentSoft : this.c().card)
+              .borderRadius(999)
+              .border({
+                width: 1,
+                color: this.waterfallTarget === value ? this.c().accentBorder : this.c().border,
+              })
+              .onClick(() => {
+                if (!this.waterfallAuto) {
+                  this.waterfallTarget = value;
+                  this.waterfallRemaining = value;
+                  this.waterfallError = '';
+                }
+              })
+          }, (value: number) => `${value}`)
         }
         .width('100%')
         .alignItems(VerticalAlign.Center)

@@ -15,7 +15,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.comfypilot.app.task.isWaterfallTask
 import com.comfypilot.app.ui.theme.Dot
 import com.comfypilot.app.ui.theme.GlassCard
 import com.comfypilot.app.ui.theme.Spectrum
@@ -97,7 +96,6 @@ fun TaskScreen(
             Spacer(Modifier.height(6.dp))
 
             val shownTasks = state.tasks.values
-                .filterNot { isWaterfallTask(it) }
                 .sortedByDescending { it.createdAtMs }
             if (shownTasks.isEmpty()) {
                 Column(
