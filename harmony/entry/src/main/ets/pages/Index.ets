@@ -743,6 +743,7 @@ struct Index {
     this.clearLivePreview();
     this.bridge.stop();
     this.running = false;
+    this.syncBackgroundKeepAlive();
   }
 
   /** 页面重新可见（含应用回前台）：恢复性能轮询。 */
@@ -765,6 +766,7 @@ struct Index {
     }
     // 回到应用：任务通知全部撤掉。
     this.notifier.cancelTaskNotifications();
+    this.syncBackgroundKeepAlive();
   }
 
   /** 页面不可见（切后台 / 跳走）：停掉轮询，回来再开。 */
@@ -774,12 +776,13 @@ struct Index {
     this.stopStatsPolling();
     // 安卓端瀑布流在后台暂停补提交、回前台继续；鸿蒙保持同一行为，
     // 已提交到 ComfyUI 的任务继续在服务端执行。
-    if (this.waterfallAuto) {
+    if (this.waterfallAuto && !this.notifier.isContinuousTaskActive()) {
       this.waterfallResumeOnShow = true;
       this.stopWaterfallAuto();
     }
-    // 切后台：有任务在跑就更新进度通知（不申请连续任务）。
+    // 切后台：更新进度通知；长时任务由 syncBackgroundKeepAlive 统一管理。
     this.updateTaskNotification();
+    this.syncBackgroundKeepAlive();
   }
 
   /**
@@ -1336,6 +1339,7 @@ struct Index {
     this.workflow = state.workflow;
     this.livePreviewMeta = state.preview ?? null;
     this.updateLivePreview(this.livePreviewMeta);
+    this.syncBackgroundKeepAlive();
     if (this.artifactOpen && this.artifactTask.id.length > 0) {
       const current = state.tasks.find((task: BridgeTask) => task.id === this.artifactTask.id);
       if (current !== undefined) {
@@ -2234,9 +2238,11 @@ struct Index {
     this.stopStatsPolling();
     this.bridge.stop();
     this.running = false;
+    this.syncBackgroundKeepAlive();
     this.ai.comfyBase = '';
     this.label = '未连接';
     this.tasks = [];
+    this.syncBackgroundKeepAlive();
     this.doneNotified.clear();
     this.notificationSeeded = false;
     this.catalog = emptyCatalog();
@@ -3504,10 +3510,7 @@ struct Index {
       state === 'Cancelled' || state === 'Unknown';
   }
 
-  /**
-   * 后台任务通知：有活动任务就开连续任务并刷新进度；新出现的终态发一条完成通知。
-   * 只在后台调用（前台由界面本身反馈）。
-   */
+  /** 后台进度通知：单次任务优先；没有单次任务时显示瀑布流批次进度。 */
   private updateTaskNotification(): void {
     const active = this.tasks
       .filter((task: BridgeTask) =>
@@ -3516,6 +3519,11 @@ struct Index {
     if (active !== undefined) {
       const name = active.name !== null && active.name.length > 0 ? active.name : `任务 ${active.id.substring(0, 8)}`;
       this.notifier.notifyProgress(name, this.taskNotificationText(active));
+    } else if (this.waterfallAuto || this.tasks.some((task: BridgeTask) =>
+      isWaterfallPath(task.workflowPath) && this.waterfallTaskActive(task))) {
+      const title = `瀑布流 · ${this.waterfallBatchLabel()}`;
+      const text = `已出 ${this.waterfallDoneCount()} 张 · 运行 ${this.waterfallRunningCount()} · 排队 ${this.waterfallQueuedCount()}`;
+      this.notifier.notifyProgress(title, text);
     } else {
       this.notifier.cancelProgress();
     }
@@ -6314,6 +6322,33 @@ struct Index {
     return false;
   }
 
+  private hasActiveGenerationTask(): boolean {
+    return this.tasks.some((task: BridgeTask) =>
+      task.state === 'Submitting' || task.state === 'Running' || task.state === 'Queued');
+  }
+
+  /**
+   * 统一后台保活：单次任务、瀑布流的运行/排队任务，以及启用中的瀑布流自动提交，
+   * 共用同一个 DATA_TRANSFER 长时任务。必须在前台发起申请。
+   */
+  private syncBackgroundKeepAlive(): void {
+    const wanted = this.running && (this.waterfallAuto || this.hasActiveGenerationTask());
+    if (wanted) {
+      if (!this.pageVisible && !this.notifier.isContinuousTaskActive()) {
+        return;
+      }
+      this.notifier.ensureContinuousTask().then((ok: boolean) => {
+        if (!ok && !this.pageVisible && this.waterfallAuto && !this.notifier.isContinuousTaskActive()) {
+          // 系统拒绝长时任务时退回“后台暂停、前台恢复”的兜底行为。
+          this.waterfallResumeOnShow = true;
+          this.stopWaterfallAuto();
+        }
+      }).catch(() => {});
+    } else {
+      this.notifier.stopContinuousTask().catch(() => {});
+    }
+  }
+
   private startWaterfallAuto(): void {
     if (!this.running) {
       this.waterfallError = '请先连接 ComfyUI';
@@ -6333,6 +6368,7 @@ struct Index {
       this.waterfallLastVisible = 0;
     }
     this.waterfallAuto = true;
+    this.syncBackgroundKeepAlive();
     if (this.waterfallTimer !== -1) {
       return;
     }
@@ -6346,6 +6382,7 @@ struct Index {
       clearInterval(this.waterfallTimer);
       this.waterfallTimer = -1;
     }
+    this.syncBackgroundKeepAlive();
   }
 
   private tickWaterfallAuto(): void {

@@ -1,5 +1,6 @@
 import { notificationManager } from '@kit.NotificationKit';
-import { common, wantAgent } from '@kit.AbilityKit';
+import { common, wantAgent, WantAgent } from '@kit.AbilityKit';
+import { backgroundTaskManager } from '@kit.BackgroundTasksKit';
 import Want from '@ohos.app.ability.Want';
 
 const PROGRESS_ID: number = 1001;
@@ -12,14 +13,16 @@ const DONE_ID: number = 1002;
  * - 进度通知：运行中更新，常驻、不可滑动删除（文案说明原因）；
  * - 完成通知：任务结束时的提醒。
  *
- * 不使用连续任务：本应用是在等远端 ComfyUI 生成，不是上传/下载，
- * 也不满足实况窗进度通知条件；切后台后允许系统挂起，回前台再同步。
+ * 有未完成任务时申请 DATA_TRANSFER 长时任务，保持 WebSocket、进度和
+ * 结果同步；没有活动任务或自动提交已停止时立即释放。
  */
 export class TaskNotifier {
   private context: common.UIAbilityContext | null = null;
-  private agent: object | null = null;
+  private agent: WantAgent | null = null;
   private lastSignature: string = '';
   private lastAtMs: number = 0;
+  private continuousRunning: boolean = false;
+  private continuousStarting: Promise<boolean> | null = null;
 
   init(context: common.UIAbilityContext): void {
     this.context = context;
@@ -41,7 +44,7 @@ export class TaskNotifier {
     }
   }
 
-  private async agentOrNull(): Promise<object | null> {
+  private async agentOrNull(): Promise<WantAgent | null> {
     if (this.agent !== null) {
       return this.agent;
     }
@@ -63,6 +66,76 @@ export class TaskNotifier {
       return this.agent;
     } catch (err) {
       return null;
+    }
+  }
+
+  isContinuousRunning(): boolean {
+    return this.continuousRunning;
+  }
+
+  isContinuousTaskActive(): boolean {
+    return this.continuousRunning || this.continuousStarting !== null;
+  }
+
+  /** 有未完成任务或瀑布流自动提交时申请；重复调用复用同一个启动请求。 */
+  async ensureContinuousTask(): Promise<boolean> {
+    if (this.continuousRunning) {
+      return true;
+    }
+    if (this.continuousStarting !== null) {
+      return this.continuousStarting;
+    }
+    const pending = this.startContinuousTask();
+    this.continuousStarting = pending;
+    try {
+      return await pending;
+    } finally {
+      this.continuousStarting = null;
+    }
+  }
+
+  private async startContinuousTask(): Promise<boolean> {
+    const context = this.context;
+    if (context === null) {
+      return false;
+    }
+    const agent = await this.agentOrNull();
+    if (agent === null) {
+      return false;
+    }
+    try {
+      await backgroundTaskManager.startBackgroundRunning(
+        context,
+        backgroundTaskManager.BackgroundMode.DATA_TRANSFER,
+        agent,
+      );
+      this.continuousRunning = true;
+      return true;
+    } catch (err) {
+      this.continuousRunning = false;
+      console.error(`CPBG start continuous task failed: ${JSON.stringify(err)}`);
+      return false;
+    }
+  }
+
+  /** 所有任务结束 / 自动提交停止后调用，释放系统常驻通知。 */
+  async stopContinuousTask(): Promise<void> {
+    if (this.continuousStarting !== null) {
+      try {
+        await this.continuousStarting;
+      } catch (err) {
+        // 启动失败时下面直接返回；确保不会留下半启动状态
+      }
+    }
+    if (!this.continuousRunning || this.context === null) {
+      return;
+    }
+    try {
+      await backgroundTaskManager.stopBackgroundRunning(this.context);
+    } catch (err) {
+      console.error(`CPBG stop continuous task failed: ${JSON.stringify(err)}`);
+    } finally {
+      this.continuousRunning = false;
     }
   }
 
