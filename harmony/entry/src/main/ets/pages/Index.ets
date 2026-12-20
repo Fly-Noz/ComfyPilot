@@ -4,8 +4,8 @@ import { DEBUG } from 'BuildProfile';
 import { image } from '@kit.ImageKit';
 import { util } from '@kit.ArkTS';
 import { pasteboard } from '@kit.BasicServicesKit';
-import { BusinessError } from '@kit.BasicServicesKit';
-import { productViewManager } from '@kit.AppGalleryKit';
+import { BusinessError, deviceInfo } from '@kit.BasicServicesKit';
+import { commentManager, productViewManager } from '@kit.AppGalleryKit';
 import { AnimatorOptions, AnimatorResult, promptAction } from '@kit.ArkUI';
 import { http, connection } from '@kit.NetworkKit';
 import { fileIo, picker } from '@kit.CoreFileKit';
@@ -13007,6 +13007,22 @@ struct Index {
       promptAction.showToast({ message: '暂时无法打开华为应用市场', duration: 1800 });
       return;
     }
+    if (deviceInfo.sdkApiVersion >= 20 &&
+      canIUse('SystemCapability.AppGalleryService.Distribution.Comment')) {
+      try {
+        commentManager.showCommentDialog(context).catch((_err: BusinessError) => {
+          // 用户未登录华为账号、已评价过或达到弹窗次数上限时，退回应用详情页。
+          this.openReviewMarketPage(context);
+        });
+      } catch (err) {
+        this.openReviewMarketPage(context);
+      }
+      return;
+    }
+    this.openReviewMarketPage(context);
+  }
+
+  private openReviewMarketPage(context: common.UIAbilityContext): void {
     try {
       productViewManager.loadProduct(
         context,
