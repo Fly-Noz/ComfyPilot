@@ -546,6 +546,8 @@ struct Index {
   @State forceSubmit: boolean = false;
   @State weakNetwork: boolean = false;
   @State weakDialogOpen: boolean = false;
+  /** 评论引导预览：后续改为累计使用 >= 1 小时且每个用户只提醒一次。 */
+  @State reviewPromptOpen: boolean = true;
   @State backupExportOpen: boolean = false;
   @State backupImportOpen: boolean = false;
   @State backupBusy: boolean = false;
@@ -12899,6 +12901,109 @@ struct Index {
   }
 
   @Builder
+  ReviewPromptDialog() {
+    Column() {
+      Column({ space: 12 }) {
+        Row({ space: 8 }) {
+          Text('★')
+            .fontSize(17)
+            .fontColor(this.c().warn)
+            .width(30)
+            .height(30)
+            .textAlign(TextAlign.Center)
+            .backgroundColor(this.c().warnSoft)
+            .borderRadius(10)
+          Text('使用反馈')
+            .fontSize(10.5)
+            .fontColor(this.c().accent)
+            .padding({ left: 9, right: 9, top: 4, bottom: 4 })
+            .backgroundColor(this.c().accentSoft)
+            .borderRadius(999)
+        }
+        .width('100%')
+        .alignItems(VerticalAlign.Center)
+
+        Text('喜欢 ComfyPilot 吗？')
+          .fontSize(19)
+          .fontWeight(FontWeight.Bold)
+          .fontColor(this.c().text)
+          .width('100%')
+
+        Text('如果它帮你更顺手地跑工作流，欢迎到华为应用市场留下一句评价。你的每一条反馈，都会让 ComfyPilot 变得更好。')
+          .fontSize(12.5)
+          .lineHeight(20)
+          .fontColor(this.c().textMuted)
+          .width('100%')
+
+        Column({ space: 6 }) {
+          Text('★★★★★')
+            .fontSize(24)
+            .letterSpacing(4)
+            .fontColor(this.c().warn)
+          Text('你的评价对我们很重要')
+            .fontSize(10.5)
+            .fontColor(this.c().textDim)
+        }
+        .width('100%')
+        .padding({ top: 4, bottom: 2 })
+        .alignItems(HorizontalAlign.Center)
+        .backgroundColor(this.c().card)
+        .borderRadius(14)
+        .padding({ top: 12, bottom: 12 })
+
+        Row({ space: 8 }) {
+          Text('暂不评价')
+            .fontSize(12.5)
+            .fontColor(this.c().textMuted)
+            .textAlign(TextAlign.Center)
+            .padding({ left: 14, right: 14, top: 11, bottom: 11 })
+            .backgroundColor(this.c().card)
+            .borderRadius(12)
+            .border({ width: 1, color: this.c().borderStrong })
+            .onClick(() => this.closeReviewPrompt())
+          Text('去应用市场评价')
+            .fontSize(12.5)
+            .fontColor('#FFFFFF')
+            .textAlign(TextAlign.Center)
+            .layoutWeight(1)
+            .padding({ left: 12, right: 12, top: 11, bottom: 11 })
+            .linearGradient({ angle: 135, colors: Spectrum.gradientColors(this.c()) })
+            .borderRadius(12)
+            .onClick(() => this.openReviewGuide())
+        }
+        .width('100%')
+
+        Text('感谢你帮助 ComfyPilot 变得更好')
+          .fontSize(9.5)
+          .fontColor(this.c().textDim)
+          .width('100%')
+          .textAlign(TextAlign.Center)
+      }
+      .width('88%')
+      .padding(20)
+      .backgroundColor(this.c().dialog)
+      .borderRadius(22)
+      .border({ width: 1, color: this.c().borderStrong })
+      .alignItems(HorizontalAlign.Start)
+    }
+    .width('100%')
+    .height('100%')
+    .justifyContent(FlexAlign.Center)
+    .backgroundColor('#99000000')
+    .position({ x: 0, y: 0 })
+    .zIndex(200)
+  }
+
+  private closeReviewPrompt(): void {
+    this.reviewPromptOpen = false;
+  }
+
+  private openReviewGuide(): void {
+    this.reviewPromptOpen = false;
+    promptAction.showToast({ message: '评价入口待接入，当前先展示弹窗效果', duration: 1800 });
+  }
+
+  @Builder
   WeakNetworkConfirm() {
     Stack() {
       Column()
@@ -13743,6 +13848,9 @@ struct Index {
       }
       if (this.weakDialogOpen) {
         this.WeakNetworkConfirm()
+      }
+      if (this.reviewPromptOpen) {
+        this.ReviewPromptDialog()
       }
       if (this.freeDialogOpen) {
         this.FreeMemoryDialog()
