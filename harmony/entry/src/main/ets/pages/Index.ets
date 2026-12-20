@@ -41,7 +41,7 @@ import { LocalWorkflowItem, LocalWorkflowStore } from '../bridge/LocalWorkflowSt
 import { BackupManager, BackupRestoreSummary } from '../backup/BackupManager';
 import { SeedPrefs } from '../bridge/SeedPrefs';
 import { ReviewPromptStore } from '../bridge/ReviewPromptStore';
-import { isWaterfallPath, waterfallPathOf } from '../bridge/WaterfallMark';
+import { isWaterfallPath, waterfallPathOf, waterfallSourcePath } from '../bridge/WaterfallMark';
 import { ClientIdStore } from '../bridge/ClientIdStore';
 import { TaskNotifier } from '../notify/TaskNotifier';
 import { emptyServerStats, fetchServerStats, sameServerStats, ServerStats } from '../bridge/ServerStats';
@@ -388,6 +388,7 @@ struct Index {
   @State waterfallRatios: Record<string, number> = {};
   @State waterfallTarget: number = 10;
   @State waterfallRemaining: number = 10;
+  @State waterfallBatchId: string = '';
   private waterfallTimer: number = -1;
   private waterfallLastSubmitAt: number = 0;
   private waterfallResumeOnShow: boolean = false;
@@ -2345,6 +2346,7 @@ struct Index {
     this.waterfallError = '';
     this.waterfallClearedAt = 0;
     this.waterfallLastVisible = 0;
+    this.waterfallBatchId = '';
     if (!this.running) {
       this.notice = '请先连接 ComfyUI';
       return;
@@ -3984,20 +3986,84 @@ struct Index {
     return sorted;
   }
 
+  /** 任务历史把同一瀑布流批次汇总成一张卡；底层子任务仍用于排队和对账。 */
+  private taskHistoryGroups(): BridgeTask[] {
+    const result: BridgeTask[] = this.tasks.filter((task: BridgeTask) => !isWaterfallPath(task.workflowPath));
+    const groups: Map<string, BridgeTask[]> = new Map();
+    this.tasks.forEach((task: BridgeTask) => {
+      if (!isWaterfallPath(task.workflowPath) || task.workflowPath === null) {
+        return;
+      }
+      const key: string = task.workflowPath;
+      const list: BridgeTask[] = groups.get(key) ?? [];
+      list.push(task);
+      groups.set(key, list);
+    });
+    groups.forEach((items: BridgeTask[], path: string) => {
+      items.sort((a: BridgeTask, b: BridgeTask) => a.createdAtMs - b.createdAtMs);
+      const latest = items[items.length - 1];
+      let state: string = latest.state;
+      if (items.some((task: BridgeTask) => task.state === 'Running' || task.state === 'Submitting')) {
+        state = 'Running';
+      } else if (items.some((task: BridgeTask) => task.state === 'Queued')) {
+        state = 'Queued';
+      }
+      const outputRefs: BridgeOutput[] = [];
+      const seen: Set<string> = new Set();
+      let completed: number = 0;
+      let createdAtMs: number = latest.createdAtMs;
+      let updatedAtMs: number = latest.updatedAtMs;
+      items.forEach((task: BridgeTask) => {
+        createdAtMs = Math.min(createdAtMs, task.createdAtMs);
+        updatedAtMs = Math.max(updatedAtMs, task.updatedAtMs);
+        if (task.state === 'Completed' && task.outputRefs.length > 0) {
+          completed++;
+        }
+        task.outputRefs.forEach((output: BridgeOutput) => {
+          const key: string = `${output.filename}|${output.subfolder}|${output.type}`;
+          if (!seen.has(key)) {
+            seen.add(key);
+            outputRefs.push(output);
+          }
+        });
+      });
+      const source: string = waterfallSourcePath(path) ?? '工作流';
+      const name: string = source.substring(source.lastIndexOf('/') + 1).replace('.json', '');
+      result.push({
+        id: `waterfall-batch:${path}`,
+        promptId: null,
+        name: `瀑布流 · ${name} · ${completed} 张`,
+        workflowPath: path,
+        state: state,
+        percent: 0,
+        progressValue: 0,
+        progressMax: 0,
+        progressNode: null,
+        outputs: outputRefs.length,
+        outputRefs: outputRefs,
+        error: null,
+        updatedAtMs: updatedAtMs,
+        createdAtMs: createdAtMs,
+        nodeDone: 0,
+      });
+    });
+    return result;
+  }
+
   /** 进行中：提交中 + 执行中，对应 Android TaskState.Submitting / Running。 */
   private inProgressTasks(): BridgeTask[] {
-    return this.tasksNewestFirst(this.tasks.filter((task: BridgeTask) =>
+    return this.tasksNewestFirst(this.taskHistoryGroups().filter((task: BridgeTask) =>
       task.state === 'Submitting' || task.state === 'Running'));
   }
 
   /** 排队中：对应 Android TaskState.Queued。 */
   private queuedTasks(): BridgeTask[] {
-    return this.tasksNewestFirst(this.tasks.filter((task: BridgeTask) => task.state === 'Queued'));
+    return this.tasksNewestFirst(this.taskHistoryGroups().filter((task: BridgeTask) => task.state === 'Queued'));
   }
 
   /** 已结束：完成 / 失败 / 取消 / 未知；状态胶囊仍分别显示具体状态。 */
   private finishedTasks(): BridgeTask[] {
-    return this.tasksNewestFirst(this.tasks.filter((task: BridgeTask) =>
+    return this.tasksNewestFirst(this.taskHistoryGroups().filter((task: BridgeTask) =>
       task.state !== 'Submitting' && task.state !== 'Running' && task.state !== 'Queued'));
   }
 
@@ -4050,11 +4116,17 @@ struct Index {
 
   /** Android 只在有进度快照时画进度条；这里用状态 + percent 判断。 */
   private taskShowsProgress(task: BridgeTask): boolean {
+    if (task.id.startsWith('waterfall-batch:')) {
+      return false;
+    }
     return task.state === 'Running' || task.state === 'Submitting' || task.percent > 0;
   }
 
   /** 卡片上的产物摘要行，文案同 Android：「输出：a、b」。 */
   private taskOutputLine(task: BridgeTask): string {
+    if (task.id.startsWith('waterfall-batch:')) {
+      return `本批共 ${task.outputRefs.length} 个产物`;
+    }
     const names: string[] = [];
     task.outputRefs.forEach((output: BridgeOutput) => {
       names.push(output.displayName.length > 0 ? output.displayName : output.filename);
@@ -6238,9 +6310,8 @@ struct Index {
   // ---- 瀑布流：会话内连续出图，不写任务历史 ----
 
   private waterfallTasks(): BridgeTask[] {
-    const marker: string = waterfallPathOf(this.selectedPath);
     return this.tasks
-      .filter((task: BridgeTask) => task.workflowPath === marker)
+      .filter((task: BridgeTask) => waterfallSourcePath(task.workflowPath) === this.selectedPath)
       .sort((left: BridgeTask, right: BridgeTask) => left.createdAtMs - right.createdAtMs);
   }
 
@@ -6339,6 +6410,10 @@ struct Index {
       task.state === 'Submitting' || task.state === 'Running' || task.state === 'Queued');
   }
 
+  private newWaterfallBatchId(): string {
+    return `w${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`;
+  }
+
   /**
    * 统一后台保活：单次任务、瀑布流的运行/排队任务，以及启用中的瀑布流自动提交，
    * 共用同一个 DATA_TRANSFER 长时任务。必须在前台发起申请。
@@ -6368,6 +6443,10 @@ struct Index {
     }
     if (this.waterfallTarget > 0 && this.waterfallRemaining <= 0) {
       this.waterfallRemaining = this.waterfallTarget;
+    }
+    if (this.waterfallBatchId.length === 0 ||
+      (this.waterfallTarget > 0 && this.waterfallRemaining === this.waterfallTarget)) {
+      this.waterfallBatchId = this.newWaterfallBatchId();
     }
     this.waterfallError = '';
     const shown = this.waterfallShownTasks();
@@ -6419,6 +6498,9 @@ struct Index {
       return;
     }
     this.waterfallLastSubmitAt = now;
+    if (this.waterfallBatchId.length === 0) {
+      this.waterfallBatchId = this.newWaterfallBatchId();
+    }
     const message: string = this.submitWaterfall();
     if (message.length > 0) {
       this.waterfallError = message;
@@ -6452,7 +6534,7 @@ struct Index {
       this.bridge.submit(
         JSON.stringify(response.prompt),
         this.view.name,
-        waterfallPathOf(this.selectedPath),
+        waterfallPathOf(this.selectedPath, this.waterfallBatchId),
       );
       return '';
     } catch (err) {
@@ -6645,6 +6727,9 @@ struct Index {
               })
               .onClick(() => {
                 if (!this.waterfallAuto) {
+                  if (value !== this.waterfallTarget) {
+                    this.waterfallBatchId = '';
+                  }
                   this.waterfallTarget = value;
                   this.waterfallRemaining = value;
                   this.waterfallError = '';
@@ -6659,6 +6744,7 @@ struct Index {
           this.GhostAction('清空图', this.waterfallShownTasks().some((task: BridgeTask) => !this.waterfallTaskActive(task)), () => {
             this.waterfallClearedAt = Date.now();
             this.waterfallLastVisible = 0;
+            this.waterfallBatchId = '';
           }, 'waterfall-clear')
           this.GhostAction('取消排队', this.waterfallActiveCount() > 0, () => this.cancelWaterfallQueue(), 'waterfall-cancel')
         }
@@ -8598,6 +8684,9 @@ struct Index {
 
   /** 有产物的任务，按任务页的新旧顺序；当前任务不在列表时补到最前。 */
   private artifactGroups(): BridgeTask[] {
+    if (this.artifactTask.id.startsWith('waterfall-batch:')) {
+      return [this.artifactTask];
+    }
     const waterfall: boolean = isWaterfallPath(this.artifactTask.workflowPath);
     const groups: BridgeTask[] = this.tasksNewestFirst(
       this.tasks.filter((task: BridgeTask) =>
@@ -8743,6 +8832,9 @@ struct Index {
 
   /** 取消按钮只在执行中/提交中的卡片上出现，同 Android TaskCard 的 isActive 判断。 */
   private taskCancelVisible(task: BridgeTask): boolean {
+    if (task.id.startsWith('waterfall-batch:')) {
+      return false;
+    }
     return task.state === 'Running' || task.state === 'Submitting';
   }
 

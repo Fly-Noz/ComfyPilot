@@ -41,12 +41,12 @@ struct WaterfallPane: View {
     /// 每个运行中任务保留最后一帧：采样帧优先给当前命中 promptId 的任务，
     /// 其他任务继续显示自己上一帧，不退回“等待采样”。
     @State private var lastPreviews: [String: UIImage] = [:]
+    @State private var batchId = ""
 
-    private var marker: String { WaterfallMark.path(of: workflowPath) }
 
     private var tasks: [TaskRow] {
         store.snapshot.tasks
-            .filter { $0.workflowPath == marker }
+            .filter { WaterfallMark.sourcePath(of: $0.workflowPath) == workflowPath }
             .sorted { $0.createdAtMs < $1.createdAtMs }
     }
 
@@ -180,6 +180,7 @@ struct WaterfallPane: View {
                             enabled: shownTasks.contains { !$0.isActive }
                         ) {
                             clearedAtMs = Int64(Date().timeIntervalSince1970 * 1000)
+                            batchId = ""
                         }
                         GhostButton(
                             title: "取消排队",
@@ -278,7 +279,8 @@ struct WaterfallPane: View {
                     lastSubmitAt = now
                     submitGate = true
                     let before = store.snapshot.tasks.count
-                    if let message = store.submitWaterfall() {
+                    if batchId.isEmpty { batchId = newBatchId() }
+                    if let message = store.submitWaterfall(batchId: batchId) {
                         submitGate = false
                         error = message
                         auto = false
@@ -331,6 +333,9 @@ struct WaterfallPane: View {
         if target > 0 && remaining <= 0 {
             remaining = target
         }
+        if batchId.isEmpty || (target > 0 && remaining == target) {
+            batchId = newBatchId()
+        }
         if tailDistance > waterfallTailTolerance && !visibleTasks.isEmpty {
             onScrollToTail?()
         }
@@ -341,6 +346,7 @@ struct WaterfallPane: View {
         let selected = target == value
         return Button {
             guard !auto else { return }
+            if value != target { batchId = "" }
             target = value
             remaining = value
             error = ""
@@ -357,6 +363,10 @@ struct WaterfallPane: View {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("waterfall-count-\(value == 0 ? "unlimited" : "\(value)")")
+    }
+
+    private func newBatchId() -> String {
+        "w\(String(Int(Date().timeIntervalSince1970 * 1000), radix: 36))\(UUID().uuidString.prefix(4))"
     }
 
     /// 记录当前采样帧到命中的运行中任务，并清掉已不在队列里的缓存。

@@ -16,11 +16,19 @@ import com.comfypilot.core.task.PromptTask
  */
 const val WATERFALL_TASK_PREFIX = "waterfall::"
 
-fun waterfallPathOf(workflowPath: String): String = WATERFALL_TASK_PREFIX + workflowPath
+fun waterfallPathOf(workflowPath: String, batchId: String? = null): String =
+    if (batchId.isNullOrBlank()) WATERFALL_TASK_PREFIX + workflowPath
+    else "$WATERFALL_TASK_PREFIX$batchId::$workflowPath"
 
-fun waterfallSourcePath(workflowPath: String?): String? =
-    workflowPath?.takeIf { it.startsWith(WATERFALL_TASK_PREFIX) }
-        ?.removePrefix(WATERFALL_TASK_PREFIX)
+fun waterfallSourcePath(workflowPath: String?): String? {
+    val body = workflowPath?.takeIf { it.startsWith(WATERFALL_TASK_PREFIX) }
+        ?.removePrefix(WATERFALL_TASK_PREFIX) ?: return null
+    val separator = body.indexOf("::")
+    return if (separator >= 0) body.substring(separator + 2) else body
+}
+
+fun waterfallMatches(taskPath: String?, workflowPath: String): Boolean =
+    waterfallSourcePath(taskPath) == workflowPath
 
 fun isWaterfallPath(workflowPath: String?): Boolean =
     workflowPath?.startsWith(WATERFALL_TASK_PREFIX) == true

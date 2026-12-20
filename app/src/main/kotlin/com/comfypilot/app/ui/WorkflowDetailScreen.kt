@@ -509,6 +509,7 @@ private fun DetailBody(
     var waterfallAuto by remember(document.path) { mutableStateOf(false) }
     var waterfallTarget by remember(document.path) { mutableStateOf(10) }
     var waterfallRemaining by remember(document.path) { mutableStateOf(10) }
+    var waterfallBatchId by remember(document.path) { mutableStateOf("") }
     var expandedChildGraphs by remember(document.path) { mutableStateOf<Set<String>>(emptySet()) }
     var restExpanded by remember(document.path) { mutableStateOf(false) }
     var hiddenExpanded by remember(document.path) { mutableStateOf(false) }
@@ -925,7 +926,7 @@ private fun DetailBody(
      * 标记让这些任务不进 tasks.json（不顶掉历史）、不串到预览页、不弹完成通知；
      * 校验提示不弹窗（连跑时没人会去点确认），构建失败直接返回原因给页面显示。
      */
-    fun submitWaterfall(): String? {
+    fun submitWaterfall(batchId: String): String? {
         val seeded = SeedModeStore.prepareForSubmit(context, overrides, analysis.fields.nodes)
         if (seeded != overrides) overrides = seeded
         val decision = WorkflowDecisions.decide(
@@ -936,7 +937,7 @@ private fun DetailBody(
         )
         return when (val build = decision.build) {
             is PromptBuild.Ready -> {
-                onSubmit(build.prompt.toString(), decision.name, waterfallPathOf(document.path))
+                onSubmit(build.prompt.toString(), decision.name, waterfallPathOf(document.path, batchId))
                 null
             }
 
@@ -1287,6 +1288,8 @@ private fun DetailBody(
                     onSubmit = ::submitWaterfall,
                     onCancel = onCancel,
                     preview = state.preview,
+                    batchId = waterfallBatchId,
+                    onBatchChange = { waterfallBatchId = it },
                 )
             }
         }

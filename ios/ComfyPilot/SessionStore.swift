@@ -32,10 +32,10 @@ struct TaskRow: Identifiable, Equatable {
 
     /// 跑着和刚跑完都画进度条（安卓那张任务页上，完成的任务也是满格）；
     /// 排队/提交中不画——那时条恒为 0，画出来像卡住了。
-    var showsProgress: Bool { state == "Running" || state == "Completed" }
+    var showsProgress: Bool { !id.hasPrefix("waterfall-batch:") && (state == "Running" || state == "Completed") }
 
     /// 排队中也能取消（ComfyUI 的 /queue 支持删 pending）。
-    var canCancel: Bool { state == "Running" || state == "Queued" || state == "Submitting" }
+    var canCancel: Bool { !id.hasPrefix("waterfall-batch:") && (state == "Running" || state == "Queued" || state == "Submitting") }
 
     var isActive: Bool { state == "Running" || state == "Queued" || state == "Submitting" }
 
@@ -1063,7 +1063,7 @@ final class SessionStore: ObservableObject {
 
     /// 瀑布流自动提交：与手动提交构建同一套 prompt，但任务带临时前缀，不弹告警确认。
     @discardableResult
-    func submitWaterfall() -> String? {
+    func submitWaterfall(batchId: String) -> String? {
         guard let bridge, let view = workflowView, view.canSubmit else {
             return "工作流还没有就绪"
         }
@@ -1091,7 +1091,7 @@ final class SessionStore: ObservableObject {
         sendPrompt(
             promptText,
             workflowName: view.name,
-            workflowPath: WaterfallMark.path(of: view.path),
+            workflowPath: WaterfallMark.path(of: view.path, batchId: batchId),
             quiet: true,
         )
         return nil

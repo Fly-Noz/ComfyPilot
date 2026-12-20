@@ -446,7 +446,47 @@ struct TasksScreen: View {
     @State private var sheet: TaskSheet?
 
     private var visibleTasks: [TaskRow] {
-        store.snapshot.tasks
+        let all = store.snapshot.tasks
+        var result = all.filter { !WaterfallMark.isPath($0.workflowPath) }
+        var groups: [String: [TaskRow]] = [:]
+        for task in all where WaterfallMark.isPath(task.workflowPath) {
+            groups[task.workflowPath, default: []].append(task)
+        }
+        for (path, items) in groups {
+            let ordered = items.sorted { $0.createdAtMs < $1.createdAtMs }
+            guard let latest = ordered.last else { continue }
+            var state = latest.state
+            if ordered.contains(where: { $0.state == "Running" || $0.state == "Submitting" }) {
+                state = "Running"
+            } else if ordered.contains(where: { $0.state == "Queued" }) {
+                state = "Queued"
+            }
+            var artifacts: [ArtifactRef] = []
+            var seen = Set<String>()
+            var completed = 0
+            for task in ordered {
+                if task.state == "Completed" && !task.artifacts.isEmpty { completed += 1 }
+                for artifact in task.artifacts where seen.insert(artifact.id).inserted {
+                    artifacts.append(artifact)
+                }
+            }
+            let source = WaterfallMark.sourcePath(of: path) ?? "工作流"
+            let name = (source as NSString).lastPathComponent.replacingOccurrences(of: ".json", with: "")
+            result.append(TaskRow(
+                id: "waterfall-batch:\(path)",
+                promptId: "",
+                name: "瀑布流 · \(name) · \(completed) 张",
+                workflowPath: path,
+                state: state,
+                percent: 0,
+                node: "",
+                createdAtMs: ordered.map(\.createdAtMs).min() ?? latest.createdAtMs,
+                updatedAtMs: ordered.map(\.updatedAtMs).max() ?? latest.updatedAtMs,
+                artifacts: artifacts,
+                error: nil
+            ))
+        }
+        return result.sorted { $0.createdAtMs > $1.createdAtMs }
     }
 
     /// 已完成且有产物的任务数：onChange 用它感知「任务跑完了」。

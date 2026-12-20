@@ -41,6 +41,8 @@ import com.comfypilot.app.ui.theme.Spectrum
 import com.comfypilot.app.ui.theme.SpectrumMono
 import com.comfypilot.app.ui.theme.SpectrumPill
 import com.comfypilot.app.ui.theme.SpectrumProgress
+import com.comfypilot.app.task.isWaterfallTask
+import com.comfypilot.app.task.waterfallSourcePath
 import com.comfypilot.core.task.PromptTask
 import com.comfypilot.core.task.TaskState
 
@@ -54,6 +56,7 @@ fun TaskList(
     contentPadding: PaddingValues = PaddingValues(horizontal = 18.dp, vertical = 6.dp),
 ) {
     var viewing by remember { mutableStateOf<PromptTask?>(null) }
+    val displayTasks = remember(tasks) { aggregateWaterfallTasks(tasks) }
     // 运行中的任务每秒刷新一次"已用"；只有列表可见时才计时，离开页面自动停。
     var nowMs by remember { mutableStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) {
@@ -68,7 +71,7 @@ fun TaskList(
         verticalArrangement = Arrangement.spacedBy(9.dp),
         contentPadding = contentPadding,
     ) {
-        items(tasks, key = { it.id }) { task ->
+        items(displayTasks, key = { it.id }) { task ->
             TaskCard(
                 task = task,
                 nowMs = nowMs,
@@ -84,9 +87,38 @@ fun TaskList(
 
     viewing?.let { selected ->
         // 任务运行中产物会继续增加；对话框里要显示列表里的最新快照，而不是打开时的旧对象。
-        val latest = tasks.firstOrNull { it.id == selected.id } ?: selected
-        ArtifactDialog(task = latest, baseUrl = viewBaseUrl, tasks = tasks, onDismiss = { viewing = null })
+        val latest = displayTasks.firstOrNull { it.id == selected.id } ?: selected
+        ArtifactDialog(task = latest, baseUrl = viewBaseUrl, tasks = displayTasks, onDismiss = { viewing = null })
     }
+}
+
+/** 任务历史里一次瀑布流只占一张卡片；后台仍保留每个子任务用于排队和对账。 */
+private fun aggregateWaterfallTasks(tasks: List<PromptTask>): List<PromptTask> {
+    val grouped = tasks.filter { isWaterfallTask(it) }.groupBy { it.workflowPath ?: "" }
+    val result = tasks.filterNot { isWaterfallTask(it) }.toMutableList()
+    grouped.forEach { (path, items) ->
+        val ordered = items.sortedBy { it.createdAtMs }
+        val latest = ordered.last()
+        val activeState = when {
+            ordered.any { it.state is TaskState.Running || it.state is TaskState.Submitting } -> TaskState.Running
+            ordered.any { it.state is TaskState.Queued } -> TaskState.Queued
+            else -> latest.state
+        }
+        val name = waterfallSourcePath(path)?.substringAfterLast('/')?.removeSuffix(".json") ?: "工作流"
+        val outputs = ordered.flatMap { it.outputs }.distinctBy { listOf(it.filename, it.subfolder, it.type) }
+        val completed = ordered.count { it.state is TaskState.Completed && it.outputs.isNotEmpty() }
+        result += PromptTask(
+            id = "waterfall-batch:$path",
+            promptId = null,
+            displayName = "瀑布流 · $name · $completed 张",
+            state = activeState,
+            createdAtMs = ordered.minOf { it.createdAtMs },
+            updatedAtMs = ordered.maxOf { it.updatedAtMs },
+            outputs = outputs,
+            workflowPath = path,
+        )
+    }
+    return result.sortedByDescending { it.createdAtMs }
 }
 
 @Composable
@@ -222,7 +254,11 @@ private fun TaskCard(
 
             if (task.outputs.isNotEmpty()) {
                 Text(
-                    text = "输出：${task.outputs.joinToString("、") { it.filename }}",
+                    text = if (task.id.startsWith("waterfall-batch:")) {
+                        "本批共 ${task.outputs.size} 个产物"
+                    } else {
+                        "输出：${task.outputs.joinToString("、") { it.filename }}"
+                    },
                     color = c.textDim,
                     fontSize = 10.sp,
                     fontFamily = SpectrumMono,

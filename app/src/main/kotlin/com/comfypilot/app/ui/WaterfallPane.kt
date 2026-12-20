@@ -43,6 +43,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.comfypilot.app.task.waterfallPathOf
+import com.comfypilot.app.task.waterfallMatches
 import com.comfypilot.app.ui.theme.GhostButton
 import com.comfypilot.app.ui.theme.GlassCard
 import com.comfypilot.app.ui.theme.GradientButton
@@ -75,6 +76,9 @@ private const val FAIL_STREAK_LIMIT = 5
 /** 两次自动提交之间的最小间隔：状态切换会把补提交的协程连着重启几次。 */
 private const val AUTO_SUBMIT_COOLDOWN_MS = 1200L
 
+private fun newWaterfallBatchId(): String =
+    "w" + System.currentTimeMillis().toString(36) + java.util.UUID.randomUUID().toString().take(4)
+
 /**
  * 瀑布流生图页。
  *
@@ -98,16 +102,17 @@ fun WaterfallPane(
     onTargetChange: (Int) -> Unit,
     onRemainingChange: (Int) -> Unit,
     /** 提交一次；成功返回 null，失败返回可直接展示的原因。 */
-    onSubmit: () -> String?,
+    onSubmit: (String) -> String?,
     onCancel: (String) -> Unit,
     preview: PreviewFrame?,
+    batchId: String,
+    onBatchChange: (String) -> Unit,
 ) {
     val c = Spectrum.colors
-    val marker = waterfallPathOf(workflowPath)
     val baseUrl = state.lease?.baseUrl
 
     val sessionTasks = state.tasks.values
-        .filter { it.workflowPath == marker }
+        .filter { waterfallMatches(it.workflowPath, workflowPath) }
         .sortedBy { it.createdAtMs }
 
     // 「清空瀑布流」只清已经出结果的卡片；正在跑/排队的灰卡留着，否则看不到在跑什么。
@@ -176,7 +181,7 @@ fun WaterfallPane(
             submitGate = false
         }
     }
-    LaunchedEffect(auto, nearTail, inFlight, sessionTasks.size, target, remaining, submitGate) {
+    LaunchedEffect(auto, nearTail, inFlight, sessionTasks.size, target, remaining, submitGate, batchId) {
         if (!auto || !nearTail || submitGate) return@LaunchedEffect
         if (inFlight >= WINDOW_SIZE) return@LaunchedEffect
         if (target > 0 && remaining <= 0) {
@@ -187,13 +192,15 @@ fun WaterfallPane(
         // 冷却一下，免得一次完成补出两张。
         val since = System.currentTimeMillis() - lastSubmitAtMs
         if (since < AUTO_SUBMIT_COOLDOWN_MS) delay(AUTO_SUBMIT_COOLDOWN_MS - since)
-        val fresh = stateRef.value.tasks.values.filter { it.workflowPath == marker }
+        val fresh = stateRef.value.tasks.values.filter { waterfallMatches(it.workflowPath, workflowPath) }
         val freshInFlight = fresh.count { it.isActive }
         if (freshInFlight >= WINDOW_SIZE) return@LaunchedEffect
         lastSubmitAtMs = System.currentTimeMillis()
         submitGate = true
         val before = stateRef.value.tasks.size
-        val message = submitRef.value()
+        val currentBatch = batchId.ifBlank { newWaterfallBatchId() }
+        if (currentBatch != batchId) onBatchChange(currentBatch)
+        val message = submitRef.value(currentBatch)
         if (message != null) {
             submitGate = false
             error = message
@@ -299,8 +306,13 @@ fun WaterfallPane(
                         text = "开始",
                         onClick = {
                             error = null
-                            if (!auto && target > 0 && remaining <= 0) {
-                                onRemainingChange(target)
+                            if (!auto) {
+                                if (batchId.isBlank() || (target > 0 && remaining <= 0)) {
+                                    onBatchChange(newWaterfallBatchId())
+                                    if (target > 0 && remaining <= 0) {
+                                        onRemainingChange(target)
+                                    }
+                                }
                             }
                             if (!nearTail && visibleTasks.isNotEmpty()) {
                                 scope.launch { gridState.animateScrollToItem(visibleTasks.lastIndex) }
@@ -332,6 +344,7 @@ fun WaterfallPane(
                         selected = target == value,
                         onClick = {
                             if (!auto) {
+                                if (value != target) onBatchChange("")
                                 onTargetChange(value)
                                 onRemainingChange(value)
                                 error = null
@@ -350,7 +363,10 @@ fun WaterfallPane(
             ) {
                 GhostButton(
                     text = "清空图",
-                    onClick = { clearedAtMs = System.currentTimeMillis() },
+                    onClick = {
+                        clearedAtMs = System.currentTimeMillis()
+                        onBatchChange("")
+                    },
                     enabled = shownTasks.any { !it.isActive },
                     height = 32.dp,
                 )
