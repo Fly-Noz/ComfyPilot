@@ -463,9 +463,7 @@ struct TasksScreen: View {
             }
             var artifacts: [ArtifactRef] = []
             var seen = Set<String>()
-            var completed = 0
             for task in ordered {
-                if task.state == "Completed" && !task.artifacts.isEmpty { completed += 1 }
                 for artifact in task.artifacts where seen.insert(artifact.id).inserted {
                     artifacts.append(artifact)
                 }
@@ -475,7 +473,7 @@ struct TasksScreen: View {
             result.append(TaskRow(
                 id: "waterfall-batch:\(path)",
                 promptId: "",
-                name: "瀑布流 · \(name) · \(completed) 张",
+                name: "瀑布流 · \(name)",
                 workflowPath: path,
                 state: state,
                 percent: 0,

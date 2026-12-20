@@ -4010,15 +4010,11 @@ struct Index {
       }
       const outputRefs: BridgeOutput[] = [];
       const seen: Set<string> = new Set();
-      let completed: number = 0;
       let createdAtMs: number = latest.createdAtMs;
       let updatedAtMs: number = latest.updatedAtMs;
       items.forEach((task: BridgeTask) => {
         createdAtMs = Math.min(createdAtMs, task.createdAtMs);
         updatedAtMs = Math.max(updatedAtMs, task.updatedAtMs);
-        if (task.state === 'Completed' && task.outputRefs.length > 0) {
-          completed++;
-        }
         task.outputRefs.forEach((output: BridgeOutput) => {
           const key: string = `${output.filename}|${output.subfolder}|${output.type}`;
           if (!seen.has(key)) {
@@ -4032,7 +4028,7 @@ struct Index {
       result.push({
         id: `waterfall-batch:${path}`,
         promptId: null,
-        name: `瀑布流 · ${name} · ${completed} 张`,
+        name: `瀑布流 · ${name}`,
         workflowPath: path,
         state: state,
         percent: 0,

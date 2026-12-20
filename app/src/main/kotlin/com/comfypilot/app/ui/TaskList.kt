@@ -106,11 +106,10 @@ private fun aggregateWaterfallTasks(tasks: List<PromptTask>): List<PromptTask> {
         }
         val name = waterfallSourcePath(path)?.substringAfterLast('/')?.removeSuffix(".json") ?: "工作流"
         val outputs = ordered.flatMap { it.outputs }.distinctBy { listOf(it.filename, it.subfolder, it.type) }
-        val completed = ordered.count { it.state is TaskState.Completed && it.outputs.isNotEmpty() }
         result += PromptTask(
             id = "waterfall-batch:$path",
             promptId = null,
-            displayName = "瀑布流 · $name · $completed 张",
+            displayName = "瀑布流 · $name",
             state = activeState,
             createdAtMs = ordered.minOf { it.createdAtMs },
             updatedAtMs = ordered.maxOf { it.updatedAtMs },
