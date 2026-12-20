@@ -4,6 +4,8 @@ import { DEBUG } from 'BuildProfile';
 import { image } from '@kit.ImageKit';
 import { util } from '@kit.ArkTS';
 import { pasteboard } from '@kit.BasicServicesKit';
+import { BusinessError } from '@kit.BasicServicesKit';
+import { productViewManager } from '@kit.AppGalleryKit';
 import { AnimatorOptions, AnimatorResult, promptAction } from '@kit.ArkUI';
 import { http, connection } from '@kit.NetworkKit';
 import { fileIo, picker } from '@kit.CoreFileKit';
@@ -13000,7 +13002,27 @@ struct Index {
 
   private openReviewGuide(): void {
     this.reviewPromptOpen = false;
-    promptAction.showToast({ message: '评价入口待接入，当前先展示弹窗效果', duration: 1800 });
+    const context = this.uiContext;
+    if (context === null) {
+      promptAction.showToast({ message: '暂时无法打开华为应用市场', duration: 1800 });
+      return;
+    }
+    try {
+      productViewManager.loadProduct(
+        context,
+        { parameters: { bundleName: 'com.fly.comfypilot' } } as Want,
+        {
+          onError: (err: BusinessError) => {
+            promptAction.showToast({
+              message: `打开应用市场失败：${err.code}`,
+              duration: 1800,
+            });
+          },
+        },
+      );
+    } catch (err) {
+      promptAction.showToast({ message: '暂时无法打开华为应用市场', duration: 1800 });
+    }
   }
 
   @Builder
