@@ -40,6 +40,7 @@ import { WeakNetworkPrefs } from '../bridge/WeakNetworkPrefs';
 import { LocalWorkflowItem, LocalWorkflowStore } from '../bridge/LocalWorkflowStore';
 import { BackupManager, BackupRestoreSummary } from '../backup/BackupManager';
 import { SeedPrefs } from '../bridge/SeedPrefs';
+import { ReviewPromptStore } from '../bridge/ReviewPromptStore';
 import { isWaterfallPath, waterfallPathOf } from '../bridge/WaterfallMark';
 import { ClientIdStore } from '../bridge/ClientIdStore';
 import { TaskNotifier } from '../notify/TaskNotifier';
@@ -74,6 +75,7 @@ interface EmptyDirectorImage {
 /** 项目地址：GitHub 仓库首页，不带 /releases 路径。 */
 const PROJECT_URL: string = 'https://github.com/Fly-Noz/ComfyPilot';const ICP_NUMBER: string = '豫ICP备2026059527号';
 const ICP_LINK: string = 'https://beian.miit.gov.cn/';
+const REVIEW_USAGE_THRESHOLD_MS: number = 60 * 60 * 1000;
 /** 未接入应用市场隐私服务（如本地调试包）时，打开已托管的政策正文。 */
 const PRIVACY_POLICY_FALLBACK_URL: string =
   'https://agreement-drcn.hispace.dbankcloud.cn/index.html?lang=zh&agreementId=2090195770002119424';
@@ -548,8 +550,8 @@ struct Index {
   @State forceSubmit: boolean = false;
   @State weakNetwork: boolean = false;
   @State weakDialogOpen: boolean = false;
-  /** 评论引导预览：后续改为累计使用 >= 1 小时且每个用户只提醒一次。 */
-  @State reviewPromptOpen: boolean = true;
+  /** 累计前台使用满 1 小时后的下一次打开应用，只提醒一次。 */
+  @State reviewPromptOpen: boolean = false;
   @State backupExportOpen: boolean = false;
   @State backupImportOpen: boolean = false;
   @State backupBusy: boolean = false;
@@ -564,6 +566,9 @@ struct Index {
   private notificationSeeded: boolean = false;
   private dismissedStore: DismissedErrorStore = new DismissedErrorStore();
   private draftStore: WorkflowDraftStore = new WorkflowDraftStore();
+  private reviewStore: ReviewPromptStore = new ReviewPromptStore();
+  private reviewSessionStartedAt: number = 0;
+  private reviewCheckpointTimer: number = -1;
   private ai: AiAssistant = new AiAssistant();
   /**
    * 面板读的状态一律走这几个 @State 镜像，不要直接读 this.ai.*。
@@ -740,6 +745,7 @@ struct Index {
     }
     // 先停掉性能轮询和复用的 HTTP 句柄，再走原来的离场逻辑。 
     this.stopStatsPolling();
+    this.stopReviewTracking();
     if (this.pickerActive) {
       return;
     }
@@ -771,11 +777,13 @@ struct Index {
     // 回到应用：任务通知全部撤掉。
     this.notifier.cancelTaskNotifications();
     this.syncBackgroundKeepAlive();
+    this.startReviewTracking();
   }
 
   /** 页面不可见（切后台 / 跳走）：停掉轮询，回来再开。 */
   onPageHide(): void {
     this.pageVisible = false;
+    this.stopReviewTracking();
     this.statsPaused = true;
     this.stopStatsPolling();
     // 安卓端瀑布流在后台暂停补提交、回前台继续；鸿蒙保持同一行为，
@@ -12998,6 +13006,54 @@ struct Index {
 
   private closeReviewPrompt(): void {
     this.reviewPromptOpen = false;
+  }
+
+  private startReviewTracking(): void {
+    if (this.reviewSessionStartedAt > 0) {
+      return;
+    }
+    const context = (this.uiContext ?? getContext(this)) as common.Context;
+    this.reviewStore.load(context).then(() => {
+      if (!this.pageVisible || this.reviewSessionStartedAt > 0) {
+        return;
+      }
+      this.reviewSessionStartedAt = Date.now();
+      if (this.reviewCheckpointTimer === -1) {
+        this.reviewCheckpointTimer = setInterval(() => this.checkpointReviewUsage(), 30000);
+      }
+      if (!this.reviewStore.isReminded() &&
+        this.reviewStore.usageMs() >= REVIEW_USAGE_THRESHOLD_MS) {
+        // 先记录一次性标记，再弹窗；无论用户点评价还是暂不评价，本机后续都不再弹。
+        this.reviewStore.markReminded();
+        this.reviewPromptOpen = true;
+      }
+    }).catch(() => {});
+  }
+
+  /** 定期把前台时长写入本地，应用被直接杀掉时最多损失约 30 秒。 */
+  private checkpointReviewUsage(): void {
+    if (this.reviewSessionStartedAt <= 0) {
+      return;
+    }
+    const now = Date.now();
+    const elapsed = now - this.reviewSessionStartedAt;
+    if (elapsed <= 0) {
+      return;
+    }
+    this.reviewSessionStartedAt = now;
+    this.reviewStore.addUsage(elapsed);
+  }
+
+  private stopReviewTracking(): void {
+    if (this.reviewCheckpointTimer !== -1) {
+      clearInterval(this.reviewCheckpointTimer);
+      this.reviewCheckpointTimer = -1;
+    }
+    if (this.reviewSessionStartedAt > 0) {
+      const elapsed = Date.now() - this.reviewSessionStartedAt;
+      this.reviewSessionStartedAt = 0;
+      this.reviewStore.addUsage(elapsed);
+    }
   }
 
   private openReviewGuide(): void {
