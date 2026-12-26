@@ -392,6 +392,20 @@ struct WorkflowDetailScreen: View {
                                 failureCard()
                                 graphPicker(view)
                                 problemsCard(view)
+                                if !view.pendingNodeClasses.isEmpty || !view.missingNodeClasses.isEmpty {
+                                    HStack {
+                                        Text(view.pendingNodeClasses.isEmpty
+                                            ? "节点定义缺失"
+                                            : "正在加载节点定义：还差 \(view.pendingNodeClasses.count) 个类")
+                                            .font(.system(size: 10.5))
+                                            .foregroundStyle(palette.textDim)
+                                        Spacer(minLength: 0)
+                                        Button("重试") { store.retryNodeDefinitions() }
+                                            .font(.system(size: 10.5))
+                                            .foregroundStyle(palette.accent)
+                                            .buttonStyle(.plain)
+                                    }
+                                }
 
                                 SpectrumTabs(
                                     labels: ["输入 \(fieldCount(view))", "预览", "瀑布流"],

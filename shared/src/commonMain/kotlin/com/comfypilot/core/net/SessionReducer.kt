@@ -68,6 +68,7 @@ class SessionReducer(
         SessionInput.WorkflowUpdateAccepted -> onWorkflowUpdateAccepted(state)
         SessionInput.WorkflowUpdateDismissed -> onWorkflowUpdateDismissed(state)
         SessionInput.WorkflowRecheckRequested -> onWorkflowRecheckRequested(state)
+        SessionInput.NodeDefinitionsRetryRequested -> onNodeDefinitionsRetryRequested(state)
         is SessionInput.LocalWorkflowOpenRequested -> onLocalWorkflowOpenRequested(state, input)
         is SessionInput.NodeBypassChanged -> onNodeBypassChanged(state, input)
         is SessionInput.UserReconnect -> onUserReconnect(state, input.nowMs)
@@ -666,6 +667,22 @@ class SessionReducer(
                     RequestTag.WorkflowFile(path, background = true),
                 ),
             ),
+        )
+    }
+
+    private fun onNodeDefinitionsRetryRequested(state: SessionState): ReduceResult {
+        val document = state.workflow.document ?: return ReduceResult(state)
+        val failedClasses = state.nodeInfo.filterValues { it.missing }.keys
+        val retryState = state.copy(
+            nodeInfo = state.nodeInfo - failedClasses,
+            nodeInfoRequested = emptySet(),
+        )
+        return openDocument(
+            retryState,
+            document.path,
+            document.name,
+            document.raw,
+            preserveSession = true,
         )
     }
 

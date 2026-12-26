@@ -1179,6 +1179,25 @@ private fun DetailBody(
         if (pendingClasses > 0) {
             InlineNote("正在加载节点定义：还差 $pendingClasses 个类")
         }
+        if (pendingClasses > 0 || analysis.missingNodeClasses.isNotEmpty()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 18.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "节点定义未加载完成",
+                    color = c.textDim,
+                    fontSize = 10.5.sp,
+                    modifier = Modifier.weight(1f),
+                )
+                TopBarAction(
+                    text = "重试",
+                    onClick = { SessionHost.retryNodeDefinitions() },
+                )
+            }
+        }
         if (uploading) {
             InlineNote("正在上传文件…")
         }

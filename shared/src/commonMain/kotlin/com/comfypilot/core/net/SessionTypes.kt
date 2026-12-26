@@ -62,6 +62,9 @@ sealed interface SessionInput {
     /** 用户点「刷新」：重新向主机确认当前工作流。 */
     data object WorkflowRecheckRequested : SessionInput
 
+    /** 手动重试当前工作流的节点定义；网络失败或上次缺少的定义会重新请求。 */
+    data object NodeDefinitionsRetryRequested : SessionInput
+
     /**
      * 打开本地导入的工作流：原文由宿主从沙盒读出来交给共享层，
      * 节点定义仍然从当前连接的主机拉；[path] 用宿主生成的本地标识。

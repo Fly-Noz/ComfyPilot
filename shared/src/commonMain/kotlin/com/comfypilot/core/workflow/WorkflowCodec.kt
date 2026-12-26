@@ -82,7 +82,12 @@ object WorkflowCodec {
 
         val nodes = root["nodes"] as? JsonArray
         if (nodes != null) {
-            val classes = nodes.mapNotNull { (it as? JsonObject)?.stringOrNull("type") }
+            // 子图实例的 type 是前端 UUID，不是服务端节点类名；必须先按
+            // 提交时同一套规则展开，否则会去请求 UUID 并返回 {}，
+            // 展开后的内部节点却永远没有定义，全部被误判成 missing。
+            val expanded = SubgraphExpander.expand(root)
+            val expandedNodes = expanded["nodes"] as? JsonArray ?: nodes
+            val classes = expandedNodes.mapNotNull { (it as? JsonObject)?.stringOrNull("type") }
                 .filterNot { it in FRONTEND_ONLY }
                 .distinct()
                 .sorted()

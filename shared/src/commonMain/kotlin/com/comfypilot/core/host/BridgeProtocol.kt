@@ -311,6 +311,9 @@ sealed interface HostMessage {
     /** 重新向主机确认当前工作流。 */
     data object RecheckWorkflow : HostMessage
 
+    /** 重新请求当前工作流缺失或加载失败的节点定义。 */
+    data object RetryNodeDefinitions : HostMessage
+
     /** 打开宿主本地导入的工作流：原文随命令传入，节点定义仍从主机拉。 */
     data class OpenLocalWorkflow(
         val path: String,
@@ -382,6 +385,7 @@ sealed interface HostMessage {
                 "workflow.update_accept" -> AcceptWorkflowUpdate
                 "workflow.update_dismiss" -> DismissWorkflowUpdate
                 "workflow.recheck" -> RecheckWorkflow
+                "workflow.node_defs_retry" -> RetryNodeDefinitions
                 "workflow.open_local" -> OpenLocalWorkflow(
                     path = obj.stringOrNull("path") ?: return null,
                     name = obj.stringOrNull("name") ?: "",

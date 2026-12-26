@@ -241,6 +241,8 @@ struct WorkflowView {
     var message = ""
     var problems: [String] = []
     var warnings: [String] = []
+    var pendingNodeClasses: [String] = []
+    var missingNodeClasses: [String] = []
     var graphs: [WorkflowGraphChip] = []
     var nodes: [WorkflowNode] = []
     var commonFields: [WorkflowField] = []
@@ -268,6 +270,8 @@ struct WorkflowView {
             return text.isEmpty ? nil : text
         }
         view.warnings = (object["warnings"] as? [Any] ?? []).compactMap { $0 as? String }
+        view.pendingNodeClasses = (object["pendingNodeClasses"] as? [Any] ?? []).compactMap { $0 as? String }
+        view.missingNodeClasses = (object["missingNodeClasses"] as? [Any] ?? []).compactMap { $0 as? String }
 
         view.graphs = (object["graphs"] as? [[String: Any]] ?? []).map { graph in
             WorkflowGraphChip(

@@ -20,6 +20,14 @@ import kotlin.test.assertTrue
 class SubgraphExpanderTest {
 
     @Test
+    fun `class discovery uses expanded subgraph node types`() {
+        val parsed = WorkflowCodec.parseDocument(FIXTURE) as WorkflowCodec.Parsed.Ok
+
+        assertEquals(setOf("CheckpointLoaderSimple", "SaveVideo", "SaveImage", "UNETLoader"), parsed.nodeClasses.toSet())
+        assertTrue(parsed.nodeClasses.none { it.startsWith("11111111-") }, "不能拿子图实例 UUID 当服务端节点类：${parsed.nodeClasses}")
+    }
+
+    @Test
     fun `relocation keeps the original group by extending its bounding box`() {
         // 给 fixture 加一个包住子图内部节点的图组；展开簇和已有节点重叠时，
         // 应该贴着原组右侧停放并扩展原组，而不是新造一个「子图 …」组。

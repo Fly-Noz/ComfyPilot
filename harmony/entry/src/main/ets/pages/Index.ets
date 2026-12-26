@@ -6054,6 +6054,25 @@ struct Index {
       if (this.view.pendingNodeClasses.length > 0) {
         this.InlineNote(`正在加载节点定义：还差 ${this.view.pendingNodeClasses.length} 个类`)
       }
+      if (this.view.pendingNodeClasses.length > 0 || this.view.missingNodeClasses.length > 0) {
+        Row({ space: 8 }) {
+          Text('节点定义未加载完成')
+            .fontSize(10.5)
+            .fontColor(this.c().textDim)
+            .layoutWeight(1)
+          Text('重试')
+            .fontSize(10.5)
+            .fontColor(this.c().accent)
+            .padding({ left: 8, right: 8, top: 4, bottom: 4 })
+            .onClick(() => {
+              this.bridge.retryNodeDefinitions();
+              this.refreshView();
+            })
+        }
+        .width('100%')
+        .padding({ left: 18, right: 18, top: 2, bottom: 2 })
+        .alignItems(VerticalAlign.Center)
+      }
       if (this.uploadingField.length > 0) {
         this.InlineNote('正在上传文件…')
       }

@@ -266,6 +266,11 @@ class SessionHost(
                 runtime.recheckWorkflow()
                 true
             }
+
+            HostMessage.RetryNodeDefinitions -> {
+                runtime.retryNodeDefinitions()
+                true
+            }
             is HostMessage.OpenLocalWorkflow -> {
                 runtime.openLocalWorkflow(message.path, message.name, message.raw)
                 true

@@ -426,6 +426,10 @@ export class ComfyBridge {
     this.send({ t: 'workflow.recheck' });
   }
 
+  retryNodeDefinitions(): void {
+    this.send({ t: 'workflow.node_defs_retry' });
+  }
+
   /** 打开本地导入的工作流：原文由 ArkTS 从沙盒读出，节点定义仍从主机拉。 */
   openLocalWorkflow(path: string, name: string, raw: string): void {
     this.send({ t: 'workflow.open_local', path: path, name: name, raw: raw });

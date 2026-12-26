@@ -185,6 +185,10 @@ object SessionHost {
         runtime?.recheckWorkflow()
     }
 
+    fun retryNodeDefinitions() {
+        runtime?.retryNodeDefinitions()
+    }
+
     /** 导入本地备份后丢掉内存里的任务 store，下次连接重新读 filesDir/tasks.json。 */
     fun reloadTaskStore() {
         taskStore = null

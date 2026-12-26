@@ -700,6 +700,11 @@ final class SessionStore: ObservableObject {
         }
     }
 
+    /// 节点定义请求失败后手动重试：让共享层重新请求缺失/加载失败的类。
+    func retryNodeDefinitions() {
+        bridge?.send(["t": "workflow.node_defs_retry"])
+    }
+
     /// 切换一个图分组。以界面当前显示的选择为基准算，不另外维护一份状态，
     /// 避免和工作流文件里的默认选择打架。
     func toggleGraph(_ id: String) {
