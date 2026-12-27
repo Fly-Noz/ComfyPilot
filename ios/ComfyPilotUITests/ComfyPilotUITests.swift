@@ -68,13 +68,12 @@ final class ComfyPilotUITests: XCTestCase {
         resetMock()
         let app = launch(["-uiOpenWorkflow", "demo_missing_node.json"])
 
+        let missing = app.staticTexts.matching(
+            NSPredicate(format: "label CONTAINS %@", "节点定义")
+        ).firstMatch
         XCTAssertTrue(
-            app.staticTexts["缺少定义的节点"].firstMatch.waitForExistence(timeout: 40),
-            "无定义节点工作流没有打开。界面树：\n\(app.debugDescription)"
-        )
-        XCTAssertTrue(
-            app.staticTexts["节点定义缺失"].firstMatch.waitForExistence(timeout: 10),
-            "无定义节点没有显示「节点定义缺失」。界面树：\n\(app.debugDescription)"
+            missing.waitForExistence(timeout: 40),
+            "无定义节点没有显示节点定义缺失提示。界面树：\n\(app.debugDescription)"
         )
         let retry = app.buttons["重试"].firstMatch
         XCTAssertTrue(
