@@ -1,18 +1,18 @@
 {
-  "versionCode": 16,
-  "versionName": "0.4.1",
-  "publishedAt": "2026-12-20",
-  "notes": "• 新增瀑布流批量生图：生成张数、采样预览、批次历史卡片\n• Android 17 本地网络修复与对账补查\n• 鸿蒙版请前往华为应用市场更新",
+  "versionCode": 17,
+  "versionName": "0.4.2",
+  "publishedAt": "2026-12-27",
+  "notes": "• 修复子图工作流节点被误报缺失、无法调参\n• 节点定义支持手动重试；缺失时可按原始输入尽力提交\n• 鸿蒙版请前往华为应用市场更新",
   "android": {
-    "github": "https://github.com/Fly-Noz/ComfyPilot/releases/download/v0.4.1/ComfyPilot-0.4.1.apk",
-    "gitee": "https://gitee.com/Fly-Noz/ComfyPilot/releases/download/v0.4.1/ComfyPilot-0.4.1.apk"
+    "github": "https://github.com/Fly-Noz/ComfyPilot/releases/download/v0.4.2/ComfyPilot-0.4.2.apk",
+    "gitee": "https://gitee.com/Fly-Noz/ComfyPilot/releases/download/v0.4.2/ComfyPilot-0.4.2.apk"
   },
   "ios": {
-    "github": "https://github.com/Fly-Noz/ComfyPilot/releases/download/v0.4.1/ComfyPilot-unsigned.ipa",
-    "gitee": "https://gitee.com/Fly-Noz/ComfyPilot/releases/download/v0.4.1/ComfyPilot-unsigned.ipa"
+    "github": "https://github.com/Fly-Noz/ComfyPilot/releases/download/v0.4.2/ComfyPilot-unsigned.ipa",
+    "gitee": "https://gitee.com/Fly-Noz/ComfyPilot/releases/download/v0.4.2/ComfyPilot-unsigned.ipa"
   },
   "harmony": {
-    "github": "https://github.com/Fly-Noz/ComfyPilot/releases/tag/v0.4.1",
-    "gitee": "https://gitee.com/Fly-Noz/ComfyPilot/releases/tag/v0.4.1"
+    "github": "https://github.com/Fly-Noz/ComfyPilot/releases/tag/v0.4.2",
+    "gitee": "https://gitee.com/Fly-Noz/ComfyPilot/releases/tag/v0.4.2"
   }
 }
