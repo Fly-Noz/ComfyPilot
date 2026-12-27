@@ -194,6 +194,9 @@ jobs:
           # 打开真实工作流：要等目录、文档、节点定义依次就绪，给的时间长一点
           shoot workflow-detail 16 -uiScreen workflow -uiBaseUrl http://127.0.0.1:8188 -uiTheme dark -uiOpenWorkflow demo_ui.json
 
+          # 无定义节点：显示「节点定义缺失」和「重试」，核对缺失提示与重试入口。
+          shoot workflow-missing-node 18 -uiScreen workflow -uiBaseUrl http://127.0.0.1:8188 -uiTheme dark -uiOpenWorkflow demo_missing_node.json
+
           # 图片上传：打开工作流后把内置夹具图传到 LoadImage 的 image 字段，
           # 截图里该字段应该变成服务器返回的文件名（photo-xxxx.jpg）
           # 用 demo_upload.json（只有 LoadImage → SaveImage）：LoadImage 在列表第一位，
