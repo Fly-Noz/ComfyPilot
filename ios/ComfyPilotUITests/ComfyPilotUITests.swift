@@ -63,6 +63,32 @@ final class ComfyPilotUITests: XCTestCase {
         XCTAssertFalse(failed.exists, "任务提交失败（mock 应成功）")
     }
 
+    /// 无定义节点工作流：不阻断打开，显示「节点定义缺失」与「重试」，点击后给出进行中反馈。
+    func testMissingNodeShowsRetry() throws {
+        resetMock()
+        let app = launch(["-uiOpenWorkflow", "demo_missing_node.json"])
+
+        XCTAssertTrue(
+            app.staticTexts["缺少定义的节点"].firstMatch.waitForExistence(timeout: 40),
+            "无定义节点工作流没有打开。界面树：\n\(app.debugDescription)"
+        )
+        XCTAssertTrue(
+            app.staticTexts["节点定义缺失"].firstMatch.waitForExistence(timeout: 10),
+            "无定义节点没有显示「节点定义缺失」。界面树：\n\(app.debugDescription)"
+        )
+        let retry = app.buttons["重试"].firstMatch
+        XCTAssertTrue(
+            retry.waitForExistence(timeout: 10),
+            "节点定义缺失时没有「重试」按钮。界面树：\n\(app.debugDescription)"
+        )
+        scrollToHittable(retry, in: app)
+        retry.tap()
+        XCTAssertTrue(
+            app.buttons["重试中…"].firstMatch.waitForExistence(timeout: 3),
+            "点重试后按钮没有变成「重试中…」。界面树：\n\(app.debugDescription)"
+        )
+    }
+
     /// 设置页有「关于」入口（只验证存在，不点击——入口是 fullScreenCover，
     /// 在 XCUITest 里 click 弹出不稳定，人工在 Appetize/真机点一次即可）。
     func testSettingsAboutEntryExists() throws {
