@@ -575,6 +575,13 @@ private fun DetailBody(
     }
 
     val pendingClasses = analysis.pendingNodeClassCount
+    var retryingNodeDefs by remember { mutableStateOf(false) }
+    LaunchedEffect(retryingNodeDefs) {
+        if (retryingNodeDefs) {
+            delay(1500)
+            retryingNodeDefs = false
+        }
+    }
 
     // 与鸿蒙侧一致：输入变化后短暂延迟再重算，避免每敲一个字就重建整张 prompt。
     // 这里只用于按钮可用性和按钮上方的阻断原因；真正提交时 submit() 会再算一次，
@@ -1193,8 +1200,14 @@ private fun DetailBody(
                     modifier = Modifier.weight(1f),
                 )
                 TopBarAction(
-                    text = "重试",
-                    onClick = { SessionHost.retryNodeDefinitions() },
+                    text = if (retryingNodeDefs) "重试中…" else "重试",
+                    onClick = {
+                        if (!retryingNodeDefs) {
+                            retryingNodeDefs = true
+                            Toast.makeText(context, "正在重新加载节点定义…", Toast.LENGTH_SHORT).show()
+                            SessionHost.retryNodeDefinitions()
+                        }
+                    },
                 )
             }
         }

@@ -398,6 +398,7 @@ struct Index {
   @State selectedPath: string = '';
   @State view: WorkflowViewResponse = emptyView();
   @State viewLoading: boolean = false;
+  @State nodeDefsRetrying: boolean = false;
   @State viewError: string = '';
   /** 子图展开簇默认展开；折叠后只留一行分区头。 */
   @State collapsedSubgraphs: string[] = [];
@@ -6060,13 +6061,21 @@ struct Index {
             .fontSize(10.5)
             .fontColor(this.c().textDim)
             .layoutWeight(1)
-          Text('重试')
+          Text(this.nodeDefsRetrying ? '重试中…' : '重试')
             .fontSize(10.5)
-            .fontColor(this.c().accent)
+            .fontColor(this.nodeDefsRetrying ? this.c().textDim : this.c().accent)
             .padding({ left: 8, right: 8, top: 4, bottom: 4 })
             .onClick(() => {
+              if (this.nodeDefsRetrying) {
+                return;
+              }
+              this.nodeDefsRetrying = true;
+              promptAction.showToast({ message: '正在重新加载节点定义…', duration: 1200 });
               this.bridge.retryNodeDefinitions();
               this.refreshView();
+              setTimeout(() => {
+                this.nodeDefsRetrying = false;
+              }, 1500);
             })
         }
         .width('100%')

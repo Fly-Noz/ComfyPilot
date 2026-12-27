@@ -330,6 +330,7 @@ struct WorkflowDetailScreen: View {
     /// 关掉「COMFYUI 报错」卡片的时间点；比它新的失败才会再弹出来。
     @State private var dismissedFailureAt: Int64 = 0
     @State private var collapsedSubgraphs: Set<String> = []
+    @State private var nodeDefsRetrying = false
     @State private var expandedChildGraphs: Set<String> = []
     @State private var restExpanded = true
     /// 「已隐藏」折叠区；刚隐藏一个节点时自动收起（与安卓一致）。
@@ -400,9 +401,17 @@ struct WorkflowDetailScreen: View {
                                             .font(.system(size: 10.5))
                                             .foregroundStyle(palette.textDim)
                                         Spacer(minLength: 0)
-                                        Button("重试") { store.retryNodeDefinitions() }
+                                        Button(nodeDefsRetrying ? "重试中…" : "重试") {
+                                            guard !nodeDefsRetrying else { return }
+                                            nodeDefsRetrying = true
+                                            store.retryNodeDefinitions()
+                                            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                                                nodeDefsRetrying = false
+                                            }
+                                        }
                                             .font(.system(size: 10.5))
-                                            .foregroundStyle(palette.accent)
+                                            .foregroundStyle(nodeDefsRetrying ? palette.textDim : palette.accent)
+                                            .disabled(nodeDefsRetrying)
                                             .buttonStyle(.plain)
                                     }
                                 }
