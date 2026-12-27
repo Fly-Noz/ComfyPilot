@@ -64,8 +64,8 @@ final class ComfyPilotUITests: XCTestCase {
     }
 
     /// 无定义节点工作流：不阻断打开，显示「节点定义缺失」与「重试」，点击后给出进行中反馈。
+    /// 不要在这里 resetMock：字母序上它排在蒙版上传用例之后，会清掉 CI 要核对的 lastUpload。
     func testMissingNodeShowsRetry() throws {
-        resetMock()
         let app = launch(["-uiOpenWorkflow", "demo_missing_node.json"])
 
         let missing = app.staticTexts.matching(
