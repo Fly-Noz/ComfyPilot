@@ -87,20 +87,21 @@ class WorkflowDecisionTest {
     }
 
     @Test
-    fun `pending node definitions block submission and expose one reason`() {
+    fun `pending node definitions still allow best effort submission`() {
         val decision = WorkflowDecisions.evaluate(
             document = document(),
             definitions = emptyMap(),
             nodeInfoRequested = emptySet(),
         )
 
-        assertFalse(decision.canSubmit)
+        assertTrue(decision.canSubmit)
         assertEquals(listOf("Checkpoint", "SaveImage"), decision.pendingNodeClasses)
-        assertEquals(
-            "不可提交：正在加载节点定义（还有 2 个类）",
-            decision.blockReason,
-        )
-        assertIs<PromptBuild.Blocked>(decision.build)
+        assertEquals(null, decision.blockReason)
+        val ready = assertIs<PromptBuild.Ready>(decision.build)
+        assertEquals(setOf("1", "2"), ready.prompt.keys)
+        assertEquals("Checkpoint", ready.prompt["1"]!!.jsonObject["class_type"]!!.jsonPrimitive.content)
+        assertEquals("SaveImage", ready.prompt["2"]!!.jsonObject["class_type"]!!.jsonPrimitive.content)
+        assertTrue(decision.warnings.any { it.contains("缺少定义") })
     }
 
     @Test

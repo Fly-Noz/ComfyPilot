@@ -99,7 +99,7 @@ data class WorkflowDecision(
         is PromptBuild.Blocked -> emptyList()
     }
 
-    val canSubmit: Boolean get() = build is PromptBuild.Ready && pendingNodeClasses.isEmpty()
+    val canSubmit: Boolean get() = build is PromptBuild.Ready
 
     /** 按钮禁用时直接显示这句话；两端不再各自拼接原因。 */
     val blockReason: String? = when {

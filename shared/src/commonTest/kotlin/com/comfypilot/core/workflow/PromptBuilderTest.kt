@@ -394,21 +394,19 @@ class PromptBuilderTest {
     }
 
     @Test
-    fun `unknown upstream class is named in the problem`() {
-        val blocked = blocked(
-            PromptBuilder.build(
-                document(modelPatchGraph(mode = 0, patchType = "Mystery")),
-                DEFINITIONS,
-            ),
-        )
+    fun `unknown upstream class is converted best effort with a warning`() {
+        val ready = PromptBuilder.build(
+            document(modelPatchGraph(mode = 0, patchType = "Mystery")),
+            DEFINITIONS,
+        ) as PromptBuild.Ready
         assertTrue(
-            blocked.problems.any { it.message.contains("Mystery") },
-            "问题应指出缺少定义的节点类型：${blocked.problems}",
+            ready.warnings.any { it.contains("Mystery") },
+            "警告应指出缺少定义的节点类型：${ready.warnings}",
         )
     }
 
     @Test
-    fun `unknown node feeding the output is blocked`() {
+    fun `unknown node feeding the output is converted from raw inputs`() {
         val graph = graph(
             nodes = listOf(
                 uiNode(id = 1, type = "Mystery", outputs = listOf(uiOutput("IMAGE", "IMAGE"))),
@@ -422,8 +420,15 @@ class PromptBuilderTest {
             links = listOf(uiLink(1, 1, 0, 2, 0, "IMAGE")),
         )
 
-        val blocked = blocked(PromptBuilder.build(document(graph), DEFINITIONS))
-        assertTrue(blocked.problems.any { it.nodeId == 1 && it.message.contains("没有该节点的定义") })
+        val ready = PromptBuilder.build(document(graph), DEFINITIONS) as PromptBuild.Ready
+        val mystery = ready.prompt["1"]!!.jsonObject
+        assertEquals("Mystery", mystery["class_type"]!!.jsonPrimitive.content)
+        assertEquals(
+            listOf("1", "0"),
+            ready.prompt["2"]!!.jsonObject["inputs"]!!.jsonObject["images"]!!.jsonArray
+                .map { it.jsonPrimitive.content },
+        )
+        assertTrue(ready.warnings.any { it.contains("Mystery") })
     }
 
     @Test

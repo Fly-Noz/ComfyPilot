@@ -589,8 +589,8 @@ private fun DetailBody(
     }
     // 节点图或节点定义变化后，旧决策不能继续代表当前工作流。
     val live = liveDecision?.takeIf { it.analysis === analysis }
-    val canSubmit = pendingClasses == 0 && live?.canSubmit == true
-    val blockReason = analysis.pendingBlockReason ?: when {
+    val canSubmit = live?.canSubmit == true
+    val blockReason = when {
         live == null -> "正在校验工作流…"
         else -> live.blockReason
     }

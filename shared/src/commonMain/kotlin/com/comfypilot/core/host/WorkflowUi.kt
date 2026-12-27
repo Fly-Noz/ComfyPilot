@@ -217,25 +217,6 @@ private fun workflowPromptJson(state: SessionState, request: WorkflowUiRequest):
         enabledNodeIds = request.effectiveEnabledNodeIds(state),
         forceSubmit = request.forceSubmit,
     )
-    if (decision.format == WorkflowFormat.UI && decision.pendingNodeClasses.isNotEmpty()) {
-        return buildJsonObject {
-            put("ok", false)
-            put("state", "waiting")
-            put("message", "节点定义还在加载，请稍后再提交")
-            putJsonArray("warnings") {}
-            putJsonArray("problems") {
-                add(
-                    problemJson(
-                        BuildProblem(
-                            message = "等待节点定义：${decision.pendingNodeClasses.joinToString("、")}",
-                        ),
-                    ),
-                )
-            }
-            put("prompt", JsonNull)
-        }.toString()
-    }
-
     return when (val build = decision.build) {
         is PromptBuild.Ready -> buildJsonObject {
             put("ok", true)

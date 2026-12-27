@@ -18,6 +18,8 @@ private fun NodeInputDef.uploadKind(): String? = when {
     else -> null
 }
 
+private val UNKNOWN_NODE_CONTROL_TOKENS = setOf("fixed", "increment", "decrement", "randomize")
+
 /** 一条阻断提交的问题。带上节点，界面上才能定位到具体节点。 */
 data class BuildProblem(
     val nodeId: Int? = null,
@@ -174,14 +176,8 @@ object PromptBuilder {
                 if (VirtualNodes.isVirtual(node.type)) continue
                 converted[node.id] = ConvertedNode(
                     node = node,
-                    json = null,
-                    problems = listOf(
-                        BuildProblem(
-                            node.id,
-                            node.type,
-                            "服务端没有该节点的定义，请先在 ComfyUI 安装对应自定义节点",
-                        ),
-                    ),
+                    json = convertUnknownNode(node, expanded, resolver, warnings),
+                    problems = emptyList(),
                 )
                 continue
             }
@@ -203,13 +199,24 @@ object PromptBuilder {
 
         // 服务端只校验/执行"输出节点及其上游"。孤立节点（画布上忘了删的）不该阻断提交，
         // 也不该出现在提交的图里——真实工作流里就有这种节点。
-        val roots = ordered
+        var roots = ordered
             .filter { node ->
                 definitions[node.type]?.isOutputNode == true &&
                     (enabledOutputIds == null || node.id in enabledOutputIds)
             }
             .map { it.id }
             .toSet()
+        if (roots.isEmpty() && ordered.any { definitions[it.type]?.missing != false }) {
+            // 输出节点本身的定义没拿到时，仍可把原始末端节点交给服务端校验；
+            // 不为本地缺失定义直接拦下一张可能完全有效的图。
+            roots = ordered
+                .filter { node -> expanded.links.values.none { it.originId == node.id } }
+                .map { it.id }
+                .toSet()
+            if (roots.isNotEmpty()) {
+                warnings += "输出节点定义缺失，已按原始工作流末端节点尝试提交，由服务端校验"
+            }
+        }
         if (roots.isEmpty()) {
             return PromptBuild.Blocked(
                 listOf(
@@ -255,6 +262,64 @@ object PromptBuilder {
         val json: JsonObject?,
         val problems: List<BuildProblem>,
     )
+
+    /**
+     * 节点定义缺失时的保底转换：不猜控件默认值，也不阻止提交。
+     *
+     * 已命名的控件值直接原样带上；旧格式按前端 widget 名顺序映射并跳过
+     * control_after_generate 标记；连线仍按节点 id 转成 API 引用。
+     * 字段是否齐全由 ComfyUI 最终校验，本地只负责尽量保留原始输入。
+     */
+    private fun convertUnknownNode(
+        node: UiNode,
+        graph: UiGraph,
+        resolver: UiGraphResolver,
+        warnings: MutableList<String>,
+    ): JsonObject {
+        val inputs = LinkedHashMap<String, JsonElement>()
+        val widgetNames = node.inputs.mapNotNull { it.widgetName }.filter { it.isNotBlank() }.distinct()
+        if (node.widgetsNamed.isNotEmpty()) {
+            node.widgetsNamed.forEach { (name, value) ->
+                if (value !is JsonNull) inputs[name] = value
+            }
+        } else if (widgetNames.isNotEmpty() && node.widgets != null) {
+            val raw = node.widgets
+            var valueIndex = 0
+            for ((nameIndex, name) in widgetNames.withIndex()) {
+                while (valueIndex < raw.size &&
+                    raw.size - valueIndex > widgetNames.size - nameIndex &&
+                    UNKNOWN_NODE_CONTROL_TOKENS.contains((raw[valueIndex] as? JsonPrimitive)?.contentOrNull)
+                ) {
+                    valueIndex++
+                }
+                if (valueIndex >= raw.size) break
+                inputs[name] = raw[valueIndex]
+                valueIndex++
+            }
+        } else if (node.widgets?.isNotEmpty() == true) {
+            warnings += "节点 #${node.id} ${node.type} 缺少控件名，未带出原始控件值，交由服务端校验"
+        }
+
+        node.inputs.forEachIndexed { index, uiInput ->
+            if (uiInput.linkId == null || uiInput.name.isBlank()) return@forEachIndexed
+            val resolved = resolver.resolve(node, index) ?: return@forEachIndexed
+            val origin = graph.byId[resolved.nodeId] ?: return@forEachIndexed
+            if (origin.type == "PrimitiveNode") {
+                val literal = origin.widgetsNamed["value"] ?: origin.widgets?.getOrNull(0)
+                if (literal != null) inputs[uiInput.name] = literal
+            } else {
+                inputs[uiInput.name] = buildJsonArray {
+                    add(JsonPrimitive(resolved.nodeId.toString()))
+                    add(JsonPrimitive(resolved.slot))
+                }
+            }
+        }
+        warnings += "节点 #${node.id} ${node.type} 缺少定义，已按原始输入尽力转换并提交，由服务端校验"
+        return buildJsonObject {
+            put("class_type", node.type)
+            put("inputs", JsonObject(inputs))
+        }
+    }
 
     private fun convertNode(
         node: UiNode,
@@ -313,14 +378,17 @@ object PromptBuilder {
                 return@forEachIndexed
             }
             val originDefinition = origin?.let { definitions[it.type] }
-            if (origin == null || originDefinition == null || originDefinition.missing) {
+            if (origin == null) {
                 problems += BuildProblem(
                     node.id,
                     node.type,
-                    "输入 ${uiInput.name} 来自节点 #${resolved.nodeId} ${origin?.type.orEmpty()}" +
-                        "，但服务端没有该节点的定义",
+                    "输入 ${uiInput.name} 的上游节点 #${resolved.nodeId} 不存在",
                 )
                 return@forEachIndexed
+            }
+            if (originDefinition == null || originDefinition.missing) {
+                // 上游定义缺失不再阻断：按原始节点 id 和输出槽提交，由服务端校验。
+                warnings += "输入 ${uiInput.name} 来自缺少定义的节点 #${origin.id} ${origin.type}，已按原始连线提交"
             }
 
             inputs[uiInput.name] = buildJsonArray {

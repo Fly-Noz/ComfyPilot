@@ -62,26 +62,24 @@ class WorkflowUiTest {
     }
 
     @Test
-    fun `pending node definitions block submission but not the view`() {
+    fun `pending node definitions allow best effort prompt while keeping the view warning`() {
         val pending = state(nodeInfoRequested = emptySet(), nodeInfo = emptyMap())
         val view = Json.parseToJsonElement(
             sessionWorkflowJson(pending, """{"op":"view"}"""),
         ).jsonObject
-        assertFalse(view["canSubmit"]!!.jsonPrimitive.content.toBoolean())
+        assertTrue(view["canSubmit"]!!.jsonPrimitive.content.toBoolean())
         assertEquals(
             listOf("Checkpoint", "SaveImage"),
             view["pendingNodeClasses"]!!.jsonArray.map { it.jsonPrimitive.content },
         )
-        assertEquals(
-            "不可提交：正在加载节点定义（还有 2 个类）",
-            view["blockReason"]!!.jsonPrimitive.content,
-        )
+        assertEquals("", view["blockReason"]!!.jsonPrimitive.content)
 
         val prompt = Json.parseToJsonElement(
             sessionWorkflowJson(pending, """{"op":"prompt"}"""),
         ).jsonObject
-        assertEquals("waiting", prompt["state"]!!.jsonPrimitive.content)
-        assertFalse(prompt["ok"]!!.jsonPrimitive.content.toBoolean())
+        assertEquals("ready", prompt["state"]!!.jsonPrimitive.content)
+        assertTrue(prompt["ok"]!!.jsonPrimitive.content.toBoolean())
+        assertEquals(setOf("1", "2"), prompt["prompt"]!!.jsonObject.keys)
     }
 
     @Test
