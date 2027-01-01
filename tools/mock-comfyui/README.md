@@ -63,6 +63,7 @@ prompt 图、`lastUpload` 最近一次上传的文件名/字节数/PNG 颜色类
   用于产物查看器的「上一个 / 下一个」切换（只产出一个产物时切换条不出现）。
 - `demo_audio.json`：`LoadAudio` + `SaveAudio`，用于音频选择、上传和音频产物播放链路。
 - `demo_missing_node.json`：未知节点类 `MysteryUpscaler` 接正常的 `SaveImage`，用于验证无节点定义时的原始输入保底提交与手动重试；`POST /mock/reset` 后提交，可在 `GET /mock/state` 的 `lastPrompt` 核对 `class_type`、`strength` 原值和 `images` 连线引用（mock 不校验未知节点，会正常模拟完成）。
+- `demo_overlap_crash.json`：两个重叠输出分组共享同一个 `KSampler`，用于回归共享节点分区、置顶优先、分组计数以及滚动时的重复 key 崩溃。
 - `sample.wav`：3 秒双音提示音；音频任务完成后 `/view` 返回它。
 
 `hits` 里对应 `userdata`（列表）、`workflow`（读原文）、`object_info`（取节点定义）、

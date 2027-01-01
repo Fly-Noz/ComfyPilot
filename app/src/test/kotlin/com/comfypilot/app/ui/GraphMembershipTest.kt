@@ -8,6 +8,33 @@ import org.junit.Test
 class GraphMembershipTest {
 
     @Test
+    fun `pinned nodes come before shared nodes and are never duplicated`() {
+        val graphA = graph(id = "A", nodeIds = setOf(1, 2, 3))
+        val graphB = graph(id = "B", nodeIds = setOf(3, 4))
+        val orderedNodes = listOf(node(1), node(2), node(3), node(4))
+
+        val exclusivePinned = planGraphSections(
+            listOf(graphA, graphB), orderedNodes, setOf("A", "B"), pinnedNodeIds = setOf(1),
+        )
+        assertEquals(listOf(1), exclusivePinned.pinnedNodes.map { it.id })
+        assertEquals(listOf(3), exclusivePinned.sharedNodes.map { it.id })
+        assertEquals(listOf(2), exclusivePinned.sections[0].nodes.map { it.id })
+        assertEquals(listOf(4), exclusivePinned.sections[1].nodes.map { it.id })
+        assertEquals(listOf(1, 0), exclusivePinned.sections.map { it.pinnedCount })
+        assertEquals(listOf(1, 1), exclusivePinned.sections.map { it.sharedCount })
+
+        val sharedPinned = planGraphSections(
+            listOf(graphA, graphB), orderedNodes, setOf("A", "B"), pinnedNodeIds = setOf(3),
+        )
+        assertEquals(listOf(3), sharedPinned.pinnedNodes.map { it.id })
+        assertEquals(emptyList<Int>(), sharedPinned.sharedNodes.map { it.id })
+        assertEquals(listOf(1, 2), sharedPinned.sections[0].nodes.map { it.id })
+        assertEquals(listOf(4), sharedPinned.sections[1].nodes.map { it.id })
+        assertEquals(listOf(1, 1), sharedPinned.sections.map { it.pinnedCount })
+        assertEquals(listOf(0, 0), sharedPinned.sections.map { it.sharedCount })
+    }
+
+    @Test
     fun `shared nodes get their own section and graph counts keep original membership`() {
         val graphA = graph(id = "A", nodeIds = setOf(1, 2, 3))
         val graphB = graph(id = "B", nodeIds = setOf(3, 4))

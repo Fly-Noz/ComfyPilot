@@ -481,8 +481,8 @@ private fun DetailBody(
     // 节点图分组：父图下面挂它的辅助子图（image-2..8、提示词 PE 组）。
     // 启用中的节点图排在前面，未启用的整组后移；组内顺序仍跟主机一致。
     // 子图默认收起，展开由用户决定；不属于任何图组的节点单独放到末尾。
-    val graphPlan = remember(analysis, orderedNodes, selectedGraphIds) {
-        planGraphSections(analysis.graphs, orderedNodes, selectedGraphIds)
+    val graphPlan = remember(analysis, orderedNodes, selectedGraphIds, pinnedNodeIds) {
+        planGraphSections(analysis.graphs, orderedNodes, selectedGraphIds, pinnedNodeIds)
     }
     val graphSections = graphPlan.sections
     val sharedNodes = graphPlan.sharedNodes
@@ -1239,6 +1239,7 @@ private fun DetailBody(
                 InputPane(
                     sections = graphSections,
                     restNodes = restNodes,
+                    pinnedNodes = graphPlan.pinnedNodes,
                     sharedNodes = sharedNodes,
                     sharedOwnerTitles = graphPlan.sharedOwnerTitles,
                     sharedExpanded = sharedExpanded,
@@ -1726,6 +1727,7 @@ private fun InlineNote(text: String) {
 private fun InputPane(
     sections: List<GraphSection>,
     restNodes: List<WorkflowNodeView>,
+    pinnedNodes: List<WorkflowNodeView>,
     sharedNodes: List<WorkflowNodeView>,
     sharedOwnerTitles: List<String>,
     sharedExpanded: Boolean,
@@ -1766,6 +1768,7 @@ private fun InputPane(
     val rows = remember(
         sections,
         restNodes,
+        pinnedNodes,
         sharedNodes,
         sharedOwnerTitles,
         sharedExpanded,
@@ -1795,6 +1798,15 @@ private fun InputPane(
             }
         }
         buildList {
+            if (pinnedNodes.isNotEmpty()) {
+                add(
+                    InputRow.PinnedRow(
+                        count = pinnedNodes.size,
+                        submitCount = pinnedNodes.count { it.reachable },
+                    )
+                )
+                appendNodes(pinnedNodes, nested = false)
+            }
             if (sharedNodes.isNotEmpty()) {
                 add(
                     InputRow.SharedRow(
@@ -1813,8 +1825,9 @@ private fun InputPane(
                         nodeCount = section.memberCount,
                         submitCount = section.submitCount,
                         sharedCount = section.sharedCount,
+                        pinnedCount = section.pinnedCount,
                         enabled = section.graph.id in selectedGraphIds,
-                        first = index == 0 && sharedNodes.isEmpty(),
+                        first = index == 0 && pinnedNodes.isEmpty() && sharedNodes.isEmpty(),
                     )
                 )
                 appendNodes(section.nodes, nested = false)
@@ -1863,7 +1876,7 @@ private fun InputPane(
         onJumpHandled()
     }
 
-    if (sections.isEmpty() && restNodes.isEmpty() && sharedNodes.isEmpty()) {
+    if (sections.isEmpty() && restNodes.isEmpty() && sharedNodes.isEmpty() && pinnedNodes.isEmpty()) {
         Box(modifier = Modifier.fillMaxSize().padding(18.dp)) {
             Text(
                 text = "这个工作流没有可编辑的节点输入。",
@@ -1884,6 +1897,7 @@ private fun InputPane(
             Box(modifier = Modifier.animateItem()) {
             when (row) {
                 is InputRow.Header -> SectionHeader(row)
+                is InputRow.PinnedRow -> PinnedHeader(row)
                 is InputRow.SharedRow -> SharedHeader(row = row, onClick = onToggleShared)
                 is InputRow.SubgraphRow -> SubgraphHeader(row, onClick = { onToggleSubgraph(row.tag) })
                 is InputRow.ChildRow -> ChildGraphRow(
@@ -2184,6 +2198,7 @@ internal data class GraphSection(
     val memberCount: Int,
     val submitCount: Int,
     val sharedCount: Int,
+    val pinnedCount: Int,
 )
 
 /** 按顺序认领图中的节点；已被前面分区展示的节点不再重复出现。 */
@@ -2196,6 +2211,7 @@ internal fun claimGraphNodesOnce(
 
 internal data class GraphSectionsPlan(
     val sections: List<GraphSection>,
+    val pinnedNodes: List<WorkflowNodeView>,
     val sharedNodes: List<WorkflowNodeView>,
     val sharedOwnerTitles: List<String>,
 )
@@ -2203,15 +2219,19 @@ internal data class GraphSectionsPlan(
 /**
  * 把节点分到“共享节点”和互不重复的图分区。
  *
- * 多个输出图可以共享同一个上游节点。共享节点统一放到顶部共享分区，
- * 普通分区只放独有节点；memberCount 仍按图原始成员统计，供标题显示。
+ * 置顶且会提交的节点统一提到最前（优先级高于共享分区），其余共享节点放到
+ * 顶部共享分区，普通分区只放独有节点；memberCount 仍按图原始成员统计，
+ * 供标题显示。
  */
 internal fun planGraphSections(
     graphs: List<WorkflowGraph>,
     orderedNodes: List<WorkflowNodeView>,
     selectedGraphIds: Set<String>,
+    pinnedNodeIds: Set<Int> = emptySet(),
 ): GraphSectionsPlan {
     val parentGraphs = graphs.filter { it.parentId == null }
+    val pinnedNodes = orderedNodes.filter { it.orderReachable && it.id in pinnedNodeIds }
+    val pinnedVisibleIds = pinnedNodes.mapTo(mutableSetOf()) { it.id }
     val visibleIds = orderedNodes.mapTo(mutableSetOf()) { it.id }
     val ownersByNode = linkedMapOf<Int, MutableList<WorkflowGraph>>()
     parentGraphs.forEach { graph ->
@@ -2220,9 +2240,11 @@ internal fun planGraphSections(
         }
     }
     val sharedNodeIds = ownersByNode.filterValues { it.size > 1 }.keys.toSet()
-    val sharedNodes = orderedNodes.filter { it.id in sharedNodeIds }
+    // 置顶共享节点已经进入最前面的置顶分区，不再在共享分区重复出现。
+    val sharedNodes = orderedNodes.filter { it.id in sharedNodeIds && it.id !in pinnedVisibleIds }
+    val visibleSharedIds = sharedNodes.mapTo(mutableSetOf()) { it.id }
     val sharedOwnerTitles = parentGraphs
-        .filter { graph -> graph.nodeIds.any { it in sharedNodeIds } }
+        .filter { graph -> graph.nodeIds.any { it in visibleSharedIds } }
         .map { it.title }
         .distinct()
     val childrenByParent = graphs.filter { it.parentId != null }.groupBy { it.parentId }
@@ -2230,7 +2252,7 @@ internal fun planGraphSections(
     val visibleByGraph = graphs.associate { graph ->
         graph.id to orderedNodes.filter { it.id in graph.nodeIds }
     }
-    val claimedNodeIds = sharedNodeIds.toMutableSet()
+    val claimedNodeIds = (pinnedVisibleIds + visibleSharedIds).toMutableSet()
     val sections = (enabledParents + disabledParents).map { parent ->
         val members = visibleByGraph[parent.id].orEmpty()
         GraphSection(
@@ -2244,10 +2266,11 @@ internal fun planGraphSections(
             },
             memberCount = members.size,
             submitCount = members.count { it.reachable },
-            sharedCount = members.count { it.id in sharedNodeIds },
+            sharedCount = members.count { it.id in visibleSharedIds },
+            pinnedCount = members.count { it.id in pinnedVisibleIds },
         )
     }
-    return GraphSectionsPlan(sections, sharedNodes, sharedOwnerTitles)
+    return GraphSectionsPlan(sections, pinnedNodes, sharedNodes, sharedOwnerTitles)
 }
 
 /** 等待用户确认的"关闭节点"操作，以及共享层给出的破坏原因。 */
@@ -2269,10 +2292,19 @@ private sealed interface InputRow {
         val nodeCount: Int,
         val submitCount: Int,
         val sharedCount: Int,
+        val pinnedCount: Int,
         val enabled: Boolean,
         val first: Boolean,
     ) : InputRow {
         override val key: String = "h:${graph.id}"
+    }
+
+    /** 置顶且可达的节点：优先级最高，固定显示在共享分区和图分区之前。 */
+    data class PinnedRow(
+        val count: Int,
+        val submitCount: Int,
+    ) : InputRow {
+        override val key: String = "h:pinned"
     }
 
     /** 多个输出图共用的节点：只展示一次，放在所有图分区之前。 */
@@ -2389,7 +2421,11 @@ private fun SectionHeader(row: InputRow.Header) {
         Text(
             text = buildString {
                 append("${row.nodeCount} 个节点")
-                if (row.sharedCount > 0) append("（含 ${row.sharedCount} 个共享）")
+                val moved = buildList {
+                    if (row.sharedCount > 0) add("${row.sharedCount} 个共享")
+                    if (row.pinnedCount > 0) add("${row.pinnedCount} 个置顶")
+                }
+                if (moved.isNotEmpty()) append("（含 ${moved.joinToString("、")}）")
                 if (row.enabled) append(" · ${row.submitCount} 个会提交") else append(" · 未启用")
             },
             color = c.textDim,
@@ -2473,6 +2509,42 @@ private fun ChildGraphRow(
 }
 
 @Composable
+private fun PinnedHeader(row: InputRow.PinnedRow) {
+    val c = Spectrum.colors
+    val shape = RoundedCornerShape(13.dp)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp)
+            .clip(shape)
+            .background(c.card)
+            .border(1.dp, c.border, shape)
+            .padding(horizontal = 12.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = "置顶节点",
+                color = c.textMuted,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Text(
+                text = buildString {
+                    append("${row.count} 个节点")
+                    if (row.submitCount > 0) append(" · ${row.submitCount} 个会提交")
+                    append(" · 始终排在最前")
+                },
+                color = c.textDim,
+                fontSize = 9.sp,
+                fontFamily = SpectrumMono,
+                modifier = Modifier.padding(top = 2.dp),
+            )
+        }
+    }
+}
+
+@Composable
 private fun SharedHeader(row: InputRow.SharedRow, onClick: () -> Unit) {
     val c = Spectrum.colors
     val shape = RoundedCornerShape(13.dp)
@@ -2481,8 +2553,8 @@ private fun SharedHeader(row: InputRow.SharedRow, onClick: () -> Unit) {
             .fillMaxWidth()
             .padding(top = 8.dp)
             .clip(shape)
-            .background(c.accentSoft)
-            .border(1.dp, c.accent.copy(alpha = 0.35f), shape)
+            .background(if (row.expanded) c.accentSoft else c.card)
+            .border(1.dp, if (row.expanded) c.accent.copy(alpha = 0.35f) else c.border, shape)
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -2509,11 +2581,22 @@ private fun SharedHeader(row: InputRow.SharedRow, onClick: () -> Unit) {
                 modifier = Modifier.padding(top = 2.dp),
             )
         }
-        Text(
-            text = if (row.expanded) "▾" else "▸",
-            color = c.textDim,
-            fontSize = 10.sp,
-        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(3.dp),
+        ) {
+            Text(
+                text = if (row.expanded) "收起" else "展开",
+                color = if (row.expanded) c.accent else c.textMuted,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Text(
+                text = if (row.expanded) "▴" else "▾",
+                color = if (row.expanded) c.accent else c.textDim,
+                fontSize = 10.sp,
+            )
+        }
     }
 }
 
