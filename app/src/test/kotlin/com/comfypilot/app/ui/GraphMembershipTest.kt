@@ -8,6 +8,40 @@ import org.junit.Test
 class GraphMembershipTest {
 
     @Test
+    fun `shared nodes get their own section and graph counts keep original membership`() {
+        val graphA = graph(id = "A", nodeIds = setOf(1, 2, 3))
+        val graphB = graph(id = "B", nodeIds = setOf(3, 4))
+        val orderedNodes = listOf(node(1), node(2), node(3), node(4))
+
+        val plan = planGraphSections(listOf(graphA, graphB), orderedNodes, setOf("A", "B"))
+
+        assertEquals(listOf(3), plan.sharedNodes.map { it.id })
+        assertEquals(listOf("A", "B"), plan.sharedOwnerTitles)
+        assertEquals(listOf(1, 2), plan.sections[0].nodes.map { it.id })
+        assertEquals(listOf(4), plan.sections[1].nodes.map { it.id })
+        assertEquals(listOf(3, 2), plan.sections.map { it.memberCount })
+        assertEquals(listOf(3, 2), plan.sections.map { it.submitCount })
+        assertEquals(listOf(1, 1), plan.sections.map { it.sharedCount })
+        val renderedIds = plan.sharedNodes.map { it.id } +
+            plan.sections.flatMap { section -> section.nodes.map { it.id } }
+        assertEquals(listOf(3, 1, 2, 4), renderedIds)
+    }
+
+    @Test
+    fun `shared section is independent of graph selection order`() {
+        val graphA = graph(id = "A", nodeIds = setOf(1, 2, 3))
+        val graphB = graph(id = "B", nodeIds = setOf(3, 4))
+        val orderedNodes = listOf(node(1), node(2), node(3), node(4))
+
+        val plan = planGraphSections(listOf(graphA, graphB), orderedNodes, setOf("B"))
+
+        assertEquals(listOf("B", "A"), plan.sections.map { it.graph.id })
+        assertEquals(listOf(3), plan.sharedNodes.map { it.id })
+        assertEquals(listOf(4), plan.sections[0].nodes.map { it.id })
+        assertEquals(listOf(1, 2), plan.sections[1].nodes.map { it.id })
+    }
+
+    @Test
     fun `nodes shared by two output graphs are claimed only once`() {
         val graphA = graph(id = "g1", nodeIds = setOf(1, 2, 3))
         val graphB = graph(id = "g2", nodeIds = setOf(3, 4))

@@ -481,29 +481,11 @@ private fun DetailBody(
     // 节点图分组：父图下面挂它的辅助子图（image-2..8、提示词 PE 组）。
     // 启用中的节点图排在前面，未启用的整组后移；组内顺序仍跟主机一致。
     // 子图默认收起，展开由用户决定；不属于任何图组的节点单独放到末尾。
-    val graphSections = remember(analysis, orderedNodes, selectedGraphIds) {
-        val childrenByParent = analysis.graphs.filter { it.parentId != null }.groupBy { it.parentId }
-        val (enabledParents, disabledParents) = analysis.graphs
-            .filter { it.parentId == null }
-            .partition { it.id in selectedGraphIds }
-        // 输出分组允许共享上游节点（例如两个输出分支共用同一个 KSampler）。
-        // LazyColumn 的节点行 key 是节点 id，同一个节点只能归属一个可见分区，
-        // 否则滚到第二个分区时 Compose 会因重复 key 直接抛异常。
-        val claimedNodeIds = mutableSetOf<Int>()
-        (enabledParents + disabledParents)
-            .map { parent ->
-                GraphSection(
-                    graph = parent,
-                    nodes = claimGraphNodesOnce(parent, orderedNodes, claimedNodeIds),
-                    children = childrenByParent[parent.id].orEmpty().map { child ->
-                        GraphChild(
-                            graph = child,
-                            nodes = claimGraphNodesOnce(child, orderedNodes, claimedNodeIds),
-                        )
-                    },
-                )
-            }
+    val graphPlan = remember(analysis, orderedNodes, selectedGraphIds) {
+        planGraphSections(analysis.graphs, orderedNodes, selectedGraphIds)
     }
+    val graphSections = graphPlan.sections
+    val sharedNodes = graphPlan.sharedNodes
     val restNodes = remember(analysis, orderedNodes) {
         val claimed = analysis.graphs.flatMapTo(mutableSetOf()) { it.nodeIds }
         orderedNodes.filter { it.id !in claimed }
@@ -516,6 +498,7 @@ private fun DetailBody(
     var waterfallBatchId by remember(document.path) { mutableStateOf("") }
     var expandedChildGraphs by remember(document.path) { mutableStateOf<Set<String>>(emptySet()) }
     var restExpanded by remember(document.path) { mutableStateOf(false) }
+    var sharedExpanded by remember(document.path) { mutableStateOf(true) }
     var hiddenExpanded by remember(document.path) { mutableStateOf(false) }
     var pendingHideNodeId by remember(document.path) { mutableStateOf<Int?>(null) }
     var expandedOverride by remember(document.path) { mutableStateOf<Set<Int>?>(null) }
@@ -1256,6 +1239,10 @@ private fun DetailBody(
                 InputPane(
                     sections = graphSections,
                     restNodes = restNodes,
+                    sharedNodes = sharedNodes,
+                    sharedOwnerTitles = graphPlan.sharedOwnerTitles,
+                    sharedExpanded = sharedExpanded,
+                    onToggleShared = { sharedExpanded = !sharedExpanded },
                     expanded = expanded,
                     expandedChildGraphs = expandedChildGraphs,
                     restExpanded = restExpanded,
@@ -1739,6 +1726,10 @@ private fun InlineNote(text: String) {
 private fun InputPane(
     sections: List<GraphSection>,
     restNodes: List<WorkflowNodeView>,
+    sharedNodes: List<WorkflowNodeView>,
+    sharedOwnerTitles: List<String>,
+    sharedExpanded: Boolean,
+    onToggleShared: () -> Unit,
     expanded: Set<Int>,
     expandedChildGraphs: Set<String>,
     restExpanded: Boolean,
@@ -1775,6 +1766,9 @@ private fun InputPane(
     val rows = remember(
         sections,
         restNodes,
+        sharedNodes,
+        sharedOwnerTitles,
+        sharedExpanded,
         hiddenNodes,
         expandedChildGraphs,
         restExpanded,
@@ -1801,14 +1795,26 @@ private fun InputPane(
             }
         }
         buildList {
+            if (sharedNodes.isNotEmpty()) {
+                add(
+                    InputRow.SharedRow(
+                        count = sharedNodes.size,
+                        submitCount = sharedNodes.count { it.reachable },
+                        owners = sharedOwnerTitles,
+                        expanded = sharedExpanded,
+                    )
+                )
+                if (sharedExpanded) appendNodes(sharedNodes, nested = false)
+            }
             sections.forEachIndexed { index, section ->
                 add(
                     InputRow.Header(
                         graph = section.graph,
-                        nodeCount = section.nodes.size,
-                        submitCount = section.nodes.count { it.reachable },
+                        nodeCount = section.memberCount,
+                        submitCount = section.submitCount,
+                        sharedCount = section.sharedCount,
                         enabled = section.graph.id in selectedGraphIds,
-                        first = index == 0,
+                        first = index == 0 && sharedNodes.isEmpty(),
                     )
                 )
                 appendNodes(section.nodes, nested = false)
@@ -1857,7 +1863,7 @@ private fun InputPane(
         onJumpHandled()
     }
 
-    if (sections.isEmpty() && restNodes.isEmpty()) {
+    if (sections.isEmpty() && restNodes.isEmpty() && sharedNodes.isEmpty()) {
         Box(modifier = Modifier.fillMaxSize().padding(18.dp)) {
             Text(
                 text = "这个工作流没有可编辑的节点输入。",
@@ -1878,6 +1884,7 @@ private fun InputPane(
             Box(modifier = Modifier.animateItem()) {
             when (row) {
                 is InputRow.Header -> SectionHeader(row)
+                is InputRow.SharedRow -> SharedHeader(row = row, onClick = onToggleShared)
                 is InputRow.SubgraphRow -> SubgraphHeader(row, onClick = { onToggleSubgraph(row.tag) })
                 is InputRow.ChildRow -> ChildGraphRow(
                     row = row,
@@ -2169,10 +2176,14 @@ private class DropdownBelowAnchor : PopupPositionProvider {
         return IntOffset(x, y)
     }
 }
-private data class GraphSection(
+internal data class GraphSection(
     val graph: WorkflowGraph,
     val nodes: List<WorkflowNodeView>,
     val children: List<GraphChild>,
+    /** 该图原本包含的可见节点数，包含被提到顶部共享分区展示的节点。 */
+    val memberCount: Int,
+    val submitCount: Int,
+    val sharedCount: Int,
 )
 
 /** 按顺序认领图中的节点；已被前面分区展示的节点不再重复出现。 */
@@ -2183,13 +2194,69 @@ internal fun claimGraphNodesOnce(
 ): List<WorkflowNodeView> =
     orderedNodes.filter { it.id in graph.nodeIds && claimedNodeIds.add(it.id) }
 
+internal data class GraphSectionsPlan(
+    val sections: List<GraphSection>,
+    val sharedNodes: List<WorkflowNodeView>,
+    val sharedOwnerTitles: List<String>,
+)
+
+/**
+ * 把节点分到“共享节点”和互不重复的图分区。
+ *
+ * 多个输出图可以共享同一个上游节点。共享节点统一放到顶部共享分区，
+ * 普通分区只放独有节点；memberCount 仍按图原始成员统计，供标题显示。
+ */
+internal fun planGraphSections(
+    graphs: List<WorkflowGraph>,
+    orderedNodes: List<WorkflowNodeView>,
+    selectedGraphIds: Set<String>,
+): GraphSectionsPlan {
+    val parentGraphs = graphs.filter { it.parentId == null }
+    val visibleIds = orderedNodes.mapTo(mutableSetOf()) { it.id }
+    val ownersByNode = linkedMapOf<Int, MutableList<WorkflowGraph>>()
+    parentGraphs.forEach { graph ->
+        graph.nodeIds.forEach { id ->
+            if (id in visibleIds) ownersByNode.getOrPut(id) { mutableListOf() }.add(graph)
+        }
+    }
+    val sharedNodeIds = ownersByNode.filterValues { it.size > 1 }.keys.toSet()
+    val sharedNodes = orderedNodes.filter { it.id in sharedNodeIds }
+    val sharedOwnerTitles = parentGraphs
+        .filter { graph -> graph.nodeIds.any { it in sharedNodeIds } }
+        .map { it.title }
+        .distinct()
+    val childrenByParent = graphs.filter { it.parentId != null }.groupBy { it.parentId }
+    val (enabledParents, disabledParents) = parentGraphs.partition { it.id in selectedGraphIds }
+    val visibleByGraph = graphs.associate { graph ->
+        graph.id to orderedNodes.filter { it.id in graph.nodeIds }
+    }
+    val claimedNodeIds = sharedNodeIds.toMutableSet()
+    val sections = (enabledParents + disabledParents).map { parent ->
+        val members = visibleByGraph[parent.id].orEmpty()
+        GraphSection(
+            graph = parent,
+            nodes = claimGraphNodesOnce(parent, orderedNodes, claimedNodeIds),
+            children = childrenByParent[parent.id].orEmpty().map { child ->
+                GraphChild(
+                    graph = child,
+                    nodes = claimGraphNodesOnce(child, orderedNodes, claimedNodeIds),
+                )
+            },
+            memberCount = members.size,
+            submitCount = members.count { it.reachable },
+            sharedCount = members.count { it.id in sharedNodeIds },
+        )
+    }
+    return GraphSectionsPlan(sections, sharedNodes, sharedOwnerTitles)
+}
+
 /** 等待用户确认的"关闭节点"操作，以及共享层给出的破坏原因。 */
 private data class BypassConfirm(
     val node: WorkflowNodeView,
     val reason: String?,
 )
 
-private data class GraphChild(
+internal data class GraphChild(
     val graph: WorkflowGraph,
     val nodes: List<WorkflowNodeView>,
 )
@@ -2201,10 +2268,21 @@ private sealed interface InputRow {
         val graph: WorkflowGraph,
         val nodeCount: Int,
         val submitCount: Int,
+        val sharedCount: Int,
         val enabled: Boolean,
         val first: Boolean,
     ) : InputRow {
         override val key: String = "h:${graph.id}"
+    }
+
+    /** 多个输出图共用的节点：只展示一次，放在所有图分区之前。 */
+    data class SharedRow(
+        val count: Int,
+        val submitCount: Int,
+        val owners: List<String>,
+        val expanded: Boolean,
+    ) : InputRow {
+        override val key: String = "h:shared"
     }
 
     data class ChildRow(
@@ -2311,6 +2389,7 @@ private fun SectionHeader(row: InputRow.Header) {
         Text(
             text = buildString {
                 append("${row.nodeCount} 个节点")
+                if (row.sharedCount > 0) append("（含 ${row.sharedCount} 个共享）")
                 if (row.enabled) append(" · ${row.submitCount} 个会提交") else append(" · 未启用")
             },
             color = c.textDim,
@@ -2385,6 +2464,51 @@ private fun ChildGraphRow(
                 )
                 .padding(horizontal = 7.dp, vertical = 3.dp),
         )
+        Text(
+            text = if (row.expanded) "▾" else "▸",
+            color = c.textDim,
+            fontSize = 10.sp,
+        )
+    }
+}
+
+@Composable
+private fun SharedHeader(row: InputRow.SharedRow, onClick: () -> Unit) {
+    val c = Spectrum.colors
+    val shape = RoundedCornerShape(13.dp)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp)
+            .clip(shape)
+            .background(c.accentSoft)
+            .border(1.dp, c.accent.copy(alpha = 0.35f), shape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = "共享节点",
+                color = c.text,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Text(
+                text = buildString {
+                    append("${row.count} 个节点")
+                    if (row.submitCount > 0) append(" · ${row.submitCount} 个会提交")
+                    append(" · 同时属于 ${row.owners.joinToString("、")}")
+                },
+                color = c.textDim,
+                fontSize = 9.sp,
+                fontFamily = SpectrumMono,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 2.dp),
+            )
+        }
         Text(
             text = if (row.expanded) "▾" else "▸",
             color = c.textDim,
