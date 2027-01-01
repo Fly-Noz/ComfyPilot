@@ -1869,6 +1869,36 @@ private fun InputPane(
             onToggleHiddenGroup()
             return@LaunchedEffect
         }
+        if (rows.none { it is InputRow.NodeRow && it.node.id == target }) {
+            // 目标被折叠分区隐藏：先展开对应分区，等 rows 变化后本次 effect
+            // 会用仍然保留的 jumpNodeId 重新定位。搜索列表和节点图跳转共用这里。
+            if (sharedNodes.any { it.id == target } && !sharedExpanded) {
+                onToggleShared()
+                return@LaunchedEffect
+            }
+            if (restNodes.any { it.id == target } && !restExpanded) {
+                onToggleRest()
+                return@LaunchedEffect
+            }
+            val targetNode = (
+                sections.flatMap { section ->
+                    section.nodes + section.children.flatMap { it.nodes }
+                } + restNodes + sharedNodes + pinnedNodes + hiddenNodes
+                ).firstOrNull { it.id == target }
+            val subgraphTag = targetNode?.subgraph
+            if (subgraphTag != null && subgraphTag in collapsedSubgraphs) {
+                onToggleSubgraph(subgraphTag)
+                return@LaunchedEffect
+            }
+            sections.forEach { section ->
+                section.children.forEach { child ->
+                    if (child.graph.id !in expandedChildGraphs && child.nodes.any { it.id == target }) {
+                        onToggleChildGraph(child.graph.id)
+                        return@LaunchedEffect
+                    }
+                }
+            }
+        }
         val index = rows.indexOfFirst { it is InputRow.NodeRow && it.node.id == target }
         if (index >= 0) {
             listState.animateScrollToItem(index)
