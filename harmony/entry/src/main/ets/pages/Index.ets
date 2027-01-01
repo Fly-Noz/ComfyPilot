@@ -3066,6 +3066,30 @@ struct Index {
     return this.view.nodes.filter((node: WorkflowNodeView) => this.hiddenIds.indexOf(node.id) < 0);
   }
 
+  /** 置顶且会进入排序的节点：与共享层 orderNodes 的置顶优先级保持一致。 */
+  private isPinnedPriorityNode(node: WorkflowNodeView): boolean {
+    return node.pinned && (node.reachable || node.bypassed);
+  }
+
+  private pinnedVisibleNodes(): WorkflowNodeView[] {
+    return this.visibleNodes().filter((node: WorkflowNodeView) => this.isPinnedPriorityNode(node));
+  }
+
+  private pinnedSubmitCount(): number {
+    return this.pinnedVisibleNodes().filter((node: WorkflowNodeView) => node.reachable).length;
+  }
+
+  private isPinnedBlockStartIn(nodes: WorkflowNodeView[], index: number): boolean {
+    if (index < 0 || index >= nodes.length || !this.isPinnedPriorityNode(nodes[index])) {
+      return false;
+    }
+    return index === 0 || !this.isPinnedPriorityNode(nodes[index - 1]);
+  }
+
+  private isPinnedBlockStart(index: number): boolean {
+    return this.isPinnedBlockStartIn(this.visibleNodes(), index);
+  }
+
   private hiddenNodes(): WorkflowNodeView[] {
     return this.view.nodes.filter((node: WorkflowNodeView) => this.hiddenIds.indexOf(node.id) >= 0);
   }
@@ -3238,12 +3262,24 @@ struct Index {
     });
     return rows;
   }  private cardHeights: Map<number, number> = new Map<number, number>();
+  private pinnedHeaderHeight: number = 48;
 
   /** 跳到某个节点卡片：按已测高度累加出偏移，再让 Scroll 滚过去。 */
   private jumpToNode(nodeId: number): void {
+    const targetNode = this.view.nodes.find((node: WorkflowNodeView) => node.id === nodeId);
+    if (targetNode === undefined) {
+      return;
+    }
     const hidden = this.hiddenIds.indexOf(nodeId) >= 0;
     if (hidden && !this.hiddenExpanded) {
       this.hiddenExpanded = true;
+      setTimeout(() => this.jumpToNode(nodeId), 80);
+      return;
+    }
+    const subgraphTag = targetNode.subgraph ?? '';
+    if (subgraphTag.length > 0 && this.collapsedSubgraphs.indexOf(subgraphTag) >= 0) {
+      // 目标在折叠的子图里：先展开，等一帧布局后再计算滚动偏移。
+      this.collapsedSubgraphs = this.collapsedSubgraphs.filter((tag: string) => tag !== subgraphTag);
       setTimeout(() => this.jumpToNode(nodeId), 80);
       return;
     }
@@ -3258,7 +3294,7 @@ struct Index {
     });
     const fallback = measuredCount > 0 ? measuredSum / measuredCount : 150;
     const visible = this.visibleNodes();
-    let offset = 6;
+    let offset = 6 + (this.pinnedVisibleNodes().length > 0 ? this.pinnedHeaderHeight : 0);
     let found = false;
     for (let i = 0; i < visible.length; i++) {
       const node = visible[i];
@@ -3436,7 +3472,15 @@ struct Index {
 
   /** 列表分组标题：每个节点图前插一行，切换图组时才显示。 */
   private isSectionStartIn(nodes: WorkflowNodeView[], index: number): boolean {
+    if (index < 0 || index >= nodes.length || this.isPinnedPriorityNode(nodes[index])) {
+      // 置顶节点统一由顶部「置顶节点」分区展示，不再插入原图分区头。
+      return false;
+    }
     if (index <= 0) {
+      return true;
+    }
+    if (this.isPinnedPriorityNode(nodes[index - 1])) {
+      // 置顶分区结束后，普通分区从它的第一张卡片重新起一个标题。
       return true;
     }
     return this.graphKeyOfNode(nodes[index]) !== this.graphKeyOfNode(nodes[index - 1]);
@@ -4276,10 +4320,6 @@ struct Index {
   @Builder
   SubgraphHeader(node: WorkflowNodeView) {
     Row({ space: 6 }) {
-      Text(this.collapsedSubgraphs.indexOf(node.subgraph ?? '') >= 0 ? '▸' : '▾')
-        .fontSize(9)
-        .fontFamily('monospace')
-        .fontColor(this.c().textDim)
       Column({ space: 1 }) {
         Text(`子图 ${node.subgraph ?? ''}`)
           .fontSize(11)
@@ -4303,6 +4343,10 @@ struct Index {
         .fontSize(9)
         .fontFamily('monospace')
         .fontColor(this.c().textDim)
+      Text(this.collapsedSubgraphs.indexOf(node.subgraph ?? '') >= 0 ? '展开 ▾' : '收起 ▴')
+        .fontSize(10)
+        .fontWeight(FontWeight.Medium)
+        .fontColor(this.c().accent)
     }
     .width('100%')
     .padding({ left: 2, top: 6, bottom: 1 })
@@ -6152,6 +6196,9 @@ struct Index {
               // missing/fields/节点图归属都会在节点定义落地后变化；键里必须带上这些， 
               // 否则 ForEach 会复用旧组件，界面一直停在“服务端没有该节点的定义”。 
               ForEach(this.visibleNodes(), (node: WorkflowNodeView, index: number) => {
+                if (this.isPinnedBlockStart(index)) {
+                  this.PinnedHeader()
+                }
                 if (this.isSectionStart(index)) {
                   this.SectionHeader(node)
                 }
@@ -6972,7 +7019,34 @@ struct Index {
       .onClick(() => action())
   }
 
-  /** 节点图分组标题，对应 Android SectionHeader。 */
+  /** 置顶且会参与排序的节点：优先展示在列表最前。 */
+  @Builder
+  PinnedHeader() {
+    Row({ space: 8 }) {
+      Column({ space: 2 }) {
+        Text('置顶节点')
+          .fontSize(12)
+          .fontWeight(FontWeight.Bold)
+          .fontColor(this.c().textMuted)
+        Text(`${this.pinnedVisibleNodes().length} 个节点 · ${this.pinnedSubmitCount()} 个会提交 · 始终排在最前`)
+          .fontSize(9)
+          .fontFamily('monospace')
+          .fontColor(this.c().textDim)
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+      }
+      .alignItems(HorizontalAlign.Start)
+      .layoutWeight(1)
+    }
+    .width('100%')
+    .padding({ left: 2, right: 2, top: 8, bottom: 2 })
+    .alignItems(VerticalAlign.Center)
+    .onAreaChange((oldValue: Area, newValue: Area) => {
+      this.pinnedHeaderHeight = Number(newValue.height);
+    })
+  }
+
+  /** 已隐藏节点分区标题：扁平样式，点击整行展开或收起。 */
   @Builder
   HiddenHeader() {
     Row({ space: 8 }) {
@@ -6991,16 +7065,13 @@ struct Index {
       }
       .alignItems(HorizontalAlign.Start)
       .layoutWeight(1)
-      Text(this.hiddenExpanded ? '▾' : '▸')
+      Text(this.hiddenExpanded ? '收起 ▴' : '展开 ▾')
         .fontSize(10)
-        .fontColor(this.c().textDim)
+        .fontWeight(FontWeight.Medium)
+        .fontColor(this.c().accent)
     }
     .width('100%')
-    .padding({ left: 12, right: 12, top: 9, bottom: 9 })
-    .margin({ top: 8 })
-    .backgroundColor(this.c().card)
-    .borderRadius(13)
-    .border({ width: 1, color: this.c().border })
+    .padding({ left: 2, right: 2, top: 8, bottom: 2 })
     .alignItems(VerticalAlign.Center)
     .onClick(() => {
       this.hiddenExpanded = !this.hiddenExpanded;
