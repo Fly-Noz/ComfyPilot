@@ -486,15 +486,19 @@ private fun DetailBody(
         val (enabledParents, disabledParents) = analysis.graphs
             .filter { it.parentId == null }
             .partition { it.id in selectedGraphIds }
+        // 输出分组允许共享上游节点（例如两个输出分支共用同一个 KSampler）。
+        // LazyColumn 的节点行 key 是节点 id，同一个节点只能归属一个可见分区，
+        // 否则滚到第二个分区时 Compose 会因重复 key 直接抛异常。
+        val claimedNodeIds = mutableSetOf<Int>()
         (enabledParents + disabledParents)
             .map { parent ->
                 GraphSection(
                     graph = parent,
-                    nodes = orderedNodes.filter { it.id in parent.nodeIds },
+                    nodes = claimGraphNodesOnce(parent, orderedNodes, claimedNodeIds),
                     children = childrenByParent[parent.id].orEmpty().map { child ->
                         GraphChild(
                             graph = child,
-                            nodes = orderedNodes.filter { it.id in child.nodeIds },
+                            nodes = claimGraphNodesOnce(child, orderedNodes, claimedNodeIds),
                         )
                     },
                 )
@@ -2170,6 +2174,14 @@ private data class GraphSection(
     val nodes: List<WorkflowNodeView>,
     val children: List<GraphChild>,
 )
+
+/** 按顺序认领图中的节点；已被前面分区展示的节点不再重复出现。 */
+internal fun claimGraphNodesOnce(
+    graph: WorkflowGraph,
+    orderedNodes: List<WorkflowNodeView>,
+    claimedNodeIds: MutableSet<Int>,
+): List<WorkflowNodeView> =
+    orderedNodes.filter { it.id in graph.nodeIds && claimedNodeIds.add(it.id) }
 
 /** 等待用户确认的"关闭节点"操作，以及共享层给出的破坏原因。 */
 private data class BypassConfirm(
