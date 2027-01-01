@@ -2511,15 +2511,11 @@ private fun ChildGraphRow(
 @Composable
 private fun PinnedHeader(row: InputRow.PinnedRow) {
     val c = Spectrum.colors
-    val shape = RoundedCornerShape(13.dp)
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = 8.dp)
-            .clip(shape)
-            .background(c.card)
-            .border(1.dp, c.border, shape)
-            .padding(horizontal = 12.dp, vertical = 9.dp),
+            .padding(horizontal = 2.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
@@ -2547,16 +2543,12 @@ private fun PinnedHeader(row: InputRow.PinnedRow) {
 @Composable
 private fun SharedHeader(row: InputRow.SharedRow, onClick: () -> Unit) {
     val c = Spectrum.colors
-    val shape = RoundedCornerShape(13.dp)
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = 8.dp)
-            .clip(shape)
-            .background(if (row.expanded) c.accentSoft else c.card)
-            .border(1.dp, if (row.expanded) c.accent.copy(alpha = 0.35f) else c.border, shape)
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 9.dp),
+            .padding(horizontal = 2.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -2581,38 +2573,19 @@ private fun SharedHeader(row: InputRow.SharedRow, onClick: () -> Unit) {
                 modifier = Modifier.padding(top = 2.dp),
             )
         }
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(3.dp),
-        ) {
-            Text(
-                text = if (row.expanded) "收起" else "展开",
-                color = if (row.expanded) c.accent else c.textMuted,
-                fontSize = 10.sp,
-                fontWeight = FontWeight.SemiBold,
-            )
-            Text(
-                text = if (row.expanded) "▴" else "▾",
-                color = if (row.expanded) c.accent else c.textDim,
-                fontSize = 10.sp,
-            )
-        }
+        DisclosureHint(row.expanded)
     }
 }
 
 @Composable
 private fun RestHeader(row: InputRow.RestRow, onClick: () -> Unit) {
     val c = Spectrum.colors
-    val shape = RoundedCornerShape(13.dp)
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = 8.dp)
-            .clip(shape)
-            .background(c.card)
-            .border(1.dp, c.border, shape)
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 9.dp),
+            .padding(horizontal = 2.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -2635,27 +2608,19 @@ private fun RestHeader(row: InputRow.RestRow, onClick: () -> Unit) {
                 modifier = Modifier.padding(top = 2.dp),
             )
         }
-        Text(
-            text = if (row.expanded) "▾" else "▸",
-            color = c.textDim,
-            fontSize = 10.sp,
-        )
+        DisclosureHint(row.expanded)
     }
 }
 
 @Composable
 private fun HiddenHeader(row: InputRow.HiddenRow, onClick: () -> Unit) {
     val c = Spectrum.colors
-    val shape = RoundedCornerShape(13.dp)
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = 8.dp)
-            .clip(shape)
-            .background(c.card)
-            .border(1.dp, c.border, shape)
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 9.dp),
+            .padding(horizontal = 2.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -2695,9 +2660,26 @@ private fun HiddenHeader(row: InputRow.HiddenRow, onClick: () -> Unit) {
                 modifier = Modifier.padding(top = 2.dp),
             )
         }
+        DisclosureHint(row.expanded)
+    }
+}
+
+@Composable
+private fun DisclosureHint(expanded: Boolean) {
+    val c = Spectrum.colors
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
         Text(
-            text = if (row.expanded) "▾" else "▸",
-            color = c.textDim,
+            text = if (expanded) "收起" else "展开",
+            color = c.accent,
+            fontSize = 10.sp,
+            fontWeight = FontWeight.SemiBold,
+        )
+        Text(
+            text = if (expanded) "▴" else "▾",
+            color = c.accent,
             fontSize = 10.sp,
         )
     }
