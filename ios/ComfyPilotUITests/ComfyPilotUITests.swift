@@ -344,7 +344,7 @@ final class ComfyPilotUITests: XCTestCase {
 
     /// 蒙版编辑器：未上传原图时给出引导，不允许拿主机上的文件名硬编。
     func testMaskEditorRequiresUploadedSource() throws {
-        let app = launch(["-uiOpenWorkflow", "demo_upload.json"])
+        let app = launch(["-uiOpenWorkflow", "demo_upload.json", "-uiExpandRest"])
 
         let edit = app.buttons["edit-mask-1.image"]
         XCTAssertTrue(
@@ -367,7 +367,7 @@ final class ComfyPilotUITests: XCTestCase {
     /// 且文件名带 _mask 并覆盖回 LoadImage.image。
     func testMaskEditorUploadsRGBAPNG() throws {
         resetMock()
-        let app = launch(["-uiOpenWorkflow", "demo_upload.json", "-uiUploadImage"])
+        let app = launch(["-uiOpenWorkflow", "demo_upload.json", "-uiExpandRest", "-uiUploadImage"])
 
         let edit = app.buttons["edit-mask-1.image"]
         XCTAssertTrue(
@@ -411,7 +411,7 @@ final class ComfyPilotUITests: XCTestCase {
     /// 这条同时守住 CI 的 mask-editor 截图——之前自动展开没触发，截图停留在详情页。
     func testMaskEditorAutoOpensWithBrushControls() throws {
         resetMock()
-        let app = launch(["-uiOpenWorkflow", "demo_upload.json",
+        let app = launch(["-uiOpenWorkflow", "demo_upload.json", "-uiExpandRest",
                           "-uiUploadImage", "-uiMaskEditor"])
 
         XCTAssertTrue(
@@ -548,7 +548,7 @@ final class ComfyPilotUITests: XCTestCase {
     func testDirectorCardEditsTimeline() throws {
         resetMock()
         let app = launch(["-uiResetDraft", "-uiOpenWorkflow", "demo_director.json",
-                          "-uiDirectorAction", "prompt"])
+                          "-uiExpandRest", "-uiDirectorAction", "prompt"])
 
         XCTAssertTrue(
             app.staticTexts["Director"].waitForExistence(timeout: 40),
@@ -612,7 +612,7 @@ final class ComfyPilotUITests: XCTestCase {
     /// 并且 keyframes/shots 都要有对应的空镜像，提交里能核对。
     func testDirectorBlankSegmentAndExactDuration() throws {
         resetMock()
-        let app = launch(["-uiResetDraft", "-uiOpenWorkflow", "demo_director.json"])
+        let app = launch(["-uiResetDraft", "-uiOpenWorkflow", "demo_director.json", "-uiExpandRest"])
 
         XCTAssertTrue(
             app.staticTexts["Director"].waitForExistence(timeout: 40),
@@ -686,7 +686,7 @@ final class ComfyPilotUITests: XCTestCase {
     /// 其余引用（尾帧、第二段）保持原值。
     func testDirectorNestedImageUploadWritesBackToTimeline() throws {
         resetMock()
-        let app = launch(["-uiResetDraft", "-uiOpenWorkflow", "demo_director.json", "-uiUploadImage"])
+        let app = launch(["-uiResetDraft", "-uiOpenWorkflow", "demo_director.json", "-uiExpandRest", "-uiUploadImage"])
 
         guard let uploaded = waitForUpload(timeout: 30, matches: { $0.hasPrefix("preview-") }),
               let name = uploaded["name"] as? String else {

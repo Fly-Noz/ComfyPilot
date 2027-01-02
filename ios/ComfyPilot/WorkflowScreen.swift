@@ -334,7 +334,7 @@ struct WorkflowDetailScreen: View {
     @State private var expandedChildGraphs: Set<String> = []
     /// 共享节点分区默认展开；其他节点默认收起（与安卓一致）。
     @State private var sharedExpanded = true
-    @State private var restExpanded = false
+    @State private var restExpanded = LaunchOptions.expandRest
     /// 「已隐藏」折叠区；刚隐藏一个节点时自动收起（与安卓一致）。
     @State private var hiddenExpanded = false
     /// 首次隐藏前要弹一次提醒，确认后才真正隐藏。

@@ -75,6 +75,10 @@ enum LaunchOptions {
     /// 启动时做一次备份往返自检（导出 → 恢复 → 再导出），报告写到这个路径。
     static var backupRoundTripPath: String? { value("-uiBackupRoundTrip") }
 
+    /// 打开工作流后把「其他节点」分区一并展开。只有 SaveImage 输出的夹具
+    /// 没有图分区，节点全在 rest 里；CI 的节点交互用例/截图需要它们默认可见。
+    static var expandRest: Bool { flag("-uiExpandRest") }
+
     /// CI 验证用：工作流就绪后自动对 Director 节点执行编辑，绕开模拟器里
     /// 不可靠的 TextEditor 输入/确认弹窗点击。值如 "prompt"（改首段提示词）。
     static var directorAction: String? { value("-uiDirectorAction") }
