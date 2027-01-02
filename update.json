@@ -1,18 +1,18 @@
 {
-  "versionCode": 17,
-  "versionName": "0.4.2",
-  "publishedAt": "2026-12-27",
-  "notes": "• 修复子图工作流节点被误报缺失、无法调参\n• 节点定义支持手动重试；缺失时可按原始输入尽力提交\n• 鸿蒙版请前往华为应用市场更新",
+  "versionCode": 18,
+  "versionName": "0.4.3",
+  "publishedAt": "2027-01-02",
+  "notes": "• 修复重叠节点图下 Android 滑动到 KSampler 闪退\n• Android/iOS 新增共享节点分区与置顶优先；三端折叠标题扁平化\n• 搜索/节点图定位自动展开折叠分区；鸿蒙版请前往华为应用市场更新",
   "android": {
-    "github": "https://github.com/Fly-Noz/ComfyPilot/releases/download/v0.4.2/ComfyPilot-0.4.2.apk",
-    "gitee": "https://gitee.com/Fly-Noz/ComfyPilot/releases/download/v0.4.2/ComfyPilot-0.4.2.apk"
+    "github": "https://github.com/Fly-Noz/ComfyPilot/releases/download/v0.4.3/ComfyPilot-0.4.3.apk",
+    "gitee": "https://gitee.com/Fly-Noz/ComfyPilot/releases/download/v0.4.3/ComfyPilot-0.4.3.apk"
   },
   "ios": {
-    "github": "https://github.com/Fly-Noz/ComfyPilot/releases/download/v0.4.2/ComfyPilot-unsigned.ipa",
-    "gitee": "https://gitee.com/Fly-Noz/ComfyPilot/releases/download/v0.4.2/ComfyPilot-unsigned.ipa"
+    "github": "https://github.com/Fly-Noz/ComfyPilot/releases/download/v0.4.3/ComfyPilot-unsigned.ipa",
+    "gitee": "https://gitee.com/Fly-Noz/ComfyPilot/releases/download/v0.4.3/ComfyPilot-unsigned.ipa"
   },
   "harmony": {
-    "github": "https://github.com/Fly-Noz/ComfyPilot/releases/tag/v0.4.2",
-    "gitee": "https://gitee.com/Fly-Noz/ComfyPilot/releases/tag/v0.4.2"
+    "github": "https://github.com/Fly-Noz/ComfyPilot/releases/tag/v0.4.3",
+    "gitee": "https://gitee.com/Fly-Noz/ComfyPilot/releases/tag/v0.4.3"
   }
 }
