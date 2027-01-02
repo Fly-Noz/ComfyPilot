@@ -194,6 +194,10 @@ jobs:
           # 打开真实工作流：要等目录、文档、节点定义依次就绪，给的时间长一点
           shoot workflow-detail 16 -uiScreen workflow -uiBaseUrl http://127.0.0.1:8188 -uiTheme dark -uiOpenWorkflow demo_ui.json
 
+          # 重叠节点图：两个输出分组共享 KSampler 等上游节点；共享节点独立分区，
+          # 各图头仍按原始成员数统计并标注「含 N 个共享」。
+          shoot workflow-overlap 18 -uiScreen workflow -uiBaseUrl http://127.0.0.1:8188 -uiTheme dark -uiOpenWorkflow demo_overlap_crash.json
+
           # 无定义节点：显示「节点定义缺失」和「重试」，核对缺失提示与重试入口。
           shoot workflow-missing-node 18 -uiScreen workflow -uiBaseUrl http://127.0.0.1:8188 -uiTheme dark -uiOpenWorkflow demo_missing_node.json
 

@@ -55,6 +55,8 @@ struct WorkflowNode: Identifiable {
     let missing: Bool
     /// 没连到输出节点：提交时会被跳过，卡片上要说明。
     let reachable: Bool
+    /// 排序用可达性（忽略单节点开关），与 shared 的 orderReachable 一致。
+    let orderReachable: Bool
     /// 有必填项还没填。
     let needsInput: Bool
     /// 节点输出含 MASK：图片字段可以编辑蒙版（shared 的 WorkflowFields 规则）。
@@ -120,7 +122,10 @@ enum NodeTrait: String, CaseIterable, Identifiable {
 struct WorkflowGraphChip: Identifiable {
     let id: String
     let title: String
+    /// 工作流文件里的默认启用状态。
     let enabled: Bool
+    /// 当前会话实际选中的状态（shared 的 `selectedGraphIds`）。
+    let selected: Bool
     /// 子图才有父 id；顶层图是空串。
     let parentId: String
     let nodeIds: [Int]
@@ -278,6 +283,7 @@ struct WorkflowView {
                 id: string(graph["id"]),
                 title: string(graph["title"]),
                 enabled: bool(graph["enabled"]),
+                selected: graph["selected"] != nil ? bool(graph["selected"]) : bool(graph["enabled"]),
                 parentId: string(graph["parentId"]),
                 nodeIds: (graph["nodeIds"] as? [Any] ?? []).map { Int(int64($0)) },
                 outputNodeIds: (graph["outputNodeIds"] as? [Any] ?? []).map { Int(int64($0)) }
@@ -291,6 +297,9 @@ struct WorkflowView {
                 enabled: bool(node["enabled"]),
                 missing: bool(node["missing"]),
                 reachable: bool(node["reachable"]),
+                orderReachable: node["orderReachable"] != nil
+                    ? bool(node["orderReachable"])
+                    : bool(node["reachable"]),
                 needsInput: bool(node["needsInput"]),
                 maskEditable: bool(node["maskEditable"]),
                 subgraph: string(node["subgraph"]),

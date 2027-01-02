@@ -34,6 +34,11 @@ class WorkflowUiTest {
         assertEquals(listOf("c1"), response["selectedGraphIds"]!!.jsonArray.map {
             it.jsonPrimitive.content
         })
+        val nodeById = response["nodes"]!!.jsonArray.associateBy {
+            it.jsonObject["id"]!!.jsonPrimitive.content
+        }
+        assertTrue(nodeById.getValue("2").jsonObject["orderReachable"]!!.jsonPrimitive.content.toBoolean())
+        assertFalse(nodeById.getValue("4").jsonObject["orderReachable"]!!.jsonPrimitive.content.toBoolean())
         assertTrue(response["canSubmit"]!!.jsonPrimitive.content.toBoolean())
         assertEquals("", response["blockReason"]!!.jsonPrimitive.content)
     }

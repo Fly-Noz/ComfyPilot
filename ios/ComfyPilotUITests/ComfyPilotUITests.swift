@@ -147,6 +147,42 @@ final class ComfyPilotUITests: XCTestCase {
         back.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
     }
 
+    /// 重叠节点图：两个输出分组共享上游节点，共享节点只渲染一次并进「共享节点」分区，
+    /// 各图头仍按原始成员数计数并标注「含 N 个共享」。对应安卓 GraphMembershipTest。
+    func testOverlapFixtureShowsSharedNodesOnce() throws {
+        let app = launch(["-uiOpenWorkflow", "demo_overlap_crash.json"])
+
+        let shared = app.buttons["section-shared"]
+        XCTAssertTrue(
+            shared.waitForExistence(timeout: 40),
+            "重叠节点图没有出现「共享节点」分区。界面树：\n\(app.debugDescription)"
+        )
+        let sharedLabel = shared.label
+        XCTAssertTrue(
+            sharedLabel.contains("3 个节点"),
+            "共享节点数不对（应 3 个）。实际：\(sharedLabel)"
+        )
+        XCTAssertTrue(
+            sharedLabel.contains("同时属于 输出 A、输出 B"),
+            "共享分区没有标出所属分组。实际：\(sharedLabel)"
+        )
+
+        // 共享的 KSampler 只在共享分区出现一次，图分区里不能再重复渲染。
+        XCTAssertEqual(
+            app.buttons.matching(identifier: "node-expand-3").count,
+            1,
+            "共享节点 #3 被重复渲染了。界面树：\n\(app.debugDescription)"
+        )
+        XCTAssertTrue(
+            app.staticTexts["7 个节点（含 3 个共享） · 7 个会提交"].firstMatch.waitForExistence(timeout: 8),
+            "输出 A 头部的成员/共享统计不对。界面树：\n\(app.debugDescription)"
+        )
+        XCTAssertTrue(
+            app.staticTexts["4 个节点（含 3 个共享） · 4 个会提交"].firstMatch.waitForExistence(timeout: 8),
+            "输出 B 头部的成员/共享统计不对。界面树：\n\(app.debugDescription)"
+        )
+    }
+
     /// 底栏节点图入口：打开工作流 → 点底栏图标 → 节点图浮层出现。
     func testNodeGraphFromBottomBar() throws {
         let app = launch(["-uiOpenWorkflow", "demo_upload.json"])

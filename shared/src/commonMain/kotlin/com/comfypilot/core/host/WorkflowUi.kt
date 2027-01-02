@@ -320,6 +320,8 @@ private fun nodeJson(
     put("bypassed", node.bypassed)
     put("missing", node.missing)
     put("reachable", node.reachable)
+    // 排序用可达性（忽略单节点开关）：iOS 的置顶分区与 Android 共用同一套判定。
+    put("orderReachable", node.orderReachable)
     put("needsInput", node.needsInput)
     put("maskEditable", node.maskEditable)
     put("pinned", node.id in pinnedNodeIds)

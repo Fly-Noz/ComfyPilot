@@ -709,7 +709,7 @@ final class SessionStore: ObservableObject {
     /// 避免和工作流文件里的默认选择打架。
     func toggleGraph(_ id: String) {
         guard let view = workflowView else { return }
-        var next = Set(view.graphs.filter { $0.enabled }.map { $0.id })
+        var next = Set(view.graphs.filter { $0.selected }.map { $0.id })
         if next.contains(id) {
             next.remove(id)
         } else {

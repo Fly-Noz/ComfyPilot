@@ -332,7 +332,9 @@ struct WorkflowDetailScreen: View {
     @State private var collapsedSubgraphs: Set<String> = []
     @State private var nodeDefsRetrying = false
     @State private var expandedChildGraphs: Set<String> = []
-    @State private var restExpanded = true
+    /// 共享节点分区默认展开；其他节点默认收起（与安卓一致）。
+    @State private var sharedExpanded = true
+    @State private var restExpanded = false
     /// 「已隐藏」折叠区；刚隐藏一个节点时自动收起（与安卓一致）。
     @State private var hiddenExpanded = false
     /// 首次隐藏前要弹一次提醒，确认后才真正隐藏。
@@ -454,19 +456,7 @@ struct WorkflowDetailScreen: View {
                     }
                     .onChange(of: jumpNodeId) { _, target in
                         guard let target else { return }
-                        // 目标被隐藏：先把「已隐藏」区展开，否则滚不到那张卡。
-                        if store.hiddenNodeIds.contains(target), !hiddenExpanded {
-                            hiddenExpanded = true
-                        }
-                        // 展开要一帧才生效：稍晚一点再滚，否则滚到的是折叠时的高度。
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
-                            withAnimation(.easeInOut(duration: 0.25)) {
-                                // 列表行的 id 是 "node-<数字>"（InputRow），不是裸整数；
-                                // 隐藏区的卡片也挂同一个锚点，两处都能滚到。
-                                proxy.scrollTo("node-\(target)", anchor: .top)
-                            }
-                            jumpNodeId = nil
-                        }
+                        expandForJump(target, proxy: proxy)
                     }
                 }
             }
@@ -517,6 +507,13 @@ struct WorkflowDetailScreen: View {
             case .nodes:
                 NodeListSheet(
                     palette: palette,
+                    onJump: { target in
+                        var set = expandedOverride ?? autoExpandedIds
+                        set.insert(target)
+                        expandedOverride = set
+                        tab = 0
+                        jumpNodeId = target
+                    },
                     onToggle: { nodeId, bypassed in
                         store.requestNodeToggle(nodeId: nodeId, bypassed: bypassed)
                     },
@@ -547,64 +544,97 @@ struct WorkflowDetailScreen: View {
     }
 
 
-    /// 置顶的排在最前，其余保持共享层给的顺序。
-    private func ordered(_ nodes: [WorkflowNode]) -> [WorkflowNode] {
+    // MARK: - 输入区分区
+
+    /// 分区规划输入：隐藏节点不参与分组；置顶且会提交的节点提到最前。
+    /// 其余顺序保持共享层给的顺序（shared 已按 orderReachable/orderNeedsInput 排好）。
+    private func orderedNodes(_ view: WorkflowView) -> [WorkflowNode] {
+        let hidden = store.hiddenNodeIds
         let pinned = store.pinnedNodeIds
-        guard !pinned.isEmpty else { return nodes }
-        return nodes.filter { pinned.contains($0.id) } + nodes.filter { !pinned.contains($0.id) }
+        var visible: [WorkflowNode] = []
+        for node in view.nodes {
+            if hidden.contains(node.id) { continue }
+            if node.fields.isEmpty { continue }
+            visible.append(node)
+        }
+        guard !pinned.isEmpty else { return visible }
+        var front: [WorkflowNode] = []
+        var rest: [WorkflowNode] = []
+        for node in visible {
+            if pinned.contains(node.id) && node.orderReachable {
+                front.append(node)
+            } else {
+                rest.append(node)
+            }
+        }
+        return front + rest
     }
 
-    // MARK: - 输入区分区
+    private func sectionPlan(_ view: WorkflowView) -> WorkflowSectionPlan {
+        let selected = Set(view.graphs.filter { $0.selected }.map { $0.id })
+        return WorkflowSectionPlanner.plan(
+            graphs: view.graphs,
+            orderedNodes: orderedNodes(view),
+            selectedGraphIds: selected,
+            pinnedNodeIds: store.pinnedNodeIds
+        )
+    }
+
+    @ViewBuilder
+    private func nodeRows(_ nodes: [WorkflowNode]) -> some View {
+        ForEach(rows(for: nodes)) { row in
+            switch row {
+            case .subgraph(let tag, let count, let widgets):
+                subgraphHeader(tag: tag, count: count, widgets: widgets)
+            case .node(let node):
+                nodeCard(node)
+            }
+        }
+    }
 
     /// 一张分区头 + 它自己的节点 + 子图 + 未归组节点。
     /// 结构照 WorkflowDetailScreen.kt 的 InputPane：分区头不带卡片背景，
     /// 只做分组标题，避免在列表里像多出来一张卡。
     @ViewBuilder
     private func inputList(_ view: WorkflowView) -> some View {
-        let plan = sectionPlan(view, hidden: store.hiddenNodeIds)
-        ForEach(plan.sections) { section in
-            sectionHeader(
-                title: section.title,
-                nodes: section.nodeCount,
-                submit: section.submitCount,
-                enabled: section.enabled,
-                first: section.id == (plan.sections.first?.id ?? "")
+        let plan = sectionPlan(view)
+        if !plan.pinned.isEmpty {
+            pinnedHeader(
+                count: plan.pinned.count,
+                submit: plan.pinned.filter { $0.reachable }.count
             )
-
-            ForEach(rows(for: section.nodes)) { row in
-                switch row {
-                case .subgraph(let tag, let count, let widgets):
-                    subgraphHeader(tag: tag, count: count, widgets: widgets)
-                case .node(let node):
-                    nodeCard(node)
-                }
+            nodeRows(plan.pinned)
+        }
+        if !plan.shared.isEmpty {
+            sharedHeader(
+                count: plan.shared.count,
+                submit: plan.shared.filter { $0.reachable }.count,
+                owners: plan.sharedOwners,
+                expanded: sharedExpanded
+            )
+            if sharedExpanded {
+                nodeRows(plan.shared)
             }
-
+        }
+        ForEach(plan.sections) { section in
+            let isFirst = section.id == (plan.sections.first?.id ?? "")
+                && plan.pinned.isEmpty && plan.shared.isEmpty
+            sectionHeader(section, first: isFirst)
+            nodeRows(section.nodes)
             ForEach(section.children) { child in
                 childGraphRow(child)
             }
         }
-
         if !plan.rest.isEmpty {
-            sectionHeader(
-                title: "其他节点",
-                nodes: plan.rest.count,
-                submit: plan.rest.filter { $0.reachable }.count,
-                enabled: true,
-                first: plan.sections.isEmpty
+            restHeader(
+                count: plan.rest.count,
+                reachable: plan.rest.filter { $0.reachable }.count,
+                expanded: restExpanded
             )
             if restExpanded {
-                ForEach(rows(for: plan.rest)) { row in
-                    switch row {
-                    case .subgraph(let tag, let count, let widgets):
-                        subgraphHeader(tag: tag, count: count, widgets: widgets)
-                    case .node(let node):
-                        nodeCard(node)
-                    }
-                }
+                nodeRows(plan.rest)
             }
         }
-
         hiddenSection(view)
     }
 
@@ -613,41 +643,9 @@ struct WorkflowDetailScreen: View {
     private func hiddenSection(_ view: WorkflowView) -> some View {
         let hidden = view.nodes.filter { store.hiddenNodeIds.contains($0.id) }
         if !hidden.isEmpty {
-            Button {
-                hiddenExpanded.toggle()
-            } label: {
-                HStack(spacing: 8) {
-                    Image(systemName: "eye.slash")
-                        .font(.system(size: 12))
-                        .foregroundStyle(palette.textDim)
-                    Text("已隐藏 \(hidden.count) 个节点")
-                        .font(.system(size: 11, weight: .medium))
-                        .foregroundStyle(palette.textMuted)
-                    Spacer(minLength: 0)
-                    Image(systemName: hiddenExpanded ? "chevron.up" : "chevron.down")
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(palette.textDim)
-                }
-                .padding(.horizontal, 12)
-                .padding(.vertical, 9)
-                .background(
-                    RoundedRectangle(cornerRadius: 13, style: .continuous)
-                        .fill(palette.card.opacity(0.4))
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: 13, style: .continuous)
-                        .stroke(palette.border, lineWidth: 1)
-                )
-            }
-            .buttonStyle(.plain)
-            .padding(.top, 8)
-
+            hiddenHeader(count: hidden.count, expanded: hiddenExpanded)
             if hiddenExpanded {
-                ForEach(hidden) { node in
-                    // 与正常区的行共用一个锚点：从「全部节点」跳过来时能滚到这里。
-                    nodeCard(node)
-                        .id("node-\(node.id)")
-                }
+                nodeRows(hidden)
             }
         }
     }
@@ -661,26 +659,148 @@ struct WorkflowDetailScreen: View {
         store.toggleHiddenNode(nodeId)
     }
 
-    private func sectionHeader(
-        title: String,
-        nodes: Int,
-        submit: Int,
-        enabled: Bool,
-        first: Bool
-    ) -> some View {
-        HStack(spacing: 8) {
-            Text(title)
+    private func sectionHeader(_ section: WorkflowSection, first: Bool) -> some View {
+        var meta = "\(section.memberCount) 个节点"
+        var moved: [String] = []
+        if section.sharedCount > 0 { moved.append("\(section.sharedCount) 个共享") }
+        if section.pinnedCount > 0 { moved.append("\(section.pinnedCount) 个置顶") }
+        if !moved.isEmpty { meta += "（含 \(moved.joined(separator: "、"))）" }
+        meta += section.enabled ? " · \(section.submitCount) 个会提交" : " · 未启用"
+        return HStack(spacing: 8) {
+            Text(section.title)
                 .font(.system(size: 11, weight: .semibold))
                 .tracking(0.4)
-                .foregroundStyle(enabled ? palette.textMuted : palette.textDim)
+                .foregroundStyle(section.enabled ? palette.textMuted : palette.textDim)
                 .lineLimit(1)
-            Text(enabled ? "\(nodes) 个节点 · \(submit) 个会提交" : "\(nodes) 个节点 · 未启用")
+            Text(meta)
                 .font(.system(size: 9, design: .monospaced))
                 .foregroundStyle(palette.textDim)
             Spacer(minLength: 0)
         }
         .padding(.top, first ? 0 : 8)
         .padding(.leading, 2)
+    }
+
+    private func pinnedHeader(count: Int, submit: Int) -> some View {
+        var meta = "\(count) 个节点"
+        if submit > 0 { meta += " · \(submit) 个会提交" }
+        meta += " · 始终排在最前"
+        return HStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("置顶节点")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(palette.textMuted)
+                Text(meta)
+                    .font(.system(size: 9, design: .monospaced))
+                    .foregroundStyle(palette.textDim)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.top, 8)
+        .padding(.horizontal, 2)
+        .padding(.vertical, 4)
+    }
+
+    private func sharedHeader(
+        count: Int,
+        submit: Int,
+        owners: [String],
+        expanded: Bool
+    ) -> some View {
+        var meta = "\(count) 个节点"
+        if submit > 0 { meta += " · \(submit) 个会提交" }
+        if !owners.isEmpty { meta += " · 同时属于 \(owners.joined(separator: "、"))" }
+        return Button {
+            sharedExpanded.toggle()
+        } label: {
+            HStack(spacing: 8) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("共享节点")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(palette.text)
+                    Text(meta)
+                        .font(.system(size: 9, design: .monospaced))
+                        .foregroundStyle(palette.textDim)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 0)
+                disclosureHint(expanded)
+            }
+            .padding(.horizontal, 2)
+            .padding(.vertical, 6)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("section-shared")
+        .padding(.top, 8)
+    }
+
+    private func restHeader(count: Int, reachable: Int, expanded: Bool) -> some View {
+        let meta = reachable > 0
+            ? "\(count) 个节点 · \(reachable) 个会提交"
+            : "\(count) 个节点 · 都没连到输出，不会提交"
+        return Button {
+            restExpanded.toggle()
+        } label: {
+            HStack(spacing: 8) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("其他节点")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(palette.textMuted)
+                    Text(meta)
+                        .font(.system(size: 9, design: .monospaced))
+                        .foregroundStyle(palette.textDim)
+                }
+                Spacer(minLength: 0)
+                disclosureHint(expanded)
+            }
+            .padding(.horizontal, 2)
+            .padding(.vertical, 6)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("section-rest")
+        .padding(.top, 8)
+    }
+
+    private func hiddenHeader(count: Int, expanded: Bool) -> some View {
+        Button {
+            hiddenExpanded.toggle()
+        } label: {
+            HStack(spacing: 8) {
+                Image(systemName: "eye.slash")
+                    .font(.system(size: 14))
+                    .foregroundStyle(palette.textDim)
+                    .frame(width: 16, height: 16)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("已隐藏")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(palette.textMuted)
+                    Text("\(count) 个节点 · 不参与列表排序")
+                        .font(.system(size: 9, design: .monospaced))
+                        .foregroundStyle(palette.textDim)
+                }
+                Spacer(minLength: 0)
+                disclosureHint(expanded)
+            }
+            .padding(.horizontal, 2)
+            .padding(.vertical, 6)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("section-hidden")
+        .padding(.top, 8)
+    }
+
+    private func disclosureHint(_ expanded: Bool) -> some View {
+        HStack(spacing: 3) {
+            Text(expanded ? "收起" : "展开")
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(palette.accent)
+            Text(expanded ? "▴" : "▾")
+                .font(.system(size: 10))
+                .foregroundStyle(palette.accent)
+        }
     }
 
     private func subgraphHeader(tag: String, count: Int, widgets: String) -> some View {
@@ -721,7 +841,7 @@ struct WorkflowDetailScreen: View {
         .buttonStyle(.plain)
     }
 
-    private func childGraphRow(_ child: DetailChildGraph) -> some View {
+    private func childGraphRow(_ child: WorkflowSectionChild) -> some View {
         let open = expandedChildGraphs.contains(child.id)
         return VStack(spacing: 8) {
             Button {
@@ -754,9 +874,7 @@ struct WorkflowDetailScreen: View {
 
             if open {
                 VStack(alignment: .leading, spacing: 9) {
-                    ForEach(ordered(child.nodes)) { node in
-                        nodeCard(node)
-                    }
+                    nodeRows(child.nodes)
                 }
                 .padding(.leading, 10)
             }
@@ -789,8 +907,7 @@ struct WorkflowDetailScreen: View {
     private func rows(for nodes: [WorkflowNode]) -> [InputRow] {
         var rows: [InputRow] = []
         var lastTag: String?
-        let orderedNodes = ordered(nodes)
-        for node in orderedNodes {
+        for node in nodes {
             let tag = node.subgraph
             if !tag.isEmpty, tag != lastTag {
                 let count = nodes.filter { $0.subgraph == tag }.count
@@ -802,70 +919,6 @@ struct WorkflowDetailScreen: View {
             }
         }
         return rows
-    }
-
-    /// 把图结构摊成可渲染的分区。子图的节点从父分区里剔除，避免重复出现。
-    private func sectionPlan(
-        _ view: WorkflowView,
-        hidden: Set<Int> = []
-    ) -> (sections: [InputSection], rest: [WorkflowNode]) {
-        // 隐藏的节点不进 byId：分组、子图、rest 会自然跳过它们。
-        let byId = Dictionary(
-            uniqueKeysWithValues: view.nodes
-                .filter { !hidden.contains($0.id) }
-                .map { ($0.id, $0) }
-        )
-        let childNodeIds = Set(view.graphs.filter { !$0.parentId.isEmpty }.flatMap { $0.nodeIds })
-        let groupedIds = Set(view.graphs.flatMap { $0.nodeIds })
-
-        let sections: [InputSection] = view.graphs
-            .filter { $0.parentId.isEmpty }
-            .map { graph in
-                let own = graph.nodeIds.compactMap { byId[$0] }.filter { $0.fields.count > 0 }
-                let children = view.graphs
-                    .filter { $0.parentId == graph.id }
-                    .map { child in
-                        DetailChildGraph(
-                            id: child.id,
-                            title: child.title,
-                            enabled: child.enabled,
-                            nodes: child.nodeIds.compactMap { byId[$0] }.filter { $0.fields.count > 0 }
-                        )
-                    }
-                return InputSection(
-                    id: graph.id,
-                    title: graph.title,
-                    enabled: graph.enabled,
-                    nodeCount: own.count,
-                    submitCount: own.filter { $0.reachable }.count,
-                    nodes: own.filter { !childNodeIds.contains($0.id) },
-                    children: children
-                )
-            }
-            // 只带子图、自己没有直接节点的分区也要留着，否则子图整块消失。
-            .filter { $0.nodeCount > 0 || !$0.children.isEmpty }
-
-        let rest = view.nodes.filter {
-            !hidden.contains($0.id) && !groupedIds.contains($0.id) && !$0.fields.isEmpty
-        }
-        return (sections, rest)
-    }
-
-    private struct InputSection: Identifiable {
-        let id: String
-        let title: String
-        let enabled: Bool
-        let nodeCount: Int
-        let submitCount: Int
-        let nodes: [WorkflowNode]
-        let children: [DetailChildGraph]
-    }
-
-    private struct DetailChildGraph: Identifiable {
-        let id: String
-        let title: String
-        let enabled: Bool
-        let nodes: [WorkflowNode]
     }
 
     private func fieldCount(_ view: WorkflowView) -> Int {
@@ -913,14 +966,14 @@ struct WorkflowDetailScreen: View {
     @ViewBuilder
     private func graphPicker(_ view: WorkflowView) -> some View {
         let parents = view.graphs.filter { !$0.outputNodeIds.isEmpty }
-        let show = view.graphs.count > 1 || (view.graphs.count == 1 && view.graphs[0].enabled == false)
+        let show = view.graphs.count > 1 || (view.graphs.count == 1 && view.graphs[0].selected == false)
         if show, !parents.isEmpty {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 7) {
                     ForEach(parents) { graph in
                         SpectrumChip(
                             text: graph.title,
-                            selected: graph.enabled,
+                            selected: graph.selected,
                             palette: palette
                         ) {
                             store.toggleGraph(graph.id)
@@ -991,6 +1044,7 @@ struct WorkflowDetailScreen: View {
                 }
             }
             .buttonStyle(.plain)
+            .accessibilityIdentifier("node-expand-\(node.id)")
 
             // 图标行单独放：点卡片本体是展开/收起，图标各有各的动作。
             HStack(spacing: 12) {
@@ -1140,6 +1194,50 @@ struct WorkflowDetailScreen: View {
     private var autoExpandedIds: Set<Int> {
         let nodes = store.workflowView?.nodes ?? []
         return Set(nodes.filter { store.pinnedNodeIds.contains($0.id) || $0.autoExpanded }.map { $0.id })
+    }
+
+    /// 搜索/节点图定位前，先展开所有挡住目标节点的折叠层（隐藏区、共享区、
+    /// 其他节点、子图、子图组），与安卓 LaunchedEffect(jumpNodeId, rows, …) 一致。
+    /// 一次把状态改完再延迟滚动，避免折叠状态还没刷新导致滚空。
+    private func expandForJump(_ target: Int, proxy: ScrollViewProxy) {
+        guard let view = store.workflowView else {
+            jumpNodeId = nil
+            return
+        }
+        let hiddenTarget = store.hiddenNodeIds.contains(target)
+        if hiddenTarget && !hiddenExpanded {
+            hiddenExpanded = true
+        }
+        if let node = view.nodes.first(where: { $0.id == target }) {
+            let tag = node.subgraph
+            if !tag.isEmpty, collapsedSubgraphs.contains(tag) {
+                collapsedSubgraphs.remove(tag)
+            }
+        }
+        if !hiddenTarget {
+            let plan = sectionPlan(view)
+            if plan.shared.contains(where: { $0.id == target }) && !sharedExpanded {
+                sharedExpanded = true
+            }
+            if plan.rest.contains(where: { $0.id == target }) && !restExpanded {
+                restExpanded = true
+            }
+            for section in plan.sections {
+                for child in section.children where !expandedChildGraphs.contains(child.id) {
+                    if child.nodes.contains(where: { $0.id == target }) {
+                        expandedChildGraphs.insert(child.id)
+                    }
+                }
+            }
+        }
+        // 展开要一帧才生效：稍晚一点再滚，否则滚到的是折叠时的高度。
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+            withAnimation(.easeInOut(duration: 0.25)) {
+                // 列表行的 id 是 "node-<数字>"（InputRow），不是裸整数。
+                proxy.scrollTo("node-\(target)", anchor: .top)
+            }
+            jumpNodeId = nil
+        }
     }
 
     private func errorCard(_ message: String) -> some View {
@@ -1621,6 +1719,8 @@ struct FieldRow: View {
 /// 对应安卓 WorkflowDetailScreen 里 `全部节点` 打开的底部 sheet。
 struct NodeListSheet: View {
     let palette: SpectrumPalette
+    /// 点一行跳到主列表对应节点（与安卓搜索列表一致：关浮层、展开并滚动）。
+    let onJump: (Int) -> Void
     let onToggle: (Int, Bool) -> Void
     let onNote: (Int, String) -> Void
 
@@ -1760,6 +1860,11 @@ struct NodeListSheet: View {
                     .foregroundStyle(node.enabled ? palette.ok : palette.textDim)
             }
             .buttonStyle(.plain)
+        }
+        .contentShape(Rectangle())
+        .onTapGesture {
+            dismiss()
+            onJump(node.id)
         }
         .glassCard(palette, padding: 12)
     }
